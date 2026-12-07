@@ -35,3 +35,5 @@
 - `GraphEditor`(`src/GraphEditor.tsx`)는 원본의 편집기 페이지(`src/react-app/pages/(app)/proj/graphs/[graphId]/index.tsx`)에서 서버 조회 ·
   자동 저장 · 저장 충돌 · 떠나기 확인을 뺀 것이다. 패널 배치와 저장 키(`cvp-graph-editor-*`)는 같다. 패널 크기는
   `layoutStorage` 를 줄 때만 기억한다
+- 캔버스의 xyflow 표시(attribution)를 숨기지 않는다(원본은 `proOptions.hideAttribution`). 숨기기는 React Flow Pro
+  구독자에게만 허락되고, 개발 빌드가 경고를 남긴다

@@ -6,7 +6,10 @@
   },
   "topbar": {
     "language": "Language",
-    "theme": "Theme"
+    "theme": "Theme",
+    "name": "Graph name",
+    "open": "Open",
+    "newGraph": "New graph"
   },
   "theme": {
     "light": "Light",
@@ -14,7 +17,41 @@
     "system": "System"
   },
   "empty": {
-    "hint": "Drop a graph file (.graph.json) here to start editing. Files never leave your browser.",
-    "memory": "Your work lives only in this tab's memory. Export it before you reload or close the tab."
+    "hint": "Drop a graph file (.graph.json) here or open one to start editing. Files never leave your browser.",
+    "memory": "Your work lives only in this tab's memory. Export it before you reload or close the tab.",
+    "start": "Start with an empty graph",
+    "open": "Open a file"
+  },
+  "drop": {
+    "overlay": "Drop to open the graph"
+  },
+  "editor": {
+    "export": "Export",
+    "dirty": "Unexported changes",
+    "clean": "No changes"
+  },
+  "export": {
+    "done": "Exported {{file}}"
+  },
+  "graph": {
+    "untitled": "Untitled graph"
+  },
+  "intake": {
+    "opened": "Opened {{name}}",
+    "failed": "Could not open {{file}} ({{reason}})",
+    "onlyFirst": "Only one graph opens at a time. Read the first file only.",
+    "reason": {
+      "unsupported": "not a .json file",
+      "tooLarge": "over 1 MiB",
+      "notJson": "invalid JSON",
+      "notGraph": "not a graph document"
+    }
+  },
+  "confirm": {
+    "title": "You have unexported changes",
+    "description": "Switching to another graph discards the changes you have not exported.",
+    "confirm": "Switch",
+    "cancel": "Cancel",
+    "close": "Close"
   }
 }

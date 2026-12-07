@@ -35,6 +35,7 @@ export {
 
 // 문서
 export {
+  configureStrictCsp,
   emptyGraphDocument,
   graphDocumentSchema,
   type GraphDocumentInput,

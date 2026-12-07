@@ -115,12 +115,13 @@ CSP(`script-src 'self'`, `'unsafe-eval'` 없음)는 그 시도를 위반으로 �
 host 는 처음 검사하기 전에 한 번 부른다.
 
 ```ts
-import {z} from 'zod';
+import {configureStrictCsp} from '@cvprun/graph/engine';
 
-z.config({jitless: true});
+configureStrictCsp(); // z.config({jitless: true}) 를 이 패키지의 zod 에 건다
 ```
 
-데모 앱이 이렇게 한다. 검사 결과는 같고 느려지는 것은 큰 문서에서도 눈에 띄지 않는다.
+데모 앱이 이렇게 한다(`demo/main.tsx`). 검사 결과는 같고 느려지는 것은 큰 문서에서도 눈에 띄지 않는다. zod 설정은
+전역이라 같은 zod 를 쓰는 host 의 다른 스키마에도 적용된다.
 
 ## 노드 더하기
 

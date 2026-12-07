@@ -6,7 +6,7 @@ test('shows the drop hint without console errors or CSP violations', async ({
 }) => {
   await page.goto('/');
   await expect(page.getByRole('heading', {level: 1})).toBeVisible();
-  await expect(page.getByText(/끌어다 놓으면/)).toBeVisible();
+  await expect(page.getByText(/끌어다 놓거나/)).toBeVisible();
   expect(problems.errors).toEqual([]);
 });
 

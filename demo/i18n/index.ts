@@ -2,6 +2,8 @@ import i18n from 'i18next';
 import LanguageDetector from 'i18next-browser-languagedetector';
 import {initReactI18next} from 'react-i18next';
 
+import {graphI18n} from '@cvprun/graph';
+
 import en from '~/i18n/locales/en.json';
 import ko from '~/i18n/locales/ko.json';
 
@@ -19,11 +21,12 @@ void i18n
   .use(LanguageDetector)
   .use(initReactI18next)
   .init({
+    // 편집기의 문구(`graphI18n`)는 그 이름공간에 따로 둔다(docs/guides/api.md 의 "문구").
     resources: {
-      ko: {[DEMO_NS]: ko},
-      en: {[DEMO_NS]: en},
+      ko: {[DEMO_NS]: ko, [graphI18n.ns]: graphI18n.resources.ko},
+      en: {[DEMO_NS]: en, [graphI18n.ns]: graphI18n.resources.en},
     },
-    ns: [DEMO_NS],
+    ns: [DEMO_NS, graphI18n.ns],
     defaultNS: DEMO_NS,
     fallbackLng: 'en',
     supportedLngs: [...SUPPORTED_LANGUAGES],

@@ -232,8 +232,9 @@ function GraphCanvasInner({colorMode = 'system'}: GraphCanvasProps) {
         nodesConnectable={!readOnly}
         edgesReconnectable={!readOnly}
         deleteKeyCode={readOnly ? null : undefined}
+        // xyflow 의 표시(attribution)는 숨기지 않는다. 숨기기는 React Flow Pro 구독자에게만 허락된다
+        // (원본은 숨겼다, docs/guides/origin.md).
         fitView
-        proOptions={{hideAttribution: true}}
       >
         <Background variant={BackgroundVariant.Dots} gap={20} size={1} />
         <Controls />

@@ -61,9 +61,17 @@ function buildGraphDocumentSchema() {
 /**
  * 문서 스키마. 처음 검사할 때 만든다(`z.lazy`). zod 4 는 객체 스키마를 만들 때 `new Function` 으로 eval 이 되는지
  * 떠보고, 엄격한 CSP(`script-src 'self'`)는 그 시도를 위반으로 보고한다. 모듈을 읽기만 해서는 떠보지 않게 하고,
- * 그런 CSP 의 host 는 처음 검사하기 전에 `z.config({jitless: true})` 를 부른다(docs/guides/document-format.md).
+ * 그런 CSP 의 host 는 처음 검사하기 전에 `configureStrictCsp()` 를 부른다(docs/guides/document-format.md).
  */
 export const graphDocumentSchema = z.lazy(buildGraphDocumentSchema);
+
+/**
+ * 엄격한 CSP(`'unsafe-eval'` 없음)에서 쓸 때 앱을 띄우며 한 번 부른다. 이 패키지가 쓰는 zod 의 JIT(eval 시도)를
+ * 끈다. 검사 결과는 같다. zod 설정은 전역이라 같은 zod 를 쓰는 host 의 다른 스키마에도 적용된다.
+ */
+export function configureStrictCsp(): void {
+  z.config({jitless: true});
+}
 
 /** 빈 문서. */
 export function emptyGraphDocument(): GraphDocumentBody {
