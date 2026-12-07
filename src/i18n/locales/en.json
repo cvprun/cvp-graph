@@ -1,0 +1,269 @@
+{
+  "graph": {
+    "categories": {
+      "events": "Events",
+      "flow_control": "Flow Control",
+      "variables": "Variables",
+      "math": "Math",
+      "comparison": "Comparison",
+      "logic": "Logic",
+      "string": "String",
+      "array": "Array",
+      "debug": "Debug",
+      "utility": "Utility"
+    },
+    "ports": {
+      "a": "A",
+      "b": "B",
+      "value": "Value",
+      "result": "Result",
+      "min": "Min",
+      "max": "Max",
+      "condition": "Condition",
+      "exec_true": "True",
+      "exec_false": "False",
+      "first": "First",
+      "last": "Last",
+      "exec_body": "Body",
+      "exec_completed": "Completed",
+      "exec_0": "Then 0",
+      "exec_1": "Then 1",
+      "exec_2": "Then 2",
+      "index": "Index",
+      "element": "Element",
+      "array": "Array",
+      "item": "Item",
+      "item0": "Item 0",
+      "item1": "Item 1",
+      "item2": "Item 2",
+      "duration": "Duration",
+      "message": "Message",
+      "payload": "Payload",
+      "haystack": "Haystack",
+      "needle": "Needle",
+      "template": "Template",
+      "arg0": "Arg 0",
+      "arg1": "Arg 1",
+      "arg2": "Arg 2"
+    },
+    "nodes": {
+      "event_on_start": {
+        "label": "On Start",
+        "description": "Entry point when the graph starts"
+      },
+      "event_custom": {
+        "label": "Custom Event",
+        "description": "Named custom entry point that can be invoked"
+      },
+      "flow_branch": {
+        "label": "Branch",
+        "description": "Branches execution based on a boolean condition (if/else)"
+      },
+      "flow_for_loop": {
+        "label": "For Loop",
+        "description": "Iterates over an integer range (first..last)"
+      },
+      "flow_for_each": {
+        "label": "For Each",
+        "description": "Iterates over each element of an array"
+      },
+      "flow_while": {
+        "label": "While Loop",
+        "description": "Loops while the condition stays true"
+      },
+      "flow_sequence": {
+        "label": "Sequence",
+        "description": "Runs multiple execution paths in order"
+      },
+      "flow_delay": {
+        "label": "Delay",
+        "description": "Waits N seconds before continuing"
+      },
+      "var_get": {
+        "label": "Get Variable",
+        "description": "Reads the current value of a variable (Pure)"
+      },
+      "var_set": {
+        "label": "Set Variable",
+        "description": "Sets a variable value"
+      },
+      "math_add": {
+        "label": "Add",
+        "description": "Adds two numbers (a + b)"
+      },
+      "math_subtract": {
+        "label": "Subtract",
+        "description": "Subtracts two numbers (a - b)"
+      },
+      "math_multiply": {
+        "label": "Multiply",
+        "description": "Multiplies two numbers (a × b)"
+      },
+      "math_divide": {
+        "label": "Divide",
+        "description": "Divides two numbers (a / b). Returns 0 if b=0."
+      },
+      "math_modulo": {
+        "label": "Modulo",
+        "description": "Integer remainder (a % b)"
+      },
+      "math_negate": {
+        "label": "Negate",
+        "description": "Flips the sign (-value)"
+      },
+      "math_abs": {
+        "label": "Abs",
+        "description": "Computes absolute value"
+      },
+      "math_min": {
+        "label": "Min",
+        "description": "Returns the smaller of two numbers"
+      },
+      "math_max": {
+        "label": "Max",
+        "description": "Returns the larger of two numbers"
+      },
+      "math_clamp": {
+        "label": "Clamp",
+        "description": "Clamps value to [min, max] range"
+      },
+      "math_random": {
+        "label": "Random",
+        "description": "Generates a random number in [min, max)"
+      },
+      "compare_equal": {
+        "label": "Equal",
+        "description": "Strict equality check (===)"
+      },
+      "compare_not_equal": {
+        "label": "Not Equal",
+        "description": "Strict inequality check (!==)"
+      },
+      "compare_greater": {
+        "label": "Greater",
+        "description": "a > b"
+      },
+      "compare_less": {
+        "label": "Less",
+        "description": "a < b"
+      },
+      "compare_gte": {
+        "label": "Greater or Equal",
+        "description": "a >= b"
+      },
+      "compare_lte": {
+        "label": "Less or Equal",
+        "description": "a <= b"
+      },
+      "logic_and": {
+        "label": "AND",
+        "description": "Boolean AND of two values"
+      },
+      "logic_or": {
+        "label": "OR",
+        "description": "Boolean OR of two values"
+      },
+      "logic_not": {
+        "label": "NOT",
+        "description": "Boolean NOT"
+      },
+      "string_concat": {
+        "label": "Concat",
+        "description": "Concatenates two strings"
+      },
+      "string_length": {
+        "label": "Length",
+        "description": "Returns the string length"
+      },
+      "string_contains": {
+        "label": "Contains",
+        "description": "Checks whether a string contains a substring"
+      },
+      "string_format": {
+        "label": "Format",
+        "description": "Replaces {0}, {1} placeholders with arguments"
+      },
+      "string_to_string": {
+        "label": "To String",
+        "description": "Converts any value to a string"
+      },
+      "array_create": {
+        "label": "Create Array",
+        "description": "Creates a new array from items"
+      },
+      "array_get": {
+        "label": "Get Index",
+        "description": "Gets the element at a given index"
+      },
+      "array_length": {
+        "label": "Length",
+        "description": "Returns the array length"
+      },
+      "array_push": {
+        "label": "Push",
+        "description": "Returns a new array with an item appended"
+      },
+      "array_filter": {
+        "label": "Filter",
+        "description": "Keeps the elements that pass"
+      },
+      "array_map": {
+        "label": "Map",
+        "description": "Transforms each element"
+      },
+      "cast_float_to_int": {
+        "label": "Float → Integer",
+        "description": "Truncates a float to an integer"
+      },
+      "cast_to_string": {
+        "label": "To String",
+        "description": "Converts any value to a string"
+      },
+      "cast_to_bool": {
+        "label": "To Boolean",
+        "description": "Converts any value to a boolean (truthiness)"
+      },
+      "cast_string_to_int": {
+        "label": "String → Integer",
+        "description": "Parses a string as an integer (parseInt, base 10)"
+      },
+      "cast_string_to_float": {
+        "label": "String → Float",
+        "description": "Parses a string as a float (parseFloat)"
+      },
+      "debug_print": {
+        "label": "Print",
+        "description": "Prints a value to the execution log"
+      },
+      "util_comment": {
+        "label": "Comment",
+        "description": "Visual note area — does not execute"
+      },
+      "util_reroute": {
+        "label": "Reroute",
+        "description": "Pass-through point for wire routing"
+      },
+      "event_call": {
+        "label": "Call Event",
+        "description": "Runs a custom event in this graph"
+      }
+    },
+    "nodeOptions": {
+      "op": "Operation"
+    },
+    "nodeChoices": {
+      "truthy": "is truthy",
+      "not_empty": "is not empty",
+      "equal": "=",
+      "not_equal": "!=",
+      "greater": ">",
+      "greater_equal": ">=",
+      "less": "<",
+      "less_equal": "<=",
+      "to_string": "to string",
+      "add": "add",
+      "multiply": "multiply",
+      "get_property": "property"
+    }
+  }
+}

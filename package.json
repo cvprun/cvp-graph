@@ -124,6 +124,7 @@
   },
   "config": {
     "devPort": 48942,
-    "previewPort": 48952
+    "previewPort": 48952,
+    "smokeChunkSizeWarningLimit": 1500
   }
 }
