@@ -9,7 +9,8 @@
     "theme": "Theme",
     "name": "Graph name",
     "open": "Open",
-    "newGraph": "New graph"
+    "newGraph": "New graph",
+    "sample": "Open a sample"
   },
   "theme": {
     "light": "Light",
@@ -53,5 +54,31 @@
     "confirm": "Switch",
     "cancel": "Cancel",
     "close": "Close"
+  },
+  "demoSamples": {
+    "title": "Try a sample",
+    "loading": "Loading…",
+    "meta_one": "{{count}} node · {{size}}",
+    "meta_other": "{{count}} nodes · {{size}}",
+    "license": "Samples are made in this repository and released under CC0 1.0",
+    "failed": "Could not load the sample {{name}}",
+    "sets": {
+      "hello": {
+        "name": "Hello",
+        "description": "Joins two strings from the start event and prints them. The smallest run."
+      },
+      "loopAndVariables": {
+        "name": "Loops and variables",
+        "description": "Sums the even numbers from 1 to 5 with a For loop, a branch and a variable."
+      },
+      "arrays": {
+        "name": "Working with arrays",
+        "description": "Builds an array and prints its length, items, a cast and a product."
+      },
+      "commentsAndLayout": {
+        "name": "Comments and tidying",
+        "description": "A messy graph with comments, reroutes and a custom event. Tidy it with the layout button."
+      }
+    }
   }
 }

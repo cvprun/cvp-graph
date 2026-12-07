@@ -1,3 +1,6 @@
+import {readFileSync} from 'node:fs';
+import {join} from 'node:path';
+
 import {act, render, screen, waitFor} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import {afterEach, describe, expect, it, vi} from 'vitest';
@@ -59,6 +62,13 @@ describe('App', () => {
     await user.click(screen.getByRole('combobox', {name: '테마'}));
     await user.click(screen.getByRole('option', {name: '어둡게'}));
     expect(document.documentElement).toHaveClass('dark');
+    expect(document.documentElement).not.toHaveClass('light');
+
+    // 밝게도 클래스로 알린다. 화면 토큰은 `.light` 가 없으면 OS 의 어두운 테마를 따른다.
+    await user.click(screen.getByRole('combobox', {name: '테마'}));
+    await user.click(screen.getByRole('option', {name: '밝게'}));
+    expect(document.documentElement).toHaveClass('light');
+    expect(document.documentElement).not.toHaveClass('dark');
 
     await user.click(screen.getByRole('combobox', {name: '언어'}));
     await user.click(screen.getByRole('option', {name: 'English'}));
@@ -158,5 +168,42 @@ describe('App', () => {
     expect(graphStore.getState().graph?.key).not.toBe(key);
     expect(graphStore.getState().dirty).toBe(false);
     expect(useGraphEditor.getState().nodes).toEqual([]);
+  });
+
+  it('opens a sample from its card and from the top bar', async () => {
+    const user = userEvent.setup();
+    const body = readFileSync(
+      join(__dirname, '../public/samples/hello.graph.json'),
+      'utf8'
+    );
+    const fetch = vi.fn(async () => new Response(body));
+    vi.stubGlobal('fetch', fetch);
+    render(<App />);
+    expect(screen.getByRole('heading', {name: '견본으로 해 보기'})).toBeInTheDocument();
+    await user.click(screen.getByRole('button', {name: /^Hello/}));
+    expect(await screen.findByTestId('graph-editor')).toBeInTheDocument();
+    expect(fetch).toHaveBeenCalledWith('/samples/hello.graph.json');
+    expect(screen.getByRole('textbox', {name: '그래프 이름'})).toHaveValue('Hello');
+    expect(useGraphEditor.getState().nodes).toHaveLength(3);
+
+    await user.selectOptions(
+      screen.getByRole('combobox', {name: '견본 열기'}),
+      '반복과 변수'
+    );
+    await waitFor(() => expect(graphStore.getState().graph?.name).toBe('반복과 변수'));
+  });
+
+  it('tells when a sample cannot be loaded', async () => {
+    const user = userEvent.setup();
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response('', {status: 404}))
+    );
+    render(<App />);
+    await user.click(screen.getByRole('button', {name: /^Hello/}));
+    expect(
+      await screen.findByText('견본을 받지 못했습니다: Hello')
+    ).toBeInTheDocument();
+    expect(graphStore.getState().graph).toBeNull();
   });
 });

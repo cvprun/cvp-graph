@@ -9,7 +9,8 @@
     "theme": "테마",
     "name": "그래프 이름",
     "open": "열기",
-    "newGraph": "새 그래프"
+    "newGraph": "새 그래프",
+    "sample": "견본 열기"
   },
   "theme": {
     "light": "밝게",
@@ -53,5 +54,31 @@
     "confirm": "바꾸기",
     "cancel": "취소",
     "close": "닫기"
+  },
+  "demoSamples": {
+    "title": "견본으로 해 보기",
+    "loading": "받는 중…",
+    "meta_one": "노드 {{count}}개 · {{size}}",
+    "meta_other": "노드 {{count}}개 · {{size}}",
+    "license": "견본은 이 저장소에서 만들었고 CC0 1.0 으로 씁니다",
+    "failed": "견본을 받지 못했습니다: {{name}}",
+    "sets": {
+      "hello": {
+        "name": "Hello",
+        "description": "시작 이벤트에서 두 문자열을 이어 출력합니다. 가장 작은 실행 흐름입니다."
+      },
+      "loopAndVariables": {
+        "name": "반복과 변수",
+        "description": "For 반복 · 분기 · 변수로 1 부터 5 까지 짝수의 합을 셉니다."
+      },
+      "arrays": {
+        "name": "배열 다루기",
+        "description": "배열을 만들고 길이 · 요소 · 형 변환 · 곱셈을 차례로 출력합니다."
+      },
+      "commentsAndLayout": {
+        "name": "주석과 정리",
+        "description": "코멘트 · 리라우트 · 커스텀 이벤트가 있는 흐트러진 그래프입니다. 레이아웃 단추가 정리합니다."
+      }
+    }
   }
 }

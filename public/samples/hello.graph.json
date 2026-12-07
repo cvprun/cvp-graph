@@ -1,0 +1,65 @@
+{
+  "version": 1,
+  "nodes": [
+    {
+      "id": "start",
+      "kind": "event/on-start",
+      "position": {
+        "x": 122,
+        "y": 133
+      },
+      "data": {
+        "values": {}
+      }
+    },
+    {
+      "id": "concat",
+      "kind": "string/concat",
+      "position": {
+        "x": 12,
+        "y": 12
+      },
+      "data": {
+        "values": {
+          "a": "Hello, ",
+          "b": "graph!"
+        }
+      }
+    },
+    {
+      "id": "print",
+      "kind": "debug/print",
+      "position": {
+        "x": 362,
+        "y": 20
+      },
+      "data": {
+        "values": {}
+      }
+    }
+  ],
+  "edges": [
+    {
+      "id": "e1",
+      "source": "start",
+      "sourceHandle": "exec",
+      "target": "print",
+      "targetHandle": "exec",
+      "portType": "exec"
+    },
+    {
+      "id": "e2",
+      "source": "concat",
+      "sourceHandle": "result",
+      "target": "print",
+      "targetHandle": "message",
+      "portType": "string"
+    }
+  ],
+  "variables": [],
+  "viewport": {
+    "x": 0,
+    "y": 0,
+    "zoom": 1
+  }
+}

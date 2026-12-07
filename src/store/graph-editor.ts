@@ -503,7 +503,14 @@ export const useGraphEditor = create<GraphEditorState>()(
         const {nodes, edges} = get();
         if (nodes.length === 0) return;
         const {layoutGraph} = await import('@/lib/layout');
-        const positions = await layoutGraph(nodes, edges);
+        // xyflow 12 는 잰 크기를 `measured` 에 둔다(`width` · `height` 는 사용자가 정한 크기다). 잰 크기를 넘겨야
+        // 노드가 겹치지 않는다(docs/guides/origin.md).
+        const sized = nodes.map(n => ({
+          id: n.id,
+          width: n.measured?.width ?? n.width,
+          height: n.measured?.height ?? n.height,
+        }));
+        const positions = await layoutGraph(sized, edges);
         const positionById = new Map(positions.map(p => [p.id, p.position]));
         set({
           nodes: get().nodes.map(n => {

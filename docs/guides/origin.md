@@ -37,3 +37,5 @@
   `layoutStorage` 를 줄 때만 기억한다
 - 캔버스의 xyflow 표시(attribution)를 숨기지 않는다(원본은 `proOptions.hideAttribution`). 숨기기는 React Flow Pro
   구독자에게만 허락되고, 개발 빌드가 경고를 남긴다
+- 자동 정렬이 노드의 잰 크기(`node.measured`)를 넘긴다(`useGraphEditor` 의 `applyAutoLayout`). 원본은 `node.width` ·
+  `height` 를 넘겨, xyflow 12 에서는 늘 기본값(180 × 100)으로 정렬해 넓은 노드가 겹쳤다

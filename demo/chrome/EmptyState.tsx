@@ -1,15 +1,24 @@
 import {FilePlus, FileUp, FolderOpen} from 'lucide-react';
 import {useTranslation} from 'react-i18next';
 
+import SamplePicker from '~/chrome/SamplePicker';
+import type {DemoSample} from '~/intake/demo-samples';
 import {Button} from '~/ui/button';
 
 export interface EmptyStateProps {
   onOpen: () => void;
   onNewGraph: () => void;
+  samples: readonly DemoSample[];
+  onPickSample: (sample: DemoSample) => Promise<void>;
 }
 
-/** 그래프가 없을 때의 화면: 놓는 곳 안내 · 파일 열기 · 빈 그래프로 시작 · 메모리에만 있다는 알림. */
-export default function EmptyState({onOpen, onNewGraph}: EmptyStateProps) {
+/** 그래프가 없을 때의 화면: 놓는 곳 안내 · 파일 열기 · 빈 그래프로 시작 · 메모리 알림 · 견본 카드. */
+export default function EmptyState({
+  onOpen,
+  onNewGraph,
+  samples,
+  onPickSample,
+}: EmptyStateProps) {
   const {t} = useTranslation();
   return (
     // 창이 낮으면 위아래로 넘친다. 가운데 맞춤은 안쪽의 `m-auto` 가 맡아 위가 잘리지 않는다.
@@ -32,6 +41,7 @@ export default function EmptyState({onOpen, onNewGraph}: EmptyStateProps) {
             <li>{t('empty.memory')}</li>
           </ul>
         </div>
+        <SamplePicker samples={samples} onPick={onPickSample} />
       </div>
     </div>
   );

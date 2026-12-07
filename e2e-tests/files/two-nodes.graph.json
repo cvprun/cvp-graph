@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "nodes": [
+    {
+      "id": "start",
+      "kind": "event/on-start",
+      "position": {"x": 0, "y": 0},
+      "data": {"values": {}}
+    },
+    {
+      "id": "print",
+      "kind": "debug/print",
+      "position": {"x": 0, "y": 0},
+      "data": {"values": {"message": "from the fixture"}}
+    }
+  ],
+  "edges": [
+    {
+      "id": "e1",
+      "source": "start",
+      "sourceHandle": "exec",
+      "target": "print",
+      "targetHandle": "exec",
+      "portType": "exec"
+    }
+  ],
+  "variables": [],
+  "viewport": {"x": 0, "y": 0, "zoom": 1}
+}

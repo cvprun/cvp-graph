@@ -1,0 +1,189 @@
+# 공개 API
+
+`@cvprun/graph` 는 진입점이 둘이다. 편집기 화면이 필요 없으면(서버 · 워커에서 그래프를 실행하거나 문서를 검사할
+때) `@cvprun/graph/engine` 만 가져온다.
+
+| 진입점                 | 내용                                                                                           | 실행 중에 가져오는 패키지                                                         |
+| ---------------------- | ---------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| `@cvprun/graph`        | `GraphEditor` · 편집기 부품 · 스토어(`useGraphEditor`) · 단축키 · 문구 묶음 · 자동 정렬 + 엔진 | React · xyflow · zustand · elkjs(자동 정렬을 처음 쓸 때) 등 `dependencies` · peer |
+| `@cvprun/graph/engine` | 실행 엔진 · 노드 정의와 레지스트리 · 문서 형식(타입 · 스키마 · 직렬화) · 검증 · 문구 해석      | `zod` 뿐. React · DOM 전역을 쓰지 않는다                                          |
+
+문서 형식은 [문서 형식](document-format.md) 을 본다.
+
+## 설치
+
+```sh
+npm install @cvprun/graph react react-dom i18next react-i18next
+```
+
+peer 는 `react` · `react-dom`(19) · `i18next`(25 이상) · `react-i18next`(15 이상)다. 엔진만 쓰면 peer 는 필요 없다.
+
+## `GraphEditor`
+
+```tsx
+import {GraphEditor, emptyGraphDocument, type GraphDocumentBody} from '@cvprun/graph';
+import '@cvprun/graph/style.css';
+
+function Editor({id, saved}: {id: string; saved: GraphDocumentBody | null}) {
+  return (
+    <div style={{height: '100vh', display: 'flex', flexDirection: 'column'}}>
+      <GraphEditor
+        graphKey={id}
+        initialDocument={saved ?? emptyGraphDocument()}
+        onDocumentChange={document => queueSave(id, document)}
+        colorMode="dark"
+      />
+    </div>
+  );
+}
+```
+
+| prop               | 형                                      | 뜻                                                                                                     |
+| ------------------ | --------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| `graphKey`         | `string`                                | 그래프를 가리키는 키. 바뀌면 `initialDocument` 를 다시 읽고 되돌리기 기록 · 실행 기록을 비운다         |
+| `initialDocument`  | `GraphDocumentBody`                     | 처음 문서. 같은 `graphKey` 로는 다시 읽지 않는다(편집 중에 host 가 넘기는 문서가 바뀌어도 괜찮다)      |
+| `readOnly`         | `boolean`                               | 읽기 전용. 아래 "읽기 전용"                                                                            |
+| `onDocumentChange` | `(document: GraphDocumentBody) => void` | 문서가 바뀔 때마다 정규화한 문서로 부른다. 고르기 · 크기 재기 · 실행처럼 문서가 그대로면 부르지 않는다 |
+| `toolbarEnd`       | `ReactNode`                             | 도구 줄 오른쪽 끝에 그릴 것(저장 단추 · 저장 상태 등)                                                  |
+| `colorMode`        | `'light' \| 'dark' \| 'system'`         | 캔버스(xyflow)의 색 모드. 기본 `'system'`. 나머지 색은 CSS 의 `.dark` 를 따른다(아래 "CSS")            |
+| `layoutStorage`    | `Pick<Storage, 'getItem' \| 'setItem'>` | 패널 크기를 기억할 저장소(`localStorage` 등). 주지 않으면 기억하지 않는다                              |
+| `className`        | `string`                                | 바깥 상자의 클래스                                                                                     |
+
+편집기는 부모를 꽉 채운다(`flex-1`). 부모가 높이를 정해야 한다(위 예처럼 세로 flex).
+
+### 저장 단추
+
+`onDocumentChange` 는 바뀔 때마다 부르므로 자동 저장의 디바운스는 host 가 한다. 단추를 누를 때 지금 문서를 바로 읽으려면
+스토어에서 직렬화한다.
+
+```tsx
+import {GraphEditor, serializeGraph, useGraphEditor} from '@cvprun/graph';
+
+function SaveButton({onSave}: {onSave: (document: GraphDocumentBody) => void}) {
+  return (
+    <button
+      type="button"
+      onClick={() => onSave(serializeGraph(useGraphEditor.getState()))}
+    >
+      저장
+    </button>
+  );
+}
+
+<GraphEditor
+  graphKey={id}
+  initialDocument={saved}
+  toolbarEnd={<SaveButton onSave={save} />}
+/>;
+```
+
+### 읽기 전용
+
+`readOnly` 면 노드를 더하거나 옮기거나 잇거나 지우지 못하고, 노드 · 검사기 · 변수 패널의 입력과 자동 정렬 단추가
+막히며, 편집 단축키(되돌리기 · 붙여넣기 · 복제 · 지우기 등)를 무시한다. 고르기 · 확대 · 복사 · 실행과 실행 진입점
+고르기는 된다. 도구 줄 아래에 "보기 전용" 안내가 보인다. 부품을 직접 조립할 때는 `GraphReadOnlyContext` 를 쓴다.
+
+### 편집기는 한 페이지에 하나
+
+편집 상태(노드 · 연결선 · 변수 · 되돌리기 기록 · 실행 기록)는 모듈 수준의 zustand 스토어(`useGraphEditor`) 하나에
+있다. `GraphEditor` 를 한 페이지에 둘 그리면 같은 그래프를 보인다. 그래프를 바꿀 때는 `graphKey` 를 바꾼다.
+
+### 부품을 직접 조립하기
+
+`GraphCanvas` · `NodePalette` · `NodeInspector` · `VariablesPanel` · `ExecutionLog` · `EditorToolbar` 를 따로 내보낸다.
+모두 같은 스토어를 읽는다. 문서를 채우는 것은 `useGraphEditor.getState().hydrate(deserializeGraph(normalizeDocument(doc),
+getNodeDef))` 이고, 바뀜을 아는 것은 `useGraphEditor.subscribe` 와 `hasDocumentChange` 다(`src/GraphEditor.tsx` 가 하는
+것과 같다). 캔버스는 단축키(`useGraphHotkeys`)를 스스로 건다.
+
+## 문구
+
+편집기의 문구는 i18next 이름공간 `cvpGraph` 에 있다(ko · en). host 의 i18next 에 `graphI18n` 을 등록한다. host 의 다른
+이름공간과 섞이지 않는다.
+
+```ts
+import i18n from 'i18next';
+import {initReactI18next} from 'react-i18next';
+import {graphI18n} from '@cvprun/graph';
+
+void i18n.use(initReactI18next).init({
+  resources: {
+    ko: {app: koApp, [graphI18n.ns]: graphI18n.resources.ko},
+    en: {app: enApp, [graphI18n.ns]: graphI18n.resources.en},
+  },
+  ns: ['app', graphI18n.ns],
+  defaultNS: 'app',
+  fallbackLng: 'en',
+});
+```
+
+언어는 host 의 `i18n.language` 를 따른다. 노드 · 포트 · 범주 이름은 엔진의 `resolveNodeLabel` 등이 같은 문구에서
+찾는다(문구가 없으면 노드 정의의 영어 이름을 쓴다).
+
+## CSS
+
+| 파일                      | 쓰는 곳                                                                                                                  |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `@cvprun/graph/style.css` | Tailwind 를 쓰지 않는 host. 컴파일한 Tailwind 유틸리티 · 화면 토큰 · xyflow 의 CSS 가 다 들었다                          |
+| `@cvprun/graph/theme.css` | Tailwind v4 를 쓰는 host. 화면 토큰(`@theme`)만 있다. 클래스는 host 의 Tailwind 가 만들고 xyflow 의 CSS 는 따로 가져온다 |
+
+```css
+/* Tailwind v4 host */
+@import 'tailwindcss';
+@import '@cvprun/graph/theme.css';
+@import '@xyflow/react/dist/style.css';
+@source '../node_modules/@cvprun/graph/dist-lib';
+```
+
+어두운 테마는 `<html class="dark">` 로 켠다. 클래스가 없으면 OS 설정(`prefers-color-scheme`)을 따르므로, 사용자가 밝게를
+고른 것은 `<html class="light">` 로 알린다(데모의 `demo/chrome/theme.ts`). JS 는 CSS 를 가져오지 않는다.
+
+## 엄격한 CSP
+
+데모 앱의 CSP(`public/_headers`)가 기준이다. 편집기가 바라는 것은 둘이다.
+
+- `worker-src 'self' blob:`: 자동 정렬(elkjs)은 라이브러리 안에 묶인 워커가 `blob:` 주소로 돈다
+- `'unsafe-eval'` 이 없으면 처음 문서를 검사하기 전에 `configureStrictCsp()` 를 부른다(zod 가 eval 을 떠보지 않게
+  한다, [문서 형식](document-format.md) 의 "엄격한 CSP 와 zod")
+
+그 밖에 바깥 주소로 나가는 요청은 없다. 스타일은 `style-src 'unsafe-inline'` 이 필요하다(xyflow 가 노드 위치를 인라인
+스타일로 둔다).
+
+## 엔진만 쓰기
+
+```ts
+import {
+  deserializeGraph,
+  findDefaultEntries,
+  getNodeDef,
+  GraphEngine,
+  graphDocumentSchema,
+  normalizeDocument,
+} from '@cvprun/graph/engine';
+
+const parsed = graphDocumentSchema.safeParse(JSON.parse(text));
+if (!parsed.success) throw new Error('not a graph document');
+const {nodes, edges, variables} = deserializeGraph(
+  normalizeDocument(parsed.data),
+  getNodeDef
+);
+const entries = findDefaultEntries(nodes).map(n => n.id); // 시작 이벤트
+const result = await new GraphEngine(getNodeDef).execute(
+  nodes,
+  edges,
+  variables,
+  entries,
+  {
+    maxSteps: 10_000,
+    onLog: entry => console.log(entry.message),
+  }
+);
+```
+
+`execute` 는 `{logs, variables, nodeOutputs, stepCount, error?}` 를 돌려준다. 걸음 수 상한(`maxSteps`, 기본 10,000)을
+넘거나 `signal` 로 멈추면 `error` 가 있다. 진입점은 노드 id 다. 커스텀 이벤트 노드의 id 를 주면 그 이벤트부터 돈다
+(그때 `payload` 는 비어 있다. 값과 함께 부르는 것은 그래프 안의 `event/call` 노드다).
+
+## 자동 정렬만 쓰기
+
+`layoutGraph(nodes, edges)` 는 `{id, width?, height?}` 노드와 `{id, source, target}` 연결선을 받아 위치를 돌려준다.
+처음 부를 때 elkjs 워커를 품은 조각(약 1.4 MB)을 읽는다.

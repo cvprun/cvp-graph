@@ -6,7 +6,47 @@ A Blueprint-style visual programming graph editor and engine for React, publishe
 [`@cvprun/graph`](https://www.npmjs.com/package/@cvprun/graph), and a server-less demo app built on
 it. Draw a graph, run it in your browser and export it as JSON. Files never leave your device.
 
-> Work in progress. The editor and the engine are being moved in from graph.cvp.run.
+- **Editor**: node palette with search, canvas with typed pins (exec and data), variables, an
+  inspector, undo and redo, copy and paste, comments, reroutes, read-only mode and auto layout
+  (elkjs in a web worker)
+- **Engine**: 50 nodes in events, flow control, variables, math, comparison, logic, strings,
+  arrays, casts and debug. It runs anywhere JavaScript runs and needs only `zod`
+- **Document**: a versioned JSON body (`GraphDocumentBody`) with a zod schema, normalization and
+  a 1 MiB limit
+
+## Install
+
+```sh
+npm install @cvprun/graph react react-dom i18next react-i18next
+```
+
+```tsx
+import {GraphEditor, emptyGraphDocument, graphI18n} from '@cvprun/graph';
+import '@cvprun/graph/style.css';
+
+// Register graphI18n.resources under graphI18n.ns in your i18next instance first.
+<GraphEditor
+  graphKey="my-graph"
+  initialDocument={emptyGraphDocument()}
+  onDocumentChange={document => save(document)}
+/>;
+```
+
+Use `@cvprun/graph/engine` to validate or run documents without React. See the guides (in Korean)
+for details:
+
+| Guide                                             | Contents                                                    |
+| ------------------------------------------------- | ----------------------------------------------------------- |
+| [Public API](docs/guides/api.md)                  | Entry points, `GraphEditor` props, strings, CSS, strict CSP |
+| [Document format](docs/guides/document-format.md) | `GraphDocumentBody`, limits, adding a node                  |
+| [Demo app](docs/guides/demo-app.md)               | How the demo app is built, samples, chunks, headers         |
+| [Publishing](docs/guides/publishing.md)           | Library build, package checks, the inlined layout worker    |
+| [Origin](docs/guides/origin.md)                   | Where the code came from and what changed on the way        |
+
+## Demo app
+
+`npm run dev` starts it. Start an empty graph, open a `.graph.json` file or pick one of the four
+samples, edit and run it, then export it. Work lives only in the tab's memory.
 
 ## Scripts
 
@@ -27,4 +67,5 @@ inside the repository on first use.
 
 ## License
 
-[MIT](LICENSE).
+[MIT](LICENSE). The sample graphs in `public/samples/` are
+[CC0 1.0](public/samples/LICENSES.md).

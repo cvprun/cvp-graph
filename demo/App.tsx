@@ -13,6 +13,8 @@ import {useIsDark} from '~/chrome/theme';
 import TopBar from '~/chrome/TopBar';
 import {useFileDrop} from '~/chrome/useFileDrop';
 import {useLeaveGuard} from '~/chrome/useLeaveGuard';
+import {fetchSample, type DemoSample} from '~/intake/demo-samples';
+import {DEMO_SAMPLES} from '~/intake/samples';
 import {
   exportFileName,
   graphStore,
@@ -72,6 +74,15 @@ export default function App() {
   const onFiles = useCallback((files: File[]) => void openFiles(files), [openFiles]);
   const {dragging} = useFileDrop(onFiles);
 
+  /** 견본을 받아 놓은 파일처럼 연다. 그래프 이름은 견본의 이름이다. */
+  const pickSample = (sample: DemoSample) => {
+    const name = t(`demoSamples.sets.${sample.id}.name`);
+    return fetchSample(sample, `${name}.graph.json`)
+      .then(file => openFiles([file]))
+      .catch(() => {
+        toast.error(t('demoSamples.failed', {name}));
+      });
+  };
   const openPicker = () => fileInput.current?.click();
   const newGraph = () =>
     replaceGraph(() => graphStore.open(t('graph.untitled'), newGraphDocument()));
@@ -95,6 +106,8 @@ export default function App() {
         onRename={name => graphStore.rename(name)}
         onOpen={openPicker}
         onNewGraph={newGraph}
+        samples={DEMO_SAMPLES}
+        onPickSample={sample => void pickSample(sample)}
       />
       <main className="flex min-h-0 flex-1 flex-col">
         {graph ? (
@@ -107,7 +120,12 @@ export default function App() {
             />
           </Suspense>
         ) : (
-          <EmptyState onOpen={openPicker} onNewGraph={newGraph} />
+          <EmptyState
+            onOpen={openPicker}
+            onNewGraph={newGraph}
+            samples={DEMO_SAMPLES}
+            onPickSample={pickSample}
+          />
         )}
       </main>
       <input

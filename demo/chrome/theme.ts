@@ -1,5 +1,6 @@
 /**
- * 테마(밝게 · 어둡게 · 시스템). `<html>` 에 `.dark` 를 붙이고 떼며, 고른 값은 localStorage 에 둔다.
+ * 테마(밝게 · 어둡게 · 시스템). `<html>` 에 `.dark` 나 `.light` 를 붙이고, 고른 값은 localStorage 에 둔다.
+ * 라이브러리의 화면 토큰(src/styles/theme.css)은 `.light` 가 없으면 OS 의 어두운 테마를 따르므로 밝게도 클래스로 알린다.
  */
 import {useSyncExternalStore} from 'react';
 
@@ -33,6 +34,7 @@ export function isDark(value: Theme = theme): boolean {
 
 function apply() {
   document.documentElement.classList.toggle('dark', isDark());
+  document.documentElement.classList.toggle('light', !isDark());
   document.documentElement.style.colorScheme = isDark() ? 'dark' : 'light';
   for (const listener of listeners) listener();
 }

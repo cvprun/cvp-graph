@@ -25,10 +25,22 @@ cvp-graph: Blueprint 그래프 편집기 · 실행 엔진 npm 라이브러리(`@
 - ESLint 와 `src/boundary.test.ts` 가 지킨다
 - 데모 앱의 데이터는 메모리에만 있다. 서버 호출을 더하지 않는다
 
+## 안내서
+
+| 할 일                                | 볼 곳                                                            |
+| ------------------------------------ | ---------------------------------------------------------------- |
+| 공개 API(진입점 · prop · 문구 · CSS) | [docs/guides/api.md](docs/guides/api.md)                         |
+| 문서 형식 · 노드 더하기              | [docs/guides/document-format.md](docs/guides/document-format.md) |
+| 데모 앱 · 견본                       | [docs/guides/demo-app.md](docs/guides/demo-app.md)               |
+| 라이브러리 빌드 · 패키지 점검 · 게시 | [docs/guides/publishing.md](docs/guides/publishing.md)           |
+| graph.cvp.run 과의 차이              | [docs/guides/origin.md](docs/guides/origin.md)                   |
+
 ## 시험
 
 - 라이브러리 시험은 `src/**/*.test.{ts,tsx}`, 데모 시험은 `demo/**/*.test.{ts,tsx}` 다(vitest 프로젝트 `lib` · `demo`)
 - E2E(`e2e-tests/`)는 `dist/` 를 `wrangler pages dev` 로 띄워 돈다. 모든 시험이 콘솔 오류 · 경고 · CSP 위반 0 을 본다
+- 견본(`public/samples/`)을 고치면 `demo/intake/samples.ts` 의 `nodes` · `bytes` 와 `samples.test.ts` 의 마지막 줄을 함께 고친다
+- 포트: dev 48942 · preview/E2E 48952 · Storybook 6032
 
 ## 글
 

@@ -8,11 +8,15 @@ import {
   LanguageSwitcher,
   ThemeSwitcher,
 } from '~/chrome/Switchers';
+import type {DemoSample} from '~/intake/demo-samples';
 import {Button} from '~/ui/button';
 import {Input} from '~/ui/input';
 
 export const REPOSITORY_URL = 'https://github.com/cvprun/cvp-graph';
 export const HOME_URL = 'https://www.cvp.run';
+
+const SELECT_CLASS =
+  'h-8 max-w-48 rounded-md border border-input bg-background px-2 text-sm focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-none';
 
 export interface TopBarProps {
   /** 지금 그래프의 이름. 그래프가 없으면 `null` 이다. */
@@ -20,10 +24,19 @@ export interface TopBarProps {
   onRename: (name: string) => void;
   onOpen: () => void;
   onNewGraph: () => void;
+  samples: readonly DemoSample[];
+  onPickSample: (sample: DemoSample) => void;
 }
 
-/** 위 띠: CVP 로고(홈페이지) · 앱 이름 · 그래프 이름 · 열기 · 새 그래프 · 언어 · 테마 · 저장소. */
-export default function TopBar({name, onRename, onOpen, onNewGraph}: TopBarProps) {
+/** 위 띠: CVP 로고(홈페이지) · 앱 이름 · 그래프 이름 · 견본 · 열기 · 새 그래프 · 언어 · 테마 · 저장소. */
+export default function TopBar({
+  name,
+  onRename,
+  onOpen,
+  onNewGraph,
+  samples,
+  onPickSample,
+}: TopBarProps) {
   const {t} = useTranslation();
 
   return (
@@ -47,6 +60,25 @@ export default function TopBar({name, onRename, onOpen, onNewGraph}: TopBarProps
           spellCheck={false}
         />
       )}
+      {/* 고르면 바로 연다. 늘 첫 항목(안내)으로 돌아가 같은 견본을 다시 고를 수 있다. */}
+      <select
+        aria-label={t('topbar.sample')}
+        className={SELECT_CLASS}
+        value=""
+        onChange={e => {
+          const sample = samples.find(s => s.id === e.target.value);
+          if (sample) onPickSample(sample);
+        }}
+      >
+        <option value="" disabled>
+          {t('topbar.sample')}
+        </option>
+        {samples.map(sample => (
+          <option key={sample.id} value={sample.id}>
+            {t(`demoSamples.sets.${sample.id}.name`)}
+          </option>
+        ))}
+      </select>
       <Button variant="outline" size="sm" onClick={onOpen}>
         <FolderOpen />
         {t('topbar.open')}

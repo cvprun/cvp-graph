@@ -1,0 +1,348 @@
+{
+  "version": 1,
+  "nodes": [
+    {
+      "id": "start",
+      "kind": "event/on-start",
+      "position": {
+        "x": 12,
+        "y": 329
+      },
+      "data": {
+        "values": {}
+      }
+    },
+    {
+      "id": "loop",
+      "kind": "flow/for-loop",
+      "position": {
+        "x": 329.1428571428571,
+        "y": 302
+      },
+      "data": {
+        "values": {
+          "first": 1,
+          "last": 5
+        }
+      }
+    },
+    {
+      "id": "mod",
+      "kind": "math/modulo",
+      "position": {
+        "x": 651,
+        "y": 334
+      },
+      "data": {
+        "values": {
+          "b": 2
+        }
+      }
+    },
+    {
+      "id": "isEven",
+      "kind": "compare/equal",
+      "position": {
+        "x": 1020.5,
+        "y": 334
+      },
+      "data": {
+        "values": {
+          "b": 0
+        }
+      }
+    },
+    {
+      "id": "branch",
+      "kind": "flow/branch",
+      "position": {
+        "x": 1409.5,
+        "y": 342
+      },
+      "data": {
+        "values": {}
+      }
+    },
+    {
+      "id": "getTotal",
+      "kind": "var/get",
+      "position": {
+        "x": 411,
+        "y": 470
+      },
+      "data": {
+        "values": {
+          "variableId": "total"
+        }
+      }
+    },
+    {
+      "id": "add",
+      "kind": "math/add",
+      "position": {
+        "x": 667.6666666666666,
+        "y": 436
+      },
+      "data": {
+        "values": {}
+      }
+    },
+    {
+      "id": "setTotal",
+      "kind": "var/set",
+      "position": {
+        "x": 1739,
+        "y": 366
+      },
+      "data": {
+        "values": {
+          "variableId": "total"
+        }
+      }
+    },
+    {
+      "id": "fmtEven",
+      "kind": "string/format",
+      "position": {
+        "x": 941,
+        "y": 165
+      },
+      "data": {
+        "values": {
+          "template": "{0}: even"
+        }
+      }
+    },
+    {
+      "id": "printEven",
+      "kind": "debug/print",
+      "position": {
+        "x": 1999,
+        "y": 198
+      },
+      "data": {
+        "values": {}
+      }
+    },
+    {
+      "id": "fmtOdd",
+      "kind": "string/format",
+      "position": {
+        "x": 1340,
+        "y": 89
+      },
+      "data": {
+        "values": {
+          "template": "{0}: odd"
+        }
+      }
+    },
+    {
+      "id": "printOdd",
+      "kind": "debug/print",
+      "position": {
+        "x": 1739,
+        "y": 121
+      },
+      "data": {
+        "values": {}
+      }
+    },
+    {
+      "id": "getTotal2",
+      "kind": "var/get",
+      "position": {
+        "x": 12,
+        "y": 33
+      },
+      "data": {
+        "values": {
+          "variableId": "total"
+        }
+      }
+    },
+    {
+      "id": "fmtTotal",
+      "kind": "string/format",
+      "position": {
+        "x": 252,
+        "y": 12
+      },
+      "data": {
+        "values": {
+          "template": "sum of even numbers = {0}"
+        }
+      }
+    },
+    {
+      "id": "printTotal",
+      "kind": "debug/print",
+      "position": {
+        "x": 651,
+        "y": 44
+      },
+      "data": {
+        "values": {}
+      }
+    }
+  ],
+  "edges": [
+    {
+      "id": "e1",
+      "source": "start",
+      "sourceHandle": "exec",
+      "target": "loop",
+      "targetHandle": "exec",
+      "portType": "exec"
+    },
+    {
+      "id": "e2",
+      "source": "loop",
+      "sourceHandle": "exec-body",
+      "target": "branch",
+      "targetHandle": "exec",
+      "portType": "exec"
+    },
+    {
+      "id": "e3",
+      "source": "loop",
+      "sourceHandle": "index",
+      "target": "mod",
+      "targetHandle": "a",
+      "portType": "integer"
+    },
+    {
+      "id": "e4",
+      "source": "mod",
+      "sourceHandle": "result",
+      "target": "isEven",
+      "targetHandle": "a",
+      "portType": "integer"
+    },
+    {
+      "id": "e5",
+      "source": "isEven",
+      "sourceHandle": "result",
+      "target": "branch",
+      "targetHandle": "condition",
+      "portType": "boolean"
+    },
+    {
+      "id": "e6",
+      "source": "branch",
+      "sourceHandle": "exec-true",
+      "target": "setTotal",
+      "targetHandle": "exec",
+      "portType": "exec"
+    },
+    {
+      "id": "e7",
+      "source": "getTotal",
+      "sourceHandle": "value",
+      "target": "add",
+      "targetHandle": "a",
+      "portType": "any"
+    },
+    {
+      "id": "e8",
+      "source": "loop",
+      "sourceHandle": "index",
+      "target": "add",
+      "targetHandle": "b",
+      "portType": "integer"
+    },
+    {
+      "id": "e9",
+      "source": "add",
+      "sourceHandle": "result",
+      "target": "setTotal",
+      "targetHandle": "value",
+      "portType": "float"
+    },
+    {
+      "id": "e10",
+      "source": "setTotal",
+      "sourceHandle": "exec",
+      "target": "printEven",
+      "targetHandle": "exec",
+      "portType": "exec"
+    },
+    {
+      "id": "e11",
+      "source": "loop",
+      "sourceHandle": "index",
+      "target": "fmtEven",
+      "targetHandle": "arg0",
+      "portType": "integer"
+    },
+    {
+      "id": "e12",
+      "source": "fmtEven",
+      "sourceHandle": "result",
+      "target": "printEven",
+      "targetHandle": "message",
+      "portType": "string"
+    },
+    {
+      "id": "e13",
+      "source": "branch",
+      "sourceHandle": "exec-false",
+      "target": "printOdd",
+      "targetHandle": "exec",
+      "portType": "exec"
+    },
+    {
+      "id": "e14",
+      "source": "loop",
+      "sourceHandle": "index",
+      "target": "fmtOdd",
+      "targetHandle": "arg0",
+      "portType": "integer"
+    },
+    {
+      "id": "e15",
+      "source": "fmtOdd",
+      "sourceHandle": "result",
+      "target": "printOdd",
+      "targetHandle": "message",
+      "portType": "string"
+    },
+    {
+      "id": "e16",
+      "source": "loop",
+      "sourceHandle": "exec-completed",
+      "target": "printTotal",
+      "targetHandle": "exec",
+      "portType": "exec"
+    },
+    {
+      "id": "e17",
+      "source": "getTotal2",
+      "sourceHandle": "value",
+      "target": "fmtTotal",
+      "targetHandle": "arg0",
+      "portType": "any"
+    },
+    {
+      "id": "e18",
+      "source": "fmtTotal",
+      "sourceHandle": "result",
+      "target": "printTotal",
+      "targetHandle": "message",
+      "portType": "string"
+    }
+  ],
+  "variables": [
+    {
+      "id": "total",
+      "name": "total",
+      "type": "integer",
+      "value": 0
+    }
+  ],
+  "viewport": {
+    "x": 0,
+    "y": 0,
+    "zoom": 1
+  }
+}
