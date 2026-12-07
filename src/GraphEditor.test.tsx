@@ -1,0 +1,146 @@
+import {act, render, screen} from '@testing-library/react';
+import {beforeEach, describe, expect, it, vi} from 'vitest';
+
+import GraphEditor from '@/GraphEditor';
+import {useGraphEditor} from '@/store/graph-editor';
+import type {GraphDocumentBody} from '@/types/document';
+
+/** 시작 이벤트 → 출력. */
+function helloDocument(message = '안녕'): GraphDocumentBody {
+  return {
+    version: 1,
+    nodes: [
+      {id: 'start', kind: 'event/on-start', position: {x: 0, y: 0}, data: {values: {}}},
+      {
+        id: 'print',
+        kind: 'debug/print',
+        position: {x: 280, y: 0},
+        data: {values: {message}},
+      },
+    ],
+    edges: [
+      {
+        id: 'e1',
+        source: 'start',
+        sourceHandle: 'exec',
+        target: 'print',
+        targetHandle: 'exec',
+        portType: 'exec',
+      },
+    ],
+    variables: [{id: 'v1', name: 'count', type: 'integer', value: 3}],
+    viewport: {x: 0, y: 0, zoom: 1},
+  };
+}
+
+function nodeIds() {
+  return useGraphEditor.getState().nodes.map(n => n.id);
+}
+
+beforeEach(() => {
+  useGraphEditor.getState().reset();
+});
+
+describe('GraphEditor', () => {
+  it('fills the editor with the initial document', () => {
+    render(<GraphEditor graphKey="a" initialDocument={helloDocument()} />);
+    expect(nodeIds()).toEqual(['start', 'print']);
+    expect(useGraphEditor.getState().edges.map(e => e.id)).toEqual(['e1']);
+    expect(useGraphEditor.getState().variables.map(v => v.name)).toEqual(['count']);
+    expect(screen.getByTestId('editor-toolbar')).toBeInTheDocument();
+    expect(screen.getByTestId('variables-panel')).toBeInTheDocument();
+  });
+
+  it('reads the document again and clears the undo history when graphKey changes', () => {
+    const {rerender} = render(
+      <GraphEditor graphKey="a" initialDocument={helloDocument()} />
+    );
+    act(() => useGraphEditor.getState().addNode('math/add', {x: 0, y: 200}));
+    expect(useGraphEditor.temporal.getState().pastStates.length).toBeGreaterThan(0);
+
+    // 같은 키의 새 문서로는 다시 채우지 않는다.
+    rerender(<GraphEditor graphKey="a" initialDocument={helloDocument('바뀜')} />);
+    expect(nodeIds()).toHaveLength(3);
+
+    const next: GraphDocumentBody = {
+      ...helloDocument(),
+      nodes: [helloDocument().nodes[0]],
+    };
+    next.edges = [];
+    rerender(<GraphEditor graphKey="b" initialDocument={next} />);
+    expect(nodeIds()).toEqual(['start']);
+    expect(useGraphEditor.temporal.getState().pastStates).toEqual([]);
+  });
+
+  it('calls onDocumentChange with the normalized document after an edit', () => {
+    const onDocumentChange = vi.fn();
+    render(
+      <GraphEditor
+        graphKey="a"
+        initialDocument={helloDocument()}
+        onDocumentChange={onDocumentChange}
+      />
+    );
+    expect(onDocumentChange).not.toHaveBeenCalled();
+
+    act(() => useGraphEditor.getState().addNode('math/add', {x: 0, y: 200}));
+
+    expect(onDocumentChange).toHaveBeenCalledTimes(1);
+    const document = onDocumentChange.mock.calls[0][0] as GraphDocumentBody;
+    expect(document.version).toBe(1);
+    expect(document.nodes.map(n => n.kind)).toEqual([
+      'event/on-start',
+      'debug/print',
+      'math/add',
+    ]);
+    expect(document.edges).toHaveLength(1);
+    expect(document.variables).toHaveLength(1);
+  });
+
+  it('does not call onDocumentChange for selection and measuring', () => {
+    const onDocumentChange = vi.fn();
+    render(
+      <GraphEditor
+        graphKey="a"
+        initialDocument={helloDocument()}
+        onDocumentChange={onDocumentChange}
+      />
+    );
+    act(() => {
+      const {onNodesChange} = useGraphEditor.getState();
+      onNodesChange([{type: 'select', id: 'print', selected: true}]);
+      onNodesChange([
+        {type: 'dimensions', id: 'print', dimensions: {width: 200, height: 80}},
+      ]);
+      useGraphEditor.getState().deselectAll();
+    });
+    expect(onDocumentChange).not.toHaveBeenCalled();
+  });
+
+  it('disables editing but not running when readOnly', () => {
+    render(<GraphEditor graphKey="a" initialDocument={helloDocument()} readOnly />);
+    expect(screen.getByRole('status')).toHaveTextContent('보기 전용입니다');
+    expect(screen.getByRole('button', {name: '변수 추가'})).toBeDisabled();
+    expect(screen.getByRole('button', {name: '자동 정렬'})).toBeDisabled();
+    expect(screen.getByRole('textbox', {name: '변수 이름: count'})).toBeDisabled();
+    expect(screen.getByRole('button', {name: '그래프 실행'})).toBeEnabled();
+  });
+
+  it('keeps editing enabled by default', () => {
+    render(<GraphEditor graphKey="a" initialDocument={helloDocument()} />);
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', {name: '변수 추가'})).toBeEnabled();
+    expect(screen.getByRole('button', {name: '자동 정렬'})).toBeEnabled();
+  });
+
+  it('draws toolbarEnd at the end of the toolbar', () => {
+    render(
+      <GraphEditor
+        graphKey="a"
+        initialDocument={helloDocument()}
+        toolbarEnd={<button type="button">저장</button>}
+      />
+    );
+    expect(screen.getByRole('button', {name: '저장'})).toBeInTheDocument();
+  });
+});

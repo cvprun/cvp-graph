@@ -13,48 +13,57 @@ import {
  * 버리지 않는다(`looseObject`). 바이트 상한(`GRAPH_DOCUMENT_MAX_BYTES`)은 부르는 쪽이 직렬화한 뒤 본다.
  */
 
-/** 노드 · 연결선 · 변수의 id. xyflow 가 만든 문자열이다. */
-const idSchema = z.string().min(1).max(256);
+function buildGraphDocumentSchema() {
+  /** 노드 · 연결선 · 변수의 id. xyflow 가 만든 문자열이다. */
+  const idSchema = z.string().min(1).max(256);
 
-const pointSchema = z.looseObject({x: z.number(), y: z.number()});
+  const pointSchema = z.looseObject({x: z.number(), y: z.number()});
 
-const nodeSchema = z.looseObject({
-  id: idSchema,
-  kind: z.string().min(1).max(GRAPH_KIND_MAX),
-  position: pointSchema,
-  data: z.looseObject({
-    values: z.record(z.string(), z.unknown()),
-    label: z.string().optional(),
-    collapsed: z.boolean().optional(),
-  }),
-  size: z.looseObject({width: z.number(), height: z.number()}).optional(),
-  parentId: idSchema.optional(),
-});
+  const nodeSchema = z.looseObject({
+    id: idSchema,
+    kind: z.string().min(1).max(GRAPH_KIND_MAX),
+    position: pointSchema,
+    data: z.looseObject({
+      values: z.record(z.string(), z.unknown()),
+      label: z.string().optional(),
+      collapsed: z.boolean().optional(),
+    }),
+    size: z.looseObject({width: z.number(), height: z.number()}).optional(),
+    parentId: idSchema.optional(),
+  });
 
-const edgeSchema = z.looseObject({
-  id: idSchema,
-  source: idSchema,
-  sourceHandle: z.string().max(256),
-  target: idSchema,
-  targetHandle: z.string().max(256),
-  portType: z.string().min(1).max(GRAPH_PORT_TYPE_MAX),
-});
+  const edgeSchema = z.looseObject({
+    id: idSchema,
+    source: idSchema,
+    sourceHandle: z.string().max(256),
+    target: idSchema,
+    targetHandle: z.string().max(256),
+    portType: z.string().min(1).max(GRAPH_PORT_TYPE_MAX),
+  });
 
-const variableSchema = z.looseObject({
-  id: idSchema,
-  name: z.string().max(256),
-  type: z.string().min(1).max(GRAPH_PORT_TYPE_MAX),
-  value: z.unknown(),
-  description: z.string().optional(),
-});
+  const variableSchema = z.looseObject({
+    id: idSchema,
+    name: z.string().max(256),
+    type: z.string().min(1).max(GRAPH_PORT_TYPE_MAX),
+    value: z.unknown(),
+    description: z.string().optional(),
+  });
 
-export const graphDocumentSchema = z.looseObject({
-  version: z.literal(GRAPH_DOCUMENT_VERSION),
-  nodes: z.array(nodeSchema),
-  edges: z.array(edgeSchema),
-  variables: z.array(variableSchema),
-  viewport: z.looseObject({x: z.number(), y: z.number(), zoom: z.number()}),
-});
+  return z.looseObject({
+    version: z.literal(GRAPH_DOCUMENT_VERSION),
+    nodes: z.array(nodeSchema),
+    edges: z.array(edgeSchema),
+    variables: z.array(variableSchema),
+    viewport: z.looseObject({x: z.number(), y: z.number(), zoom: z.number()}),
+  });
+}
+
+/**
+ * 문서 스키마. 처음 검사할 때 만든다(`z.lazy`). zod 4 는 객체 스키마를 만들 때 `new Function` 으로 eval 이 되는지
+ * 떠보고, 엄격한 CSP(`script-src 'self'`)는 그 시도를 위반으로 보고한다. 모듈을 읽기만 해서는 떠보지 않게 하고,
+ * 그런 CSP 의 host 는 처음 검사하기 전에 `z.config({jitless: true})` 를 부른다(docs/guides/document-format.md).
+ */
+export const graphDocumentSchema = z.lazy(buildGraphDocumentSchema);
 
 /** 빈 문서. */
 export function emptyGraphDocument(): GraphDocumentBody {

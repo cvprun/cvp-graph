@@ -107,6 +107,21 @@ const result = await engine.execute(
 | 문서 | 직렬화한 UTF-8 1 MiB(`GRAPH_DOCUMENT_MAX_BYTES`, 1,048,576 바이트). 스키마는 크기를 보지 않는다. 부르는 쪽이 본다 |
 | 실행 | 한 번에 10,000 걸음(`GraphEngine.execute` 의 `maxSteps`)                                                          |
 
+## 엄격한 CSP 와 zod
+
+zod 4 는 객체 스키마로 처음 검사할 때 `new Function` 으로 eval 이 되는지 떠본다. 시도는 잡아 삼키지만 엄격한
+CSP(`script-src 'self'`, `'unsafe-eval'` 없음)는 그 시도를 위반으로 보고한다(`securitypolicyviolation` · 콘솔
+오류). `graphDocumentSchema` 는 처음 검사할 때 만들므로(`z.lazy`) 모듈을 읽기만 해서는 떠보지 않는다. 그런 CSP 의
+host 는 처음 검사하기 전에 한 번 부른다.
+
+```ts
+import {z} from 'zod';
+
+z.config({jitless: true});
+```
+
+데모 앱이 이렇게 한다. 검사 결과는 같고 느려지는 것은 큰 문서에서도 눈에 띄지 않는다.
+
 ## 노드 더하기
 
 1. `src/lib/nodes/<범주>.ts` 에 `NodeDef` 를 더하고 그 파일의 배열에 넣는다. 새 범주면 `src/lib/nodes/index.ts` 의

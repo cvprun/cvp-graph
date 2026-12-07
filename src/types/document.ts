@@ -65,7 +65,7 @@ export interface SerializedEdge {
   portType: GraphPortType;
 }
 
-/** 문서 본문. 내보낸 `.graph.json` 파일과 graph.cvp.run 의 `graphs.document` 가 이 모양이다. */
+/** 문서 본문. 내보낸 `.graph.json` 파일과 graph.cvp.run 이 저장하는 문서가 이 모양이다. */
 export interface GraphDocumentBody {
   version: typeof GRAPH_DOCUMENT_VERSION;
   nodes: SerializedNode[];

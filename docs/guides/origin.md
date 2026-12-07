@@ -20,3 +20,18 @@
   읽는다. 라이브러리 빌드는 워커를 JS 안에 묶는다(`vite.lib.config.ts` 의 `cvp-inline-workers`, [게시](publishing.md))
 - `serialization.ts` 에도 같은 값을 돌려주는 `emptyGraphDocument` 가 있다(원본 그대로). 공개 진입점은
   `document-schema.ts` 의 것을 내보낸다
+- 문서 스키마(`graphDocumentSchema`)를 처음 검사할 때 만든다(`z.lazy`). 엄격한 CSP 에서 모듈을 읽기만 해도 zod 가
+  eval 을 떠보지 않게 한다([문서 형식](document-format.md) 의 "엄격한 CSP 와 zod")
+- 부품 · 스토어 · 단축키: `src/react-app/components/graph/` → `src/components/`, `stores/graph-editor.ts` →
+  `src/store/`, `hooks/useGraphHotkeys.ts` → `src/hooks/`, `components/ui/` 의 단추 · 입력 · 라벨 · 툴팁 · `Hint` ·
+  `NumberInput` → `src/ui/`(`ButtonLink` 와 react-router 는 뺐다), `lib/utils` 의 `cn` → `src/ui/cn.ts`
+- 문구 이름공간을 `cvpGraph` 로 따로 두었다(`useGraphI18n`, `graphI18n`). host 의 `common` 과 섞이지 않는다. 키는
+  그대로고 `graphs.readOnly` 만 데려왔다. 그 문구는 "보기 전용입니다. 실행할 수 있지만 고칠 수 없습니다."로 바꿨다
+  (원본은 서버 권한을 말한다)
+- `GraphCanvas` 의 색 모드를 앱 테마 훅 대신 `colorMode` prop 으로 받는다. xyflow 의 CSS 는 부품이 아니라
+  `src/styles/index.css` 가 가져온다(라이브러리 `style.css` 에 묶인다)
+- 읽기 전용(`GraphReadOnlyContext`)을 새로 두었다. 원본 페이지는 읽기 전용이면 편집기를 그리지 않았다. 여기서는
+  편집기를 그리고 노드 · 캔버스 · 팔레트 · 단축키의 편집을 막는다. 실행 · 진입점 고르기 · 고르기 · 확대는 된다
+- `GraphEditor`(`src/GraphEditor.tsx`)는 원본의 편집기 페이지(`src/react-app/pages/(app)/proj/graphs/[graphId]/index.tsx`)에서 서버 조회 ·
+  자동 저장 · 저장 충돌 · 떠나기 확인을 뺀 것이다. 패널 배치와 저장 키(`cvp-graph-editor-*`)는 같다. 패널 크기는
+  `layoutStorage` 를 줄 때만 기억한다

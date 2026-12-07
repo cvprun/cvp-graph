@@ -4,13 +4,20 @@ import i18n from 'i18next';
 import {initReactI18next} from 'react-i18next';
 import {afterEach} from 'vitest';
 
+import {graphI18n} from '@/i18n/resources';
+
 // 라이브러리 시험의 준비. 브라우저 대역은 뼈대(cvp-labeling-timeseries)의 것과 같다.
 
-// 문구 묶음은 Phase 3 에서 등록한다.
+// 편집기의 문구 묶음(`graphI18n`)을 등록한다. graph.cvp.run 에서 옮긴 시험이 한국어 문구로 요소를 찾는다.
 void i18n.use(initReactI18next).init({
-  resources: {},
+  resources: {
+    ko: {[graphI18n.ns]: graphI18n.resources.ko},
+    en: {[graphI18n.ns]: graphI18n.resources.en},
+  },
+  ns: [graphI18n.ns],
+  defaultNS: graphI18n.ns,
   lng: 'ko',
-  fallbackLng: false,
+  fallbackLng: 'ko',
   interpolation: {escapeValue: false},
   initAsync: false,
 });

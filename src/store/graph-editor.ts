@@ -1,0 +1,557 @@
+import {
+  addEdge,
+  applyEdgeChanges,
+  applyNodeChanges,
+  type Connection,
+  type EdgeChange,
+  type NodeChange,
+} from '@xyflow/react';
+import {temporal} from 'zundo';
+import {create} from 'zustand';
+
+import {findDefaultEntries, GraphEngine} from '@/lib/engine';
+import {findConversion} from '@/lib/nodes/cast';
+import {getNodeDef} from '@/lib/registry';
+import {portTypeToEdgeType, shapeToNodeType, type PortType} from '@/lib/schema';
+import {isValidConnection} from '@/lib/validation';
+import type {
+  BlueprintEdge,
+  BlueprintNode,
+  BlueprintNodeData,
+  ExecutionLogEntry,
+  GraphVariable,
+} from '@/types/graph';
+
+function newId(prefix: string): string {
+  if (typeof crypto !== 'undefined' && 'randomUUID' in crypto) {
+    return `${prefix}_${crypto.randomUUID().slice(0, 8)}`;
+  }
+  return `${prefix}_${Math.random().toString(36).slice(2, 10)}`;
+}
+
+interface GraphClipboard {
+  nodes: BlueprintNode[];
+  edges: BlueprintEdge[];
+}
+
+interface GraphEditorState {
+  nodes: BlueprintNode[];
+  edges: BlueprintEdge[];
+  variables: GraphVariable[];
+  clipboard: GraphClipboard | null;
+
+  isExecuting: boolean;
+  executingNodeId: string | null;
+  activeExecEdgeIds: string[];
+  executionLog: ExecutionLogEntry[];
+  runtimeOutputs: Record<string, Record<string, unknown>>;
+  executionError: string | null;
+
+  onNodesChange: (changes: NodeChange<BlueprintNode>[]) => void;
+  onEdgesChange: (changes: EdgeChange<BlueprintEdge>[]) => void;
+  onConnect: (connection: Connection) => void;
+
+  addNode: (
+    kind: string,
+    position: {x: number; y: number},
+    values?: Record<string, unknown>
+  ) => void;
+  removeNodes: (ids: string[]) => void;
+  removeEdges: (ids: string[]) => void;
+  updateNodeData: (id: string, patch: Partial<BlueprintNodeData>) => void;
+
+  addVariable: (variable: Omit<GraphVariable, 'id'>) => void;
+  updateVariable: (id: string, changes: Partial<GraphVariable>) => void;
+  removeVariable: (id: string) => void;
+
+  selectAll: () => void;
+  deselectAll: () => void;
+  deleteSelection: () => void;
+  copySelection: () => void;
+  pasteClipboard: (offset?: {x: number; y: number}) => void;
+  duplicateSelection: () => void;
+  wrapSelectionInComment: () => void;
+
+  executeGraph: (entryNodeId?: string) => Promise<void>;
+  stopExecution: () => void;
+  clearExecutionLog: () => void;
+
+  hydrate: (state: {
+    nodes: BlueprintNode[];
+    edges: BlueprintEdge[];
+    variables: GraphVariable[];
+  }) => void;
+
+  applyAutoLayout: () => Promise<void>;
+
+  reset: () => void;
+}
+
+let executionController: AbortController | null = null;
+const activeEdgeTimers = new Map<string, ReturnType<typeof setTimeout>>();
+const EDGE_ACTIVE_MS = 500;
+
+const initialNodes: BlueprintNode[] = [
+  {
+    id: 'on-start',
+    type: shapeToNodeType(getNodeDef('event/on-start')?.shape),
+    position: {x: 80, y: 120},
+    data: {kind: 'event/on-start', values: {}},
+  },
+];
+
+function isSelectionOnlyChange(changes: NodeChange<BlueprintNode>[]): boolean {
+  return (
+    changes.length > 0 &&
+    changes.every(c => c.type === 'select' || c.type === 'dimensions')
+  );
+}
+
+export const useGraphEditor = create<GraphEditorState>()(
+  temporal(
+    (set, get) => ({
+      nodes: initialNodes,
+      edges: [],
+      variables: [],
+      clipboard: null,
+
+      isExecuting: false,
+      executingNodeId: null,
+      activeExecEdgeIds: [],
+      executionLog: [],
+      runtimeOutputs: {},
+      executionError: null,
+
+      onNodesChange: changes => {
+        const temp = useGraphEditor.temporal.getState();
+        const skipHistory = isSelectionOnlyChange(changes);
+        if (skipHistory) temp.pause();
+        set({nodes: applyNodeChanges(changes, get().nodes)});
+        if (skipHistory) temp.resume();
+      },
+
+      onEdgesChange: changes => {
+        const temp = useGraphEditor.temporal.getState();
+        const skipHistory = changes.every(c => c.type === 'select');
+        if (skipHistory) temp.pause();
+        set({edges: applyEdgeChanges(changes, get().edges)});
+        if (skipHistory) temp.resume();
+      },
+
+      onConnect: connection => {
+        const {nodes, edges} = get();
+        if (!isValidConnection(connection, {nodes, edges, getNodeDef})) return;
+
+        const sourceNode = nodes.find(n => n.id === connection.source);
+        const targetNode = nodes.find(n => n.id === connection.target);
+        const sourceDef = sourceNode ? getNodeDef(sourceNode.data.kind) : undefined;
+        const targetDef = targetNode ? getNodeDef(targetNode.data.kind) : undefined;
+        const sourcePort = sourceDef?.outputs.find(
+          p => p.id === connection.sourceHandle
+        );
+        const targetPort = targetDef?.inputs.find(
+          p => p.id === connection.targetHandle
+        );
+        const sourceType: PortType = sourcePort?.type ?? 'any';
+        const targetType: PortType = targetPort?.type ?? 'any';
+
+        const castKind = findConversion(sourceType, targetType);
+        const castDef = castKind ? getNodeDef(castKind) : undefined;
+        if (castDef && sourceNode && targetNode) {
+          const midX = (sourceNode.position.x + targetNode.position.x) / 2;
+          const midY = (sourceNode.position.y + targetNode.position.y) / 2;
+          const castNodeObj: BlueprintNode = {
+            id: newId('n'),
+            type: shapeToNodeType(castDef.shape),
+            position: {x: midX, y: midY},
+            data: {kind: castDef.kind, values: {}},
+          };
+          const sourceEdge: BlueprintEdge = {
+            id: newId('e'),
+            source: connection.source!,
+            sourceHandle: connection.sourceHandle ?? undefined,
+            target: castNodeObj.id,
+            targetHandle: castDef.inputs[0].id,
+            type: portTypeToEdgeType(sourceType),
+            data: {portType: sourceType},
+          };
+          const targetEdge: BlueprintEdge = {
+            id: newId('e'),
+            source: castNodeObj.id,
+            sourceHandle: castDef.outputs[0].id,
+            target: connection.target!,
+            targetHandle: connection.targetHandle ?? undefined,
+            type: portTypeToEdgeType(targetType),
+            data: {portType: targetType},
+          };
+          set({
+            nodes: [...nodes, castNodeObj],
+            edges: [...edges, sourceEdge, targetEdge],
+          });
+          return;
+        }
+
+        const edge: BlueprintEdge = {
+          id: newId('e'),
+          source: connection.source!,
+          target: connection.target!,
+          sourceHandle: connection.sourceHandle ?? undefined,
+          targetHandle: connection.targetHandle ?? undefined,
+          type: portTypeToEdgeType(sourceType),
+          data: {portType: sourceType},
+        };
+        set({edges: addEdge(edge, get().edges)});
+      },
+
+      addNode: (kind, position, values) => {
+        const def = getNodeDef(kind);
+        if (!def) return;
+        const baseData: BlueprintNode['data'] = {
+          kind,
+          values: values ? {...values} : {},
+        };
+        const node: BlueprintNode = {
+          id: newId('n'),
+          type: shapeToNodeType(def.shape),
+          position,
+          data: baseData,
+          ...(def.shape === 'comment'
+            ? {width: 220, height: 140, style: {width: 220, height: 140}}
+            : {}),
+        };
+        set({nodes: [...get().nodes, node]});
+      },
+
+      removeNodes: ids => {
+        const idSet = new Set(ids);
+        set({
+          nodes: get().nodes.filter(n => !idSet.has(n.id)),
+          edges: get().edges.filter(e => !idSet.has(e.source) && !idSet.has(e.target)),
+        });
+      },
+
+      removeEdges: ids => {
+        const idSet = new Set(ids);
+        set({edges: get().edges.filter(e => !idSet.has(e.id))});
+      },
+
+      updateNodeData: (id, patch) => {
+        set({
+          nodes: get().nodes.map(n =>
+            n.id === id ? {...n, data: {...n.data, ...patch}} : n
+          ),
+        });
+      },
+
+      addVariable: variable => {
+        const next: GraphVariable = {...variable, id: newId('v')};
+        set({variables: [...get().variables, next]});
+      },
+
+      updateVariable: (id, changes) => {
+        set({
+          variables: get().variables.map(v => (v.id === id ? {...v, ...changes} : v)),
+        });
+      },
+
+      removeVariable: id => {
+        set({variables: get().variables.filter(v => v.id !== id)});
+      },
+
+      selectAll: () => {
+        const temp = useGraphEditor.temporal.getState();
+        temp.pause();
+        set({
+          nodes: get().nodes.map(n => ({...n, selected: true})),
+          edges: get().edges.map(e => ({...e, selected: true})),
+        });
+        temp.resume();
+      },
+
+      deselectAll: () => {
+        const temp = useGraphEditor.temporal.getState();
+        temp.pause();
+        set({
+          nodes: get().nodes.map(n => (n.selected ? {...n, selected: false} : n)),
+          edges: get().edges.map(e => (e.selected ? {...e, selected: false} : e)),
+        });
+        temp.resume();
+      },
+
+      deleteSelection: () => {
+        const {nodes, edges} = get();
+        const selectedNodeIds = new Set(nodes.filter(n => n.selected).map(n => n.id));
+        const selectedEdgeIds = new Set(edges.filter(e => e.selected).map(e => e.id));
+        if (selectedNodeIds.size === 0 && selectedEdgeIds.size === 0) return;
+        set({
+          nodes: nodes.filter(n => !selectedNodeIds.has(n.id)),
+          edges: edges.filter(
+            e =>
+              !selectedEdgeIds.has(e.id) &&
+              !selectedNodeIds.has(e.source) &&
+              !selectedNodeIds.has(e.target)
+          ),
+        });
+      },
+
+      copySelection: () => {
+        const {nodes, edges} = get();
+        const selectedNodes = nodes.filter(n => n.selected);
+        if (selectedNodes.length === 0) {
+          set({clipboard: null});
+          return;
+        }
+        const selectedIds = new Set(selectedNodes.map(n => n.id));
+        const selectedEdges = edges.filter(
+          e => selectedIds.has(e.source) && selectedIds.has(e.target)
+        );
+        const temp = useGraphEditor.temporal.getState();
+        temp.pause();
+        set({
+          clipboard: {
+            nodes: selectedNodes.map(n => ({...n, selected: false})),
+            edges: selectedEdges.map(e => ({...e, selected: false})),
+          },
+        });
+        temp.resume();
+      },
+
+      pasteClipboard: (offset = {x: 40, y: 40}) => {
+        const {clipboard, nodes, edges} = get();
+        if (!clipboard || clipboard.nodes.length === 0) return;
+        const idMap = new Map<string, string>();
+        const newNodes: BlueprintNode[] = clipboard.nodes.map(n => {
+          const id = newId('n');
+          idMap.set(n.id, id);
+          return {
+            ...n,
+            id,
+            position: {x: n.position.x + offset.x, y: n.position.y + offset.y},
+            selected: true,
+          };
+        });
+        const newEdges: BlueprintEdge[] = clipboard.edges.map(e => ({
+          ...e,
+          id: newId('e'),
+          source: idMap.get(e.source) ?? e.source,
+          target: idMap.get(e.target) ?? e.target,
+          selected: false,
+        }));
+        set({
+          nodes: [
+            ...nodes.map(n => (n.selected ? {...n, selected: false} : n)),
+            ...newNodes,
+          ],
+          edges: [...edges, ...newEdges],
+        });
+      },
+
+      duplicateSelection: () => {
+        const {nodes, edges} = get();
+        const selectedNodes = nodes.filter(n => n.selected);
+        if (selectedNodes.length === 0) return;
+        const selectedIds = new Set(selectedNodes.map(n => n.id));
+        const selectedEdges = edges.filter(
+          e => selectedIds.has(e.source) && selectedIds.has(e.target)
+        );
+        const idMap = new Map<string, string>();
+        const newNodes: BlueprintNode[] = selectedNodes.map(n => {
+          const id = newId('n');
+          idMap.set(n.id, id);
+          return {
+            ...n,
+            id,
+            position: {x: n.position.x + 40, y: n.position.y + 40},
+            selected: true,
+          };
+        });
+        const newEdges: BlueprintEdge[] = selectedEdges.map(e => ({
+          ...e,
+          id: newId('e'),
+          source: idMap.get(e.source) ?? e.source,
+          target: idMap.get(e.target) ?? e.target,
+          selected: false,
+        }));
+        set({
+          nodes: [
+            ...nodes.map(n => (n.selected ? {...n, selected: false} : n)),
+            ...newNodes,
+          ],
+          edges: [...edges, ...newEdges],
+        });
+      },
+
+      wrapSelectionInComment: () => {
+        const {nodes} = get();
+        const selected = nodes.filter(n => n.selected);
+        if (selected.length === 0) return;
+        const def = getNodeDef('util/comment');
+        if (!def) return;
+
+        const PAD = 32;
+        const MIN_W = 160;
+        const MIN_H = 120;
+        let minX = Infinity;
+        let minY = Infinity;
+        let maxX = -Infinity;
+        let maxY = -Infinity;
+        for (const n of selected) {
+          const w = n.width ?? n.measured?.width ?? 180;
+          const h = n.height ?? n.measured?.height ?? 100;
+          minX = Math.min(minX, n.position.x);
+          minY = Math.min(minY, n.position.y);
+          maxX = Math.max(maxX, n.position.x + w);
+          maxY = Math.max(maxY, n.position.y + h);
+        }
+        const x = minX - PAD;
+        const y = minY - PAD;
+        const width = Math.max(maxX - minX + PAD * 2, MIN_W);
+        const height = Math.max(maxY - minY + PAD * 2, MIN_H);
+
+        const comment: BlueprintNode = {
+          id: newId('n'),
+          type: shapeToNodeType(def.shape),
+          position: {x, y},
+          width,
+          height,
+          style: {width, height},
+          zIndex: -1,
+          selected: true,
+          data: {kind: 'util/comment', values: {}},
+        };
+        set({
+          nodes: [
+            comment,
+            ...nodes.map(n => (n.selected ? {...n, selected: false} : n)),
+          ],
+        });
+      },
+
+      executeGraph: async entryNodeId => {
+        if (get().isExecuting) return;
+        const temp = useGraphEditor.temporal.getState();
+        temp.pause();
+
+        const {nodes, edges, variables} = get();
+        // 진입점을 고르지 않으면 On Start 를 모두 순서대로 실행한다.
+        const entryIds = entryNodeId
+          ? [entryNodeId]
+          : findDefaultEntries(nodes).map(n => n.id);
+        if (entryIds.length === 0) {
+          set({executionError: 'No On Start node to run'});
+          temp.resume();
+          return;
+        }
+
+        executionController = new AbortController();
+        const runtimeOutputs: Record<string, Record<string, unknown>> = {};
+
+        set({
+          isExecuting: true,
+          executionLog: [],
+          executingNodeId: null,
+          activeExecEdgeIds: [],
+          runtimeOutputs: {},
+          executionError: null,
+        });
+
+        const engine = new GraphEngine(getNodeDef);
+        const result = await engine.execute(nodes, edges, variables, entryIds, {
+          signal: executionController.signal,
+          onLog: entry => set({executionLog: [...get().executionLog, entry]}),
+          onNodeStart: id => set({executingNodeId: id}),
+          onNodeEnd: id => {
+            if (get().executingNodeId === id) set({executingNodeId: null});
+          },
+          onEdgeActive: id => {
+            const existing = activeEdgeTimers.get(id);
+            if (existing) clearTimeout(existing);
+            set({activeExecEdgeIds: [...new Set([...get().activeExecEdgeIds, id])]});
+            const timer = setTimeout(() => {
+              set({
+                activeExecEdgeIds: get().activeExecEdgeIds.filter(x => x !== id),
+              });
+              activeEdgeTimers.delete(id);
+            }, EDGE_ACTIVE_MS);
+            activeEdgeTimers.set(id, timer);
+          },
+        });
+
+        for (const [nodeId, outputs] of result.nodeOutputs) {
+          runtimeOutputs[nodeId] = outputs;
+        }
+
+        set({
+          isExecuting: false,
+          executingNodeId: null,
+          runtimeOutputs,
+          executionError: result.error?.message ?? null,
+        });
+        executionController = null;
+        temp.resume();
+      },
+
+      stopExecution: () => {
+        executionController?.abort();
+      },
+
+      clearExecutionLog: () => {
+        set({executionLog: [], executionError: null});
+      },
+
+      applyAutoLayout: async () => {
+        const {nodes, edges} = get();
+        if (nodes.length === 0) return;
+        const {layoutGraph} = await import('@/lib/layout');
+        const positions = await layoutGraph(nodes, edges);
+        const positionById = new Map(positions.map(p => [p.id, p.position]));
+        set({
+          nodes: get().nodes.map(n => {
+            const next = positionById.get(n.id);
+            return next ? {...n, position: next} : n;
+          }),
+        });
+      },
+
+      hydrate: ({nodes, edges, variables}) => {
+        set({
+          nodes,
+          edges,
+          variables,
+          clipboard: null,
+          executionLog: [],
+          runtimeOutputs: {},
+          executionError: null,
+          executingNodeId: null,
+          activeExecEdgeIds: [],
+          isExecuting: false,
+        });
+        useGraphEditor.temporal.getState().clear();
+      },
+
+      reset: () => {
+        set({
+          nodes: initialNodes,
+          edges: [],
+          variables: [],
+          clipboard: null,
+          executionLog: [],
+          runtimeOutputs: {},
+          executionError: null,
+          executingNodeId: null,
+          activeExecEdgeIds: [],
+          isExecuting: false,
+        });
+        useGraphEditor.temporal.getState().clear();
+      },
+    }),
+    {
+      partialize: state => ({
+        nodes: state.nodes,
+        edges: state.edges,
+        variables: state.variables,
+      }),
+      limit: 100,
+    }
+  )
+);

@@ -248,6 +248,73 @@
         "description": "Runs a custom event in this graph"
       }
     },
+    "palette": {
+      "search": "Search nodes...",
+      "noMatches": "No matches",
+      "filteredByInput": "Filtered by input type",
+      "filteredByOutput": "Filtered by output type"
+    },
+    "nodeErrors": {
+      "unknownNode": "Unknown node",
+      "unknownEvent": "Unknown event",
+      "unknownPure": "Unknown pure"
+    },
+    "nodeActions": {
+      "expand": "Expand node",
+      "collapse": "Collapse node",
+      "commentText": "Comment text",
+      "commentPlaceholder": "Comment",
+      "reroute": "Reroute"
+    },
+    "toolbar": {
+      "run": "Run",
+      "stop": "Stop",
+      "layout": "Layout",
+      "runAria": "Run graph",
+      "stopAria": "Stop execution",
+      "layoutAria": "Auto layout",
+      "allOnStart": "All On Start",
+      "entryPoint": "Entry point"
+    },
+    "log": {
+      "title": "Execution Log",
+      "running": "Running",
+      "clear": "Clear",
+      "empty": "No output yet — press ▶ to run.",
+      "errorPrefix": "ERROR"
+    },
+    "inspector": {
+      "title": "Inspector",
+      "empty": "Select a node to inspect its properties.",
+      "label": "Label",
+      "kind": "Kind",
+      "category": "Category",
+      "description": "Description",
+      "inputValues": "Input values",
+      "connected": "Connected"
+    },
+    "variables": {
+      "title": "Variables",
+      "add": "Add variable",
+      "empty": "No variables yet",
+      "hint": "Drag a variable onto the canvas to create a Get node",
+      "namePlaceholder": "Variable name",
+      "nameAria": "Variable name",
+      "typeAria": "Variable type",
+      "valueAria": "Variable default value",
+      "delete": "Delete variable",
+      "select": "Select variable",
+      "none": "No variables",
+      "missing": "Deleted variable",
+      "unsupportedValue": "Type not editable here"
+    },
+    "events": {
+      "name": "Event name",
+      "namePlaceholder": "Event name",
+      "selectEvent": "Select event",
+      "noEvents": "No custom events",
+      "missing": "Unknown event"
+    },
     "nodeOptions": {
       "op": "Operation"
     },
@@ -265,5 +332,8 @@
       "multiply": "multiply",
       "get_property": "property"
     }
+  },
+  "graphs": {
+    "readOnly": "View only. You can run the graph but not edit it."
   }
 }

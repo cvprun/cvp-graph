@@ -11,6 +11,7 @@ import {mkdirSync, readFileSync, writeFileSync} from 'node:fs';
 import {join} from 'node:path';
 
 import {chromium} from '@playwright/test';
+import react from '@vitejs/plugin-react';
 import {build, preview} from 'vite';
 
 import {packageInfo} from './package-info.mjs';
@@ -79,6 +80,8 @@ export default async function browserSmoke({root, smoke}) {
     root: dir,
     configFile: false,
     logLevel: 'warn',
+    // 소비자처럼 React 플러그인을 켠다(의존성의 "use client" 지시문을 처리한다).
+    plugins: [react()],
     build: {
       // 이 빌드는 동작만 본다(소비자 조각 크기는 앞의 스모크가 본다).
       chunkSizeWarningLimit: 4096,

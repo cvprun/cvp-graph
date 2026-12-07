@@ -1,6 +1,10 @@
-/* 데모 앱의 CSS. 라이브러리의 화면 토큰(theme.css)을 그대로 쓴다. 클래스는 src/ · demo/ 에서 찾는다. */
+/*
+ * 데모 앱의 CSS. 라이브러리의 화면 토큰(theme.css)을 그대로 쓴다. 클래스는 src/ · demo/ 에서 찾는다.
+ * Tailwind 를 쓰는 소비자처럼 캔버스(xyflow)의 CSS 를 따로 가져온다(docs/guides/api.md 의 "CSS").
+ */
 @import 'tailwindcss' source(none);
 @import '../src/styles/theme.css';
+@import '@xyflow/react/dist/style.css';
 @source '../src';
 @source '.';
 

@@ -126,7 +126,7 @@ export function deserializeGraph(
 }
 
 /**
- * 서버가 돌려준 `graphs.document` JSONB 를 안전한 문서 본문으로 정규화한다.
+ * 받은 문서(graph.cvp.run 서버의 문서 JSON · 내보낸 파일)를 안전한 문서 본문으로 정규화한다.
  * 아직 마이그레이션 경로가 없으므로 모르는 버전은 빈 문서로 떨어뜨린다.
  */
 export function normalizeDocument(raw: unknown): GraphDocumentBody {
