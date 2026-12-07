@@ -1,0 +1,385 @@
+/*
+ * 편집기의 화면 토큰(CSS 변수 · 다크 변형 · Tailwind 테마 · 유틸리티 · 실행 강조). Tailwind v4 의 원본 CSS 다.
+ * Tailwind 를 쓰는 소비자는 자기 CSS 에서 `@import 'tailwindcss'` 다음에 이 파일을 가져오고 `@source` 로
+ * 패키지를 더한다. Tailwind 를 쓰지 않는 소비자는 컴파일된 `style.css` 를 쓴다(README).
+ * 값은 graph.cvp.run 의 src/react-app/index.css 와 같다.
+ */
+
+/*
+ * 다크 모드. 사용자가 고른 테마는 <html> 의 .light · .dark 클래스로 오고(lib/theme.ts),
+ * 고르지 않았으면(system) OS 설정을 따른다. 미디어 쿼리 쪽이 CSS 에 있으므로
+ * 스크립트가 돌기 전 첫 화면도 OS 설정과 맞다.
+ */
+@custom-variant dark {
+  &:where(.dark, .dark *) {
+    @slot;
+  }
+  @media (prefers-color-scheme: dark) {
+    &:where(:root:not(.light), :root:not(.light) *) {
+      @slot;
+    }
+  }
+}
+
+/* 토큰 값은 app.cvp.run 의 src/react-app/index.css 와 같다. 두 서비스가 한 제품처럼 보이게 한다. */
+:root {
+  font-family:
+    'Noto Sans KR',
+    Inter,
+    -apple-system,
+    BlinkMacSystemFont,
+    'Segoe UI',
+    Roboto,
+    'Helvetica Neue',
+    Arial,
+    sans-serif;
+
+  font-feature-settings:
+    'rlig' 1,
+    'calt' 1,
+    'ss01' 1;
+
+  color-scheme: light;
+
+  --radius: 0.375rem;
+  --background: #fafafa;
+  --foreground: #171717;
+  --card: #ffffff;
+  --card-foreground: #171717;
+  --popover: #ffffff;
+  --popover-foreground: #171717;
+  --primary: #171717;
+  --primary-foreground: #ffffff;
+  --secondary: #f5f5f5;
+  --secondary-foreground: #171717;
+  --muted: #f5f5f5;
+  --muted-foreground: #4d4d4d;
+  --accent: #f5f5f5;
+  --accent-foreground: #171717;
+  --destructive: #ee0000;
+  --destructive-foreground: #ffffff;
+  /* 붉은 글자. --destructive(#ee0000)는 흰 바탕에서 4.5:1 에 못 미친다. app.cvp.run 팔레트의 error-deep 이다. */
+  --danger-text: #c50000;
+  --border: #ebebeb;
+  --input: #ebebeb;
+  --ring: #171717;
+  /* 사이드바는 본문(#fafafa)보다 한 단계 들어간 면이다. 값은 app.cvp.run 과 같다. */
+  --sidebar: #f5f5f5;
+  --sidebar-foreground: #171717;
+  --sidebar-primary: #171717;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #ebebeb;
+  --sidebar-accent-foreground: #171717;
+  --sidebar-border: #e5e5e5;
+  --sidebar-ring: #171717;
+
+  /* 라벨링 화면이 쓰는 보조 토큰. 값은 app.cvp.run 과 같다(차트 · 링크 · 경고 · 선택 · 로딩 골격). */
+  --chart-1: #171717;
+  --chart-2: #0070f3;
+  --chart-3: #7928ca;
+  --chart-4: #ff0080;
+  --chart-5: #50e3c2;
+  --ink-body: #4d4d4d;
+  --ink-mute: #888888;
+  --hairline-strong: #a1a1a1;
+  --link: #0070f3;
+  --link-deep: #0761d1;
+  --link-bg-soft: #d3e5ff;
+  --warning: #f5a623;
+  --warning-soft: #ffefcf;
+  --warning-deep: #ab570a;
+  --error-soft: #f7d4d6;
+  --error-deep: #c50000;
+  --violet: #7928ca;
+  --cyan: #50e3c2;
+  --highlight-pink: #ff0080;
+  --selection-bg: #171717;
+  --selection-fg: #f2f2f2;
+  /* 그래프 편집기(라이트). 값은 app.cvp.run 과 같다. --graph-exec-glow 는 rgba() 에 넣는 RGB 세 값이다. */
+  --graph-node-surface: oklch(0.98 0.005 255);
+  --graph-node-border: oklch(0.82 0.02 255);
+  --graph-node-border-selected: oklch(0.55 0.18 255);
+  --graph-node-foreground: oklch(0.2 0.02 255);
+  --graph-node-muted: oklch(0.4 0.03 255);
+  --graph-reroute-dot: oklch(0.88 0.01 255);
+  --graph-exec-line: oklch(0.3 0.02 255);
+  --graph-exec-glow: 250, 204, 21;
+  --graph-badge-foreground: oklch(0.45 0.14 80);
+  --graph-badge-background: oklch(0.95 0.08 85 / 0.6);
+  --graph-badge-border: oklch(0.7 0.12 85 / 0.55);
+  --graph-comment-surface: oklch(0.98 0.07 85 / 0.35);
+  --graph-comment-border: oklch(0.78 0.12 85 / 0.55);
+  --graph-comment-foreground: oklch(0.4 0.1 80);
+  --graph-log-error: oklch(0.55 0.2 25);
+  --graph-log-warn: oklch(0.62 0.17 75);
+  --graph-log-info: oklch(0.5 0.13 155);
+
+  @variant dark {
+    color-scheme: dark;
+    --background: #1a1a1a;
+    --foreground: #ededed;
+    --card: #1f1f1f;
+    --card-foreground: #ededed;
+    --popover: #242424;
+    --popover-foreground: #ededed;
+    --primary: #ededed;
+    --primary-foreground: #1a1a1a;
+    --secondary: #292929;
+    --secondary-foreground: #ededed;
+    --muted: #262626;
+    --muted-foreground: #a1a1a1;
+    --accent: #2e2e2e;
+    --accent-foreground: #ededed;
+    --destructive: #db373a;
+    --destructive-foreground: #ffffff;
+    --danger-text: #ff6b6b;
+    --border: #3d3d3d;
+    --input: #454545;
+    --ring: #52a8ff;
+    --sidebar: #141414;
+    --sidebar-foreground: #ededed;
+    --sidebar-primary: #ededed;
+    --sidebar-primary-foreground: #1a1a1a;
+    --sidebar-accent: #262626;
+    --sidebar-accent-foreground: #ededed;
+    --sidebar-border: #2e2e2e;
+    --sidebar-ring: #52a8ff;
+    --chart-1: #ededed;
+    --chart-2: #52a8ff;
+    --chart-3: #bf7af0;
+    --chart-4: #ff4c8d;
+    --chart-5: #50e3c2;
+    --ink-body: #a1a1a1;
+    --ink-mute: #7d7d7d;
+    --hairline-strong: #454545;
+    --link: #52a8ff;
+    --link-deep: #8fc7ff;
+    --link-bg-soft: #10253f;
+    --warning: #f7b955;
+    --warning-soft: #341f0a;
+    --warning-deep: #ffd799;
+    --error-soft: #3a0f11;
+    --error-deep: #ff6166;
+    --violet: #bf7af0;
+    --cyan: #50e3c2;
+    --highlight-pink: #ff4c8d;
+    --selection-bg: #2e2e2e;
+    --selection-fg: #ededed;
+    /* 그래프 편집기(다크). 노드는 xyflow 의 어두운 캔버스 위에 얹히므로 popover 높이(#242424)까지 올리고,
+       나머지는 테두리가 가른다. 캔버스는 그대로 두어 편집기가 앱 배경보다 움푹 들어가 보이게 한다. */
+    --graph-node-surface: #242424;
+    --graph-node-border: #3d3d3d;
+    --graph-node-border-selected: #52a8ff;
+    --graph-node-foreground: #ededed;
+    --graph-node-muted: #a1a1a1;
+    --graph-reroute-dot: #454545;
+    --graph-exec-line: #ededed;
+    --graph-exec-glow: 250, 204, 21;
+    --graph-badge-foreground: oklch(0.9 0.12 85);
+    --graph-badge-background: oklch(0.32 0.08 85 / 0.25);
+    --graph-badge-border: oklch(0.7 0.12 85 / 0.5);
+    --graph-comment-surface: oklch(0.28 0.08 85 / 0.3);
+    --graph-comment-border: oklch(0.55 0.12 85 / 0.6);
+    --graph-comment-foreground: oklch(0.88 0.1 85);
+    --graph-log-error: oklch(0.74 0.2 20);
+    --graph-log-warn: oklch(0.85 0.17 85);
+    --graph-log-info: oklch(0.92 0.1 160);
+  }
+}
+
+@theme inline {
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --radius-2xl: calc(var(--radius) + 8px);
+  --radius-3xl: calc(var(--radius) + 12px);
+  --radius-4xl: calc(var(--radius) + 16px);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-danger-text: var(--danger-text);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+}
+
+/* 글자 다듬기도 app.cvp.run 과 같다. 자간을 살짝 좁히고 제목은 더 좁힌다. */
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+
+  body {
+    @apply bg-background text-foreground;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+    letter-spacing: -0.011em;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    letter-spacing: -0.022em;
+    font-feature-settings:
+      'ss01' 1,
+      'cv11' 1;
+  }
+}
+
+/* 작은 대문자 머리말. app.cvp.run 의 .label-eyebrow 와 같다. */
+@utility label-eyebrow {
+  font-size: 0.6875rem;
+  line-height: 1;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+}
+
+/* 사이드바 묶음 제목. app.cvp.run 의 .label-section 과 같다. */
+@utility label-section {
+  font-size: 0.6875rem;
+  line-height: 1;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+}
+
+/* 큰 제목의 자간을 좁힌다. app.cvp.run 의 .display-tight 와 같다. */
+@utility display-tight {
+  line-height: 1;
+  letter-spacing: -0.035em;
+  font-weight: 400;
+}
+
+/*
+ * 페이지 틀. 편집기의 도구 줄이 같은 값으로 여백을 잡는다. 값은 app.cvp.run 과 같다.
+ */
+:root {
+  --page-gutter-x: 1rem;
+  --page-pad-top: 1.5rem;
+  --page-pad-bottom: 3rem;
+}
+@media (width >= 40rem) {
+  :root {
+    --page-gutter-x: 1.5rem;
+  }
+}
+@media (width >= 48rem) {
+  :root {
+    --page-pad-bottom: 4rem;
+  }
+}
+@media (width >= 64rem) {
+  :root {
+    --page-gutter-x: 2rem;
+  }
+}
+
+@layer utilities {
+  .hairline-divider {
+    height: 1px;
+    width: 100%;
+    background-color: var(--border);
+  }
+  /* 숫자 입력의 기본 증감 단추를 숨긴다. 직접 만든 증감 단추와 함께 쓴다. */
+  .no-native-spinner::-webkit-inner-spin-button,
+  .no-native-spinner::-webkit-outer-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+  .no-native-spinner {
+    -moz-appearance: textfield;
+    appearance: textfield;
+  }
+}
+
+/* 스크롤은 되지만 스크롤바는 그리지 않는다. 넘친다는 사실이 눈에 보이는 목록에만 쓴다. */
+@utility scrollbar-none {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+/* 그래프 실행 중인 노드의 빛과 흐르는 실행 연결선. */
+@keyframes graph-node-pulse {
+  0%,
+  100% {
+    box-shadow:
+      0 0 0 2px rgba(var(--graph-exec-glow), 0.9),
+      0 0 18px rgba(var(--graph-exec-glow), 0.45);
+  }
+  50% {
+    box-shadow:
+      0 0 0 3px rgba(var(--graph-exec-glow), 1),
+      0 0 30px rgba(var(--graph-exec-glow), 0.8);
+  }
+}
+
+.graph-node-executing {
+  animation: graph-node-pulse 0.9s ease-in-out infinite;
+}
+
+@keyframes graph-edge-pulse-dash {
+  to {
+    stroke-dashoffset: -16;
+  }
+}
+
+path.graph-edge-active {
+  stroke-dasharray: 6 4;
+  animation: graph-edge-pulse-dash 0.6s linear infinite;
+  filter: drop-shadow(0 0 6px rgba(var(--graph-exec-glow), 0.65));
+}
+
+/*
+ * 움직임 줄이기. Tailwind 의 회전 · 깜빡임 · 파문도 멈춘다. 그래프의 실행 강조는
+ * 움직이지 않는 빛 · 점선으로 남는다(어느 노드가 실행 중인지는 계속 보인다).
+ */
+@media (prefers-reduced-motion: reduce) {
+  .animate-spin,
+  .animate-pulse,
+  .animate-ping {
+    animation: none;
+  }
+
+  .graph-node-executing {
+    animation: none;
+    box-shadow:
+      0 0 0 2px rgba(var(--graph-exec-glow), 0.9),
+      0 0 18px rgba(var(--graph-exec-glow), 0.45);
+  }
+
+  path.graph-edge-active {
+    animation: none;
+  }
+}

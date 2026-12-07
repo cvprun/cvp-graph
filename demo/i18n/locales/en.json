@@ -1,0 +1,20 @@
+{
+  "app": {
+    "title": "Graph editor",
+    "repository": "GitHub repository",
+    "home": "CVP home page"
+  },
+  "topbar": {
+    "language": "Language",
+    "theme": "Theme"
+  },
+  "theme": {
+    "light": "Light",
+    "dark": "Dark",
+    "system": "System"
+  },
+  "empty": {
+    "hint": "Drop a graph file (.graph.json) here to start editing. Files never leave your browser.",
+    "memory": "Your work lives only in this tab's memory. Export it before you reload or close the tab."
+  }
+}

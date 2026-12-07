@@ -1,0 +1,13 @@
+dist/
+dist-lib/
+storybook-static/
+node_modules/
+.node/
+.n/
+.wrangler/
+.pack-smoke/
+playwright-report/
+test-results/
+package-lock.json
+# 데모 샘플 데이터. 라벨 파일은 scripts/official-cvp.mjs 가 한 줄로 만든다.
+public/samples/

@@ -1,0 +1,20 @@
+{
+  "app": {
+    "title": "그래프 편집기",
+    "repository": "GitHub 저장소",
+    "home": "CVP 홈페이지"
+  },
+  "topbar": {
+    "language": "언어",
+    "theme": "테마"
+  },
+  "theme": {
+    "light": "밝게",
+    "dark": "어둡게",
+    "system": "시스템"
+  },
+  "empty": {
+    "hint": "그래프 파일(.graph.json)을 이곳에 끌어다 놓으면 편집을 시작합니다. 파일은 브라우저 밖으로 나가지 않습니다.",
+    "memory": "작업은 이 탭의 메모리에만 있습니다. 새로 고치거나 닫기 전에 내보내세요."
+  }
+}
