@@ -35,6 +35,10 @@
       "types": "./dist-lib/engine.d.ts",
       "import": "./dist-lib/engine.js"
     },
+    "./worker": {
+      "types": "./dist-lib/worker.d.ts",
+      "import": "./dist-lib/worker.js"
+    },
     "./style.css": "./dist-lib/style.css",
     "./theme.css": "./dist-lib/theme.css",
     "./package.json": "./package.json"

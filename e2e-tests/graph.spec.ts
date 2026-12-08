@@ -218,3 +218,17 @@ test('lets the HTTP node read the sample responses and refuses other origins', a
   expect(requests.filter(url => url.includes('example.com'))).toEqual([]);
   expect(requests.some(url => url.endsWith('/samples/http/user.json'))).toBe(true);
 });
+
+test('runs a parallel map on real Web Workers', async ({page}) => {
+  await openFixture(page, 'parallel-map.graph.json');
+  const workers: string[] = [];
+  page.on('worker', worker => workers.push(worker.url()));
+  await page.getByRole('button', {name: '그래프 실행'}).click();
+  await expect(log(page).getByText('[9,16,25]', {exact: true})).toBeVisible();
+  await expect(log(page).getByText(/Running concurrently/)).toHaveCount(0);
+  // 동시 수 2 → 작업자 둘. 같은 출처의 파일이다.
+  expect(workers).toHaveLength(2);
+  const origin = new URL(page.url()).origin;
+  for (const url of workers)
+    expect(url.startsWith(`${origin}/assets/graph-worker-`)).toBe(true);
+});

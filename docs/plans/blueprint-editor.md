@@ -49,7 +49,7 @@ phase 하나를 아래 순서로 끝낸 다음에 다음 phase 로 간다.
 - [x] 8. 디버그 제어와 디버그 노드
 - [x] 9. HTTP 요청 노드
 - [x] 10. 병렬: 동시 실행
-- [ ] 11. 병렬: Web Worker 스레드
+- [x] 11. 병렬: Web Worker 스레드
 - [ ] 12. 코드 내보내기: JavaScript
 - [ ] 13. 코드 내보내기: Python
 - [ ] 14. 캔버스 바탕
@@ -131,6 +131,12 @@ phase 하나를 아래 순서로 끝낸 다음에 다음 phase 로 간다.
   비교에 걸린다. 지금의 편집기는 읽은 문서를 쥐고 `serializeGraph(model, base)` 로 `main` 만 바꿔 내보낸다
 - (phase 4) 스키마는 `version` 으로 가르는 합(버전 1 · 2)이다. 문서 타입의 이름은 `GraphDocument` 이고
   `GraphDocumentBody` 는 그 다른 이름으로 남긴다
+- (phase 11) 스레드는 병렬 맵의 선택지 `mode: 'thread'` 로 고른다(기본 `concurrent`). 작업자 수는 동시 수다. 격리
+  판정(`isolationOf`)은 정적으로 함수와 그것이 부르는 함수를 보고, 값 복사 판정(`isPortable`)은 실행 때 배열을 본다.
+  디버그 중에는 스레드를 쓰지 않는다. 호스트 기능을 쓰는 노드(HTTP 요청 등)도 격리할 수 없는 것으로 본다(작업자에는
+  주 스레드의 `fetch` 정책이 없다). 풀은 실행마다 만들고 끝나면 모두 끝낸다. 지금의 편집기는 문서를 읽을 때 함수를
+  실행에 넘긴다(`setEditorFunctions`). 데모의 작업자는 `new URL('~/graph-worker.ts', import.meta.url)` 로 띄운다.
+  데모 첫 화면 덩어리(`index`)가 500 kB 를 조금 넘는 경고는 이 전부터 있었다(phase 23 에서 본다)
 - (phase 10) 병렬 노드는 범주 `Parallel` 의 `parallel/branches` · `race` · `map` 이다. 가지는 프레임을 얕게 복사해
   노드 출력 · 변수 · 상태를 같이 보고, 멈춤 신호와 순수 계산의 순환 찾기 자리만 따로 가진다. 함수 반환은 프레임이
   아니라 호출 기록(`CallRecord`)에 담아 가지 안의 반환도 그 호출을 끝낸다. 병렬 맵은 함수의 첫 입력에 요소, 둘째
@@ -480,16 +486,16 @@ export const kvGet = defineNode({
 
 ## Phase 11. 병렬: Web Worker 스레드
 
-- [ ] 격리 판정: 함수와 그것이 부르는 함수가 그래프 변수를 쓰지 않고, `frontend` · `backend` 노드가 없고, 입력과
+- [x] 격리 판정: 함수와 그것이 부르는 함수가 그래프 변수를 쓰지 않고, `frontend` · `backend` 노드가 없고, 입력과
       출력이 복사할 수 있는 값이다
-- [ ] 작업자 규약: 메시지의 모양과 버전
-- [ ] `@cvprun/graph/worker` 진입점: `startGraphWorker({nodes})`
-- [ ] 작업자 풀: `host.spawnWorker` 로 만들고 다시 쓰며, 멈추면 끝낸다
-- [ ] 작업자의 기록과 계량을 주 스레드로 넘긴다
-- [ ] `spawnWorker` 가 없거나 격리할 수 없으면 동시 실행으로 바꾸고 기록에 알린다
-- [ ] 라이브러리 빌드에 진입점을 더한다(`package.json` 의 `exports` · `scripts/build-lib.mjs` · pack 점검)
-- [ ] 데모에 작업자 파일을 두고 CSP 의 `worker-src 'self'` 로 뜨는지 본다
-- [ ] 시험: 가짜 작업자로 규약을 보고, E2E 로 실제 Web Worker 를 본다
+- [x] 작업자 규약: 메시지의 모양과 버전
+- [x] `@cvprun/graph/worker` 진입점: `startGraphWorker({nodes})`
+- [x] 작업자 풀: `host.spawnWorker` 로 만들고 다시 쓰며, 멈추면 끝낸다
+- [x] 작업자의 기록과 계량을 주 스레드로 넘긴다
+- [x] `spawnWorker` 가 없거나 격리할 수 없으면 동시 실행으로 바꾸고 기록에 알린다
+- [x] 라이브러리 빌드에 진입점을 더한다(`package.json` 의 `exports` · `scripts/build-lib.mjs` · pack 점검)
+- [x] 데모에 작업자 파일을 두고 CSP 의 `worker-src 'self'` 로 뜨는지 본다
+- [x] 시험: 가짜 작업자로 규약을 보고, E2E 로 실제 Web Worker 를 본다
 
 추가 점검: `./run pack:check` · `./e2e`
 

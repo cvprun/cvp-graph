@@ -579,7 +579,8 @@
     "nodeOptions": {
       "op": "연산",
       "level": "수준",
-      "method": "메서드"
+      "method": "메서드",
+      "mode": "실행 방식"
     },
     "nodeChoices": {
       "truthy": "Truthy",
@@ -612,7 +613,9 @@
       "POST": "POST",
       "PUT": "PUT",
       "PATCH": "PATCH",
-      "DELETE": "DELETE"
+      "DELETE": "DELETE",
+      "concurrent": "동시",
+      "thread": "스레드"
     },
     "issues": {
       "unknown-node": "알 수 없는 노드 \"{{kind}}\"",

@@ -19,6 +19,9 @@ import type {ExecutionLogEntry, GraphEdge, GraphNode} from '@/core/graph';
 import type {ResolvedHost} from '@/core/host';
 import {EVENT_PAYLOAD_VARIABLE} from '@/core/schema';
 import type {ExecutionContext, LogLevel, NodeDef} from '@/core/schema';
+import {isolationOf, type Isolation, type IsolationReason} from '@/runtime/isolation';
+import {WorkerPool, WorkerTaskError} from '@/runtime/worker-pool';
+import {isPortable, type WorkerProgram} from '@/runtime/worker-protocol';
 
 /**
  * 그래프를 따라가며 실행하는 인터프리터. 실행선을 따라 노드를 하나씩 돌리고, 값 입력은 이어진 순수 노드를 그때그때
@@ -251,6 +254,11 @@ export class Interpreter {
   current?: Frame;
   stepCount = 0;
   private readonly baseContext: ExecutionContext;
+  private pool?: WorkerPool;
+  private readonly programs = new Map<
+    string,
+    {programId: number; program: WorkerProgram}
+  >();
 
   constructor(options: InterpreterOptions) {
     this.lookup = options.lookup;
@@ -315,8 +323,8 @@ export class Interpreter {
     return frame.index.execOut.has(key(nodeId, handle));
   }
 
-  countStep(nodeId = ''): void {
-    this.stepCount++;
+  countStep(nodeId = '', steps = 1): void {
+    this.stepCount += steps;
     if (this.stepCount > this.maxSteps) {
       throw new GraphRuntimeError(
         `Max execution steps exceeded (${this.maxSteps})`,
@@ -588,6 +596,57 @@ export class Interpreter {
     return outputs;
   }
 
+  /** 함수 하나를 바로 부른다(작업자 스레드). 오류는 던진다. */
+  async runFunction(
+    functionId: string,
+    args: Record<string, unknown>
+  ): Promise<Record<string, unknown>> {
+    const frame: Frame = {
+      index: indexGraph([], []),
+      outputs: new Map(),
+      state: new Map(),
+      scope: this.variables,
+      graphId: this.graphId,
+      depth: 0,
+    };
+    try {
+      return await this.invokeFunction(functionId, args, frame, '');
+    } catch (err) {
+      throw err instanceof LoopSignal ? jumpError(err) : err;
+    }
+  }
+
+  /** 작업자 풀. `host.spawnWorker` 가 있을 때 처음 쓸 때 만든다. 실행이 끝나면 모두 끝낸다. */
+  workerPool(): WorkerPool | undefined {
+    if (!this.host.spawnWorker) return undefined;
+    this.pool ??= new WorkerPool(this.host.spawnWorker);
+    return this.pool;
+  }
+
+  /** 작업자로 보낼 함수들. 같은 실행에서는 한 번 만든다. */
+  workerProgram(functionIds: readonly string[]): {
+    programId: number;
+    program: WorkerProgram;
+  } {
+    const key = [...functionIds].sort().join('\u0000');
+    let entry = this.programs.get(key);
+    if (!entry) {
+      const functions = functionIds
+        .map(id => this.functionModels.get(id))
+        .filter((m): m is FunctionModel => m !== undefined);
+      entry = {programId: this.programs.size + 1, program: {functions}};
+      this.programs.set(key, entry);
+    }
+    return entry;
+  }
+
+  /** 함수를 작업자 스레드로 보낼 수 있는가. 보낼 수 있으면 보낼 함수 id 들. */
+  isolation(functionId: string): Isolation {
+    return isolationOf(functionId, this.functionModels, (_kind, fid, node) =>
+      this.resolver.def(node, fid)
+    );
+  }
+
   /** 진입점들을 차례로 돈다. 오류는 결과에 담는다. */
   async execute(index: GraphIndex, entries: string[]): Promise<EngineResult> {
     const frame: Frame = {
@@ -601,6 +660,7 @@ export class Interpreter {
     try {
       for (const entry of entries) await this.runFrom(entry, frame);
     } catch (err) {
+      this.pool?.terminate();
       const error =
         err instanceof LoopSignal
           ? jumpError(err)
@@ -616,6 +676,7 @@ export class Interpreter {
       }
       return this.result(frame, error);
     }
+    this.pool?.terminate();
     return this.result(frame);
   }
 
@@ -1037,19 +1098,99 @@ async function runParallelMap(
   const limit = parallelLimit(inputs.concurrency);
   const {fn} = model;
   const results: unknown[] = new Array<unknown>(items.length);
+  const argsOf = (i: number) => {
+    const args: Record<string, unknown> = {};
+    if (fn.inputs[0]) args[fn.inputs[0].id] = items[i];
+    if (fn.inputs[1]) args[fn.inputs[1].id] = i;
+    return args;
+  };
+  const collect = (i: number, outputs: Record<string, unknown>) => {
+    results[i] =
+      fn.outputs.length === 1
+        ? outputs[fn.outputs[0].id]
+        : Object.fromEntries(fn.outputs.map(p => [p.name, outputs[p.id]]));
+  };
   let next = 0;
+  if (node.data.values.mode === 'thread') {
+    const why = threadBlocker(run, functionId, items);
+    if (why) {
+      run.log(
+        node.id,
+        `Running concurrently instead of on threads: ${why}`,
+        'warn',
+        frame.graphId
+      );
+    } else {
+      const pool = run.workerPool() as WorkerPool;
+      const isolation = run.isolation(functionId) as {functionIds: string[]};
+      const {programId, program} = run.workerProgram(isolation.functionIds);
+      const thread = async (branch: Frame) => {
+        while (next < items.length) {
+          run.checkAbort(branch);
+          const i = next++;
+          try {
+            const result = await pool.run({
+              programId,
+              program,
+              functionId,
+              args: argsOf(i),
+              maxSteps: Math.max(0, run.maxSteps - run.stepCount),
+              maxCallDepth: Math.max(0, run.maxCallDepth - branch.depth),
+              signal: run.signalOf(branch),
+              onLog: entry =>
+                run.log(entry.nodeId, entry.message, entry.level, entry.graphId),
+              onMeter: (kind, cost) => run.host.meter?.(kind, cost),
+            });
+            run.countStep(node.id, result.steps);
+            if (!isPortable(result.outputs)) {
+              throw new GraphRuntimeError(
+                'A worker returned a value that cannot be copied',
+                node.id,
+                'worker-failed'
+              );
+            }
+            collect(i, result.outputs);
+          } catch (err) {
+            if (!(err instanceof WorkerTaskError)) {
+              if (err instanceof Error && err.message === 'aborted') throw err;
+              throw new GraphRuntimeError(
+                err instanceof Error ? err.message : String(err),
+                node.id,
+                'worker-failed',
+                {cause: err}
+              );
+            }
+            run.countStep(
+              node.id,
+              Math.max(0, Math.min(err.steps, run.maxSteps - run.stepCount))
+            );
+            throw new GraphRuntimeError(
+              err.error.message,
+              err.error.nodeId || node.id,
+              err.error.code,
+              {
+                cause: err,
+              }
+            );
+          }
+        }
+      };
+      await runTogether(
+        run,
+        frame,
+        Array.from({length: Math.min(limit, items.length)}, () => thread)
+      );
+      mergeOutputs(frame, node.id, {results});
+      run.debug?.afterNode(run, node, frame);
+      await run.followExec(node.id, 'exec', frame);
+      return;
+    }
+  }
   const worker = async (branch: Frame) => {
     while (next < items.length) {
       run.checkAbort(branch);
       const i = next++;
-      const args: Record<string, unknown> = {};
-      if (fn.inputs[0]) args[fn.inputs[0].id] = items[i];
-      if (fn.inputs[1]) args[fn.inputs[1].id] = i;
-      const outputs = await run.invokeFunction(functionId, args, branch, node.id);
-      results[i] =
-        fn.outputs.length === 1
-          ? outputs[fn.outputs[0].id]
-          : Object.fromEntries(fn.outputs.map(p => [p.name, outputs[p.id]]));
+      collect(i, await run.invokeFunction(functionId, argsOf(i), branch, node.id));
     }
   };
   await runTogether(
@@ -1061,6 +1202,34 @@ async function runParallelMap(
   run.debug?.afterNode(run, node, frame);
   await run.followExec(node.id, 'exec', frame);
 }
+
+/** 병렬 맵을 작업자 스레드로 돌릴 수 없는 까닭. 돌릴 수 있으면 null. */
+function threadBlocker(
+  run: Interpreter,
+  functionId: string,
+  items: unknown[]
+): string | null {
+  if (!run.host.spawnWorker) return 'the host has no spawnWorker';
+  if (run.debug) return 'debugging runs on the main thread';
+  const isolation = run.isolation(functionId);
+  if (!isolation.ok) {
+    const where = isolation.nodeId
+      ? ` (${isolation.functionId}/${isolation.nodeId})`
+      : '';
+    return `${ISOLATION_TEXT[isolation.reason]}${where}`;
+  }
+  if (!isPortable(items)) return 'the items cannot be copied to a worker';
+  return null;
+}
+
+const ISOLATION_TEXT: Record<IsolationReason, string> = {
+  'unknown-function': 'a called function does not exist',
+  'graph-variable': 'the function uses a graph variable',
+  runtime: 'the function uses a node that runs only in a browser or on a server',
+  host: 'the function uses a node that needs the host',
+  event: 'the function uses an event',
+  'unknown-node': 'the function uses an unknown node',
+};
 
 /** 병렬 맵의 동시 수: 1 ~ `PARALLEL_MAX_CONCURRENCY`, 기본 4. */
 export function parallelLimit(value: unknown): number {

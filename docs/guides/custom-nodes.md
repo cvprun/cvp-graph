@@ -147,3 +147,45 @@ const host = {
 메서드는 노드의 선택지(GET · POST · PUT · PATCH · DELETE)다. 본문은 GET 이 아니면 보내고, 문자열이 아니면 JSON 으로
 바꿔 `content-type: application/json` 을 붙인다. 시간 제한은 입력 `timeout`(초, 0.1 ~ 300, 기본 30), 응답 상한은
 4 MiB(`HTTP_MAX_RESPONSE_BYTES`)다. 호스트의 정책이 더 좁으면 그것이 먼저다.
+
+## 작업자 스레드
+
+병렬 맵의 실행 방식을 스레드(`values.mode: 'thread'`)로 두면 함수를 Web Worker 에서 돌린다. 호스트가
+`spawnWorker` 로 작업자를 만들어 주고, 작업자 파일은 `@cvprun/graph/worker` 의 `startGraphWorker` 를 부른다.
+
+```ts
+// graph-worker.ts(작업자 파일)
+import {baseNodes} from '@cvprun/graph/engine';
+import {startGraphWorker} from '@cvprun/graph/worker';
+
+startGraphWorker({nodes: [...baseNodes, myNode]});
+
+// 주 스레드
+const host = {
+  spawnWorker: () =>
+    new Worker(new URL('./graph-worker.ts', import.meta.url), {type: 'module'}),
+};
+```
+
+- 작업자에게 주는 노드는 주 스레드와 같아야 한다. 모르는 노드를 만나면 그 작업이 오류로 끝난다
+- 작업자는 실행마다 동시 수만큼 만들어 다시 쓰고, 실행이 끝나거나 멈추면 끝낸다(`terminate`). 함수 본문은 작업자마다
+  한 번만 보낸다
+- 작업자의 기록 · 계량(`meter`)은 주 스레드의 호스트로 넘어온다. 걸음 수는 실행 전체의 상한에 더해진다
+- 아래이면 작업자를 쓰지 않고 동시 실행으로 돌리며 기록에 경고로 까닭을 남긴다(`Running concurrently instead of on
+threads: …`)
+  - 호스트에 `spawnWorker` 가 없다
+  - 디버그 중이다
+  - 함수(와 그것이 부르는 함수)가 그래프 변수를 쓴다(지역 변수는 된다)
+  - 실행 위치가 `frontend` · `backend` 인 노드, 호스트 기능(`requires`)을 쓰는 노드, 이벤트 노드가 있다
+  - 배열의 요소가 원시 값 · 배열 · 보통 객체가 아니다(`isPortable`)
+
+규약(`src/runtime/worker-protocol.ts`): 모든 메시지에 버전 `v`(지금 1)가 있고 다른 버전은 받지 않는다.
+
+| 방향        | `type`   | 내용                                                                                                        |
+| ----------- | -------- | ----------------------------------------------------------------------------------------------------------- |
+| 주 → 작업자 | `run`    | `id` · `programId`(처음이면 `program`: 함수 본문들) · `functionId` · `args` · 남은 걸음 수 · 남은 호출 깊이 |
+| 주 → 작업자 | `cancel` | `id` 의 실행을 멈춘다. 주 스레드는 그 작업자를 끝내고 버린다                                                |
+| 작업자 → 주 | `log`    | 기록 한 줄                                                                                                  |
+| 작업자 → 주 | `meter`  | 계량 한 번(`kind` · `cost`)                                                                                 |
+| 작업자 → 주 | `done`   | 함수의 출력(핀 id → 값) · 쓴 걸음 수                                                                        |
+| 작업자 → 주 | `error`  | `message` · `code` · `nodeId` · 쓴 걸음 수. 주 스레드가 `GraphRuntimeError` 로 올린다                       |

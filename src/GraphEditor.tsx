@@ -20,7 +20,8 @@ import {
   normalizeDocument,
   serializeGraph,
 } from '@/core/serialization';
-import {setEditorHost, useGraphEditor} from '@/store/graph-editor';
+import {functionModels} from '@/runtime/engine';
+import {setEditorFunctions, setEditorHost, useGraphEditor} from '@/store/graph-editor';
 import type {GraphDocumentBody, GraphDocumentV1} from '@/core/document';
 import {cn} from '@/ui/cn';
 
@@ -138,6 +139,7 @@ export default function GraphEditor({
     const body = normalizeDocument(initialDocumentRef.current);
     documentRef.current = body;
     const {nodes, edges, variables} = deserializeGraph(body, getNodeDef);
+    setEditorFunctions(functionModels(body, getNodeDef));
     suppressRef.current = true;
     try {
       // 실행 기록 · 되돌리기 기록도 비운다.

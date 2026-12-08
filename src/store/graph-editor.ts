@@ -9,7 +9,7 @@ import {
 import {temporal} from 'zundo';
 import {create} from 'zustand';
 
-import {findDefaultEntries, GraphEngine} from '@/runtime/engine';
+import {findDefaultEntries, GraphEngine, type FunctionModel} from '@/runtime/engine';
 import {findConversion} from '@/nodes/cast';
 import {getActiveRegistry, getNodeDef} from '@/nodes/registry';
 import type {RuntimeHost} from '@/core/host';
@@ -95,6 +95,12 @@ let executionController: AbortController | null = null;
 let editorHost: RuntimeHost = {};
 export function setEditorHost(host: RuntimeHost | undefined): void {
   editorHost = host ?? {};
+}
+
+/** 실행이 부를 수 있는 함수. 문서를 읽을 때 `GraphEditor` 가 정한다(지금의 편집기는 함수를 고치지 않는다). */
+let editorFunctions: readonly FunctionModel[] = [];
+export function setEditorFunctions(functions: readonly FunctionModel[]): void {
+  editorFunctions = functions;
 }
 const activeEdgeTimers = new Map<string, ReturnType<typeof setTimeout>>();
 const EDGE_ACTIVE_MS = 500;
@@ -502,30 +508,37 @@ export const useGraphEditor = create<GraphEditorState>()(
         });
 
         const engine = new GraphEngine(getActiveRegistry(), editorHost);
-        const result = await engine.execute(nodes, edges, variables, entryIds, {
-          signal: executionController.signal,
-          onLog: entry => set({executionLog: [...get().executionLog, entry]}),
-          onNodeStart: id => {
-            const executing = get().executingNodes;
-            set({executingNodes: {...executing, [id]: (executing[id] ?? 0) + 1}});
+        const result = await engine.execute(
+          nodes,
+          edges,
+          variables,
+          entryIds,
+          {
+            signal: executionController.signal,
+            onLog: entry => set({executionLog: [...get().executionLog, entry]}),
+            onNodeStart: id => {
+              const executing = get().executingNodes;
+              set({executingNodes: {...executing, [id]: (executing[id] ?? 0) + 1}});
+            },
+            onNodeEnd: id => {
+              const {[id]: count = 0, ...rest} = get().executingNodes;
+              set({executingNodes: count > 1 ? {...rest, [id]: count - 1} : rest});
+            },
+            onEdgeActive: id => {
+              const existing = activeEdgeTimers.get(id);
+              if (existing) clearTimeout(existing);
+              set({activeExecEdgeIds: [...new Set([...get().activeExecEdgeIds, id])]});
+              const timer = setTimeout(() => {
+                set({
+                  activeExecEdgeIds: get().activeExecEdgeIds.filter(x => x !== id),
+                });
+                activeEdgeTimers.delete(id);
+              }, EDGE_ACTIVE_MS);
+              activeEdgeTimers.set(id, timer);
+            },
           },
-          onNodeEnd: id => {
-            const {[id]: count = 0, ...rest} = get().executingNodes;
-            set({executingNodes: count > 1 ? {...rest, [id]: count - 1} : rest});
-          },
-          onEdgeActive: id => {
-            const existing = activeEdgeTimers.get(id);
-            if (existing) clearTimeout(existing);
-            set({activeExecEdgeIds: [...new Set([...get().activeExecEdgeIds, id])]});
-            const timer = setTimeout(() => {
-              set({
-                activeExecEdgeIds: get().activeExecEdgeIds.filter(x => x !== id),
-              });
-              activeEdgeTimers.delete(id);
-            }, EDGE_ACTIVE_MS);
-            activeEdgeTimers.set(id, timer);
-          },
-        });
+          editorFunctions
+        );
 
         for (const [nodeId, outputs] of result.nodeOutputs) {
           runtimeOutputs[nodeId] = outputs;

@@ -10,7 +10,8 @@
       "@/*": ["./src/*"],
       "~/*": ["./demo/*"],
       "@cvprun/graph": ["./src/index.ts"],
-      "@cvprun/graph/engine": ["./src/engine.ts"]
+      "@cvprun/graph/engine": ["./src/engine.ts"],
+      "@cvprun/graph/worker": ["./src/worker.ts"]
     }
   },
   "include": ["src", "demo", ".storybook/preview.tsx"]

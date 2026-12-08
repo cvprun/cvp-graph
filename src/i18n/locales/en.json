@@ -579,7 +579,8 @@
     "nodeOptions": {
       "op": "Operation",
       "level": "Level",
-      "method": "Method"
+      "method": "Method",
+      "mode": "Mode"
     },
     "nodeChoices": {
       "truthy": "is truthy",
@@ -612,7 +613,9 @@
       "POST": "POST",
       "PUT": "PUT",
       "PATCH": "PATCH",
-      "DELETE": "DELETE"
+      "DELETE": "DELETE",
+      "concurrent": "Concurrent",
+      "thread": "Threads"
     },
     "issues": {
       "unknown-node": "Unknown node \"{{kind}}\"",

@@ -10,6 +10,7 @@
 | `demo/App.tsx`          | 화면 하나(라우터 없음). 위 띠 · 빈 화면 또는 편집 화면 · 바꾸기 확인 · 놓기 덮개 · 토스트를 조립한다                       |
 | `demo/EditorScreen.tsx` | 편집 화면. 라이브러리의 `GraphEditor` 와 도구 줄 끝의 바뀜 표시 · 내보내기 단추. 처음 쓸 때 읽는다(`lazy`)                 |
 | `demo/host.ts`          | 편집기에 주는 호스트. HTTP 요청 노드의 `fetch` 를 같은 출처 · GET · `/samples/http/` 로 좁힌다(아래 "HTTP 요청")           |
+| `demo/graph-worker.ts`  | 병렬 맵(스레드)의 작업자 파일. `startGraphWorker({nodes: baseNodes})` 한 줄이다. `host.spawnWorker` 가 띄운다              |
 | `demo/store/graph.ts`   | 지금 그래프(`{key, name, document}`)와 바뀜 표시(`dirty`)의 메모리 스토어(`useSyncExternalStore`)                          |
 | `demo/intake/`          | 파일 읽기(`ingest.ts`: `.json` · 8 MiB · 문서 스키마(버전 1 · 2)) · 견본 목록(`samples.ts`) · 견본 받기(`demo-samples.ts`) |
 | `demo/chrome/`          | 위 띠 · 빈 화면 · 견본 카드 · 확인 창 · 놓기 · 내려받기 · 테마 · 떠나기 확인                                               |
@@ -58,11 +59,11 @@
 
 ## 경계
 
-| 자리         | 가져올 수 있는 것                                                    |
-| ------------ | -------------------------------------------------------------------- |
-| `src/`       | `@/…`(자기 `src/`)와 npm 패키지                                      |
-| `demo/`      | `~/…`(자기 `demo/`) · `@cvprun/graph` · `@cvprun/graph/engine` · npm |
-| `e2e-tests/` | Playwright 와 Node 내장 모듈                                         |
+| 자리         | 가져올 수 있는 것                                                                 |
+| ------------ | --------------------------------------------------------------------------------- |
+| `src/`       | `@/…`(자기 `src/`)와 npm 패키지                                                   |
+| `demo/`      | `~/…`(자기 `demo/`) · `@cvprun/graph` 의 공개 진입점(`/engine` · `/worker`) · npm |
+| `e2e-tests/` | Playwright 와 Node 내장 모듈                                                      |
 
 ESLint `no-restricted-imports` 가 편집 중에 알리고, `src/boundary.test.ts` 가 동적 `import()` · `new URL()` ·
 `vi.mock()` 의 경로까지 본다. 데모는 패키지 이름으로만 라이브러리를 가져오므로 공개 진입점에 없는 것은 쓰지 못한다.
@@ -107,6 +108,7 @@ ESLint `no-restricted-imports` 가 편집 중에 알리고, `src/boundary.test.t
 ## 헤더
 
 `public/_headers` 가 Cloudflare Pages 의 응답 헤더(CSP 등)다. 같은 출처하고만 통신하므로 `default-src 'self'` 이고,
-워커는 같은 출처의 파일만 띄운다(`worker-src 'self'`). `script-src` 에 `'unsafe-eval'` 이 없으므로 파일 읽기
+워커는 같은 출처의 파일만 띄운다(`worker-src 'self'`). 병렬 맵(스레드)의 작업자는 `new Worker(new URL('~/graph-worker.ts',
+import.meta.url))` 로 띄우고, Vite 가 `assets/graph-worker-*.js` 로 묶는다. `script-src` 에 `'unsafe-eval'` 이 없으므로 파일 읽기
 모듈이 `configureStrictCsp()` 를 부른다. `./dev` 는 이 파일을 쓰지 않으므로 E2E 는 `npm run preview`(`wrangler pages
 dev dist`)로 띄운 결과를 본다.

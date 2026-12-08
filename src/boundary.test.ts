@@ -4,7 +4,7 @@ import {join, relative} from 'node:path';
 import {describe, expect, it} from 'vitest';
 
 /**
- * 라이브러리(src/)와 데모 앱(demo/)의 경계 시험(docs/guides/demo-app.md). 그리고 엔진 진입점(`src/engine.ts`)이 React ·
+ * 라이브러리(src/)와 데모 앱(demo/)의 경계 시험(docs/guides/demo-app.md). 그리고 엔진 · 작업자 진입점(`src/engine.ts` · `src/worker.ts`)이 React ·
  * DOM 없이 도는지 본다(docs/guides/api.md 의 "진입점"). ESLint 의 `no-restricted-imports`
  * 는 `import` 선언만 본다. 동적 `import('…')` · 타입의 `import('…')` · `new URL('…')` · `vi.mock('…')` 의
  * 경로는 이 시험이 소스 글자를 읽어 같은 규칙으로 본다.
@@ -327,8 +327,8 @@ describe('moduleImports', () => {
   });
 });
 
-describe('engine entry', () => {
-  const reach = runtimeReach(join(REPO_DIR, 'src', 'engine.ts'));
+describe.each(['engine.ts', 'worker.ts'])('entry %s', entry => {
+  const reach = runtimeReach(join(REPO_DIR, 'src', entry));
 
   it('reaches no npm package at runtime but zod', () => {
     expect(reach.packages.filter(name => !ENGINE_RUNTIME_PACKAGES.has(name))).toEqual(

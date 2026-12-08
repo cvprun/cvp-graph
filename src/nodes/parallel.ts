@@ -55,6 +55,17 @@ const map = defineNode({
     concurrency: t.integer({default: 4}),
   },
   outputs: {exec: t.exec(), results: t.array()},
+  options: [
+    {
+      id: 'mode',
+      label: 'Mode',
+      default: 'concurrent',
+      choices: [
+        {value: 'concurrent', label: 'Concurrent'},
+        {value: 'thread', label: 'Threads'},
+      ],
+    },
+  ],
   run: () => ({}),
 });
 

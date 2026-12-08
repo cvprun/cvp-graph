@@ -75,6 +75,27 @@ export {
   type SignatureChange,
 } from '@/core/functions';
 
+// 병렬 · 작업자 스레드
+export {isolationOf, type Isolation, type IsolationReason} from '@/runtime/isolation';
+export {
+  PARALLEL_MAX_CONCURRENCY,
+  parallelLimit,
+  runTogether,
+} from '@/runtime/interpreter';
+export {
+  WorkerPool,
+  WorkerTaskError,
+  type WorkerTask,
+  type WorkerTaskResult,
+} from '@/runtime/worker-pool';
+export {
+  isPortable,
+  WORKER_PROTOCOL_VERSION,
+  type MainToWorker,
+  type WorkerProgram,
+  type WorkerToMain,
+} from '@/runtime/worker-protocol';
+
 // HTTP 요청
 export {
   DEFAULT_FETCH_MAX_BYTES,
