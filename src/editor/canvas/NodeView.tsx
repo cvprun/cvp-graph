@@ -35,6 +35,10 @@ export interface NodeViewState {
   running?: boolean;
   error?: string;
   breakpoint?: boolean;
+  /** 디버거가 여기서 멈췄다. */
+  paused?: boolean;
+  /** 마지막 값(짧은 글). */
+  value?: string;
 }
 
 export interface NodeViewProps {
@@ -126,6 +130,8 @@ function Row({children, style}: {children: ReactNode; style?: CSSProperties}) {
 function stateClass(state: NodeViewState | undefined) {
   return cn(
     state?.running && 'graph-node-executing',
+    state?.paused &&
+      'outline-3 outline-offset-4 outline-dashed outline-(--graph-log-warn)',
     state?.selected &&
       'outline-2 outline-offset-1 outline-(--graph-node-border-selected)',
     state?.error &&
@@ -134,13 +140,34 @@ function stateClass(state: NodeViewState | undefined) {
   );
 }
 
-function Breakpoint({on}: {on?: boolean}) {
-  if (!on) return null;
+/** 노드 둘레의 디버그 표시: 중단점 점 · 마지막 값 배지 · 오류 까닭. */
+function DebugMarks({state}: {state?: NodeViewState}) {
   return (
-    <span
-      data-breakpoint
-      className="absolute -top-1.5 -left-1.5 size-3 rounded-full bg-(--graph-log-error) ring-2 ring-(--graph-node-surface)"
-    />
+    <>
+      {state?.breakpoint && (
+        <span
+          data-breakpoint
+          className="absolute -top-1.5 -left-1.5 size-3 rounded-full bg-(--graph-log-error) ring-2 ring-(--graph-node-surface)"
+        />
+      )}
+      {state?.value !== undefined && (
+        <span
+          data-value-badge
+          className="absolute right-0 bottom-full mb-1 max-w-48 truncate rounded bg-gray-900/90 px-1.5 py-0.5 font-mono text-[11px] font-semibold text-gray-50"
+        >
+          {state.value}
+        </span>
+      )}
+      {state?.error && (
+        <span
+          role="alert"
+          data-node-error
+          className="absolute top-full left-0 mt-1 max-w-64 rounded bg-(--graph-log-error) px-1.5 py-0.5 text-[11px] text-white"
+        >
+          {state.error}
+        </span>
+      )}
+    </>
   );
 }
 
@@ -187,6 +214,7 @@ export default function NodeView({
     'data-node-id': node.id,
     'data-node-form': form,
     'data-selected': state?.selected || undefined,
+    'data-paused': state?.paused || undefined,
     'data-running': state?.running || undefined,
     'data-error': state?.error ? true : undefined,
     'data-skipped': node.skipped || undefined,
@@ -221,7 +249,7 @@ export default function NodeView({
             />
           </span>
         )}
-        <Breakpoint on={state?.breakpoint} />
+        <DebugMarks state={state} />
       </div>
     );
   }
@@ -375,7 +403,7 @@ export default function NodeView({
           {rows === 0 && <span />}
         </div>
       )}
-      <Breakpoint on={state?.breakpoint} />
+      <DebugMarks state={state} />
     </div>
   );
 }

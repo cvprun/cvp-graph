@@ -60,6 +60,10 @@ export interface CanvasDecor {
   errorNodes?: ReadonlyMap<string, string>;
   errorEdges?: ReadonlySet<string>;
   breakpoints?: ReadonlySet<string>;
+  /** 디버거가 멈춘 노드. */
+  pausedNode?: string;
+  /** 노드 위에 붙이는 마지막 값(짧은 글). */
+  values?: ReadonlyMap<string, string>;
   /** 밝혀 보일 연결선(노드를 놓으면 끼울 선 등). 고른 선처럼 그린다. */
   highlightEdges?: ReadonlySet<string>;
   /** 잇는 중에 핀마다 받을 수 있는지(`ok` · `convert` 는 밝게, `no` 는 흐리게). */
@@ -383,12 +387,36 @@ function drawNodeDecor(
   if (decor.runningNodes?.has(node.id)) ring(theme.running, 3, 3 / zoom);
   if (decor.errorNodes?.has(node.id)) ring(theme.error, 2, 1 / zoom);
   if (decor.selectedNodes?.has(node.id)) ring(theme.nodeSelected, 2, 1 / zoom);
+  if (decor.pausedNode === node.id) {
+    ctx.setLineDash([6 / zoom, 4 / zoom]);
+    ring(theme.running, 3, 6 / zoom);
+    ctx.setLineDash([]);
+  }
   if (decor.breakpoints?.has(node.id)) {
     ctx.beginPath();
     ctx.arc(r.x, r.y, Math.max(5, 5 / zoom), 0, Math.PI * 2);
     ctx.fillStyle = theme.error;
     ctx.fill();
   }
+  const value = decor.values?.get(node.id);
+  if (value !== undefined && zoom >= BLOCK_ZOOM) drawValueBadge(ctx, r, value, zoom);
+}
+
+/** 노드 오른쪽 위에 붙는 마지막 값. 크기는 화면 기준으로 같다. */
+function drawValueBadge(ctx: Ctx, r: Rect, text: string, zoom: number) {
+  const size = 11 / zoom;
+  ctx.font = `600 ${size}px ui-monospace, monospace`;
+  const width = (ctx.measureText?.(text).width ?? text.length * size * 0.6) + 10 / zoom;
+  const height = 18 / zoom;
+  const box = {x: r.x + r.width - width, y: r.y - height - 4 / zoom, width, height};
+  ctx.beginPath();
+  roundRect(ctx, box, 4 / zoom);
+  ctx.fillStyle = 'rgba(17, 24, 39, 0.88)';
+  ctx.fill();
+  ctx.fillStyle = '#f9fafb';
+  ctx.textBaseline = 'middle';
+  ctx.textAlign = 'left';
+  ctx.fillText(text, box.x + 5 / zoom, box.y + height / 2);
 }
 
 type EdgeState = 'normal' | 'skipped' | 'selected' | 'error' | 'running';

@@ -12,13 +12,14 @@ import {
 
 import {Group, Panel, Separator, useDefaultLayout} from 'react-resizable-panels';
 import {useStore} from 'zustand';
+import {useShallow} from 'zustand/react/shallow';
 
 import NodePalette from '@/components/editor/NodePalette';
 import {GraphReadOnlyContext} from '@/components/read-only';
 import type {GraphDocument, GraphDocumentV1} from '@/core/document';
 import {MAIN_GRAPH_ID} from '@/core/document';
 import {FUNCTION_KINDS} from '@/core/functions';
-import type {RuntimeHost} from '@/core/host';
+import {resolveHost, type RuntimeHost} from '@/core/host';
 import {resolveCategoryLabel, resolveNodeLabel, resolvePortLabel} from '@/core/i18n';
 import {validateDocument} from '@/core/issues';
 import {createNodeRegistry} from '@/core/registry';
@@ -31,9 +32,10 @@ import {Scene} from '@/editor/canvas/scene';
 import {functionOfGraph, graphOf} from '@/editor/document-ops';
 import {createRunStore} from '@/editor/run-store';
 import {autoLayout} from '@/editor/shell/auto-layout';
-import BottomPanel from '@/editor/shell/BottomPanel';
+import BottomPanel, {type BottomTab} from '@/editor/shell/BottomPanel';
 import CanvasControls, {BOOKMARK_KIND} from '@/editor/shell/CanvasControls';
 import CommandPalette, {type PaletteItem} from '@/editor/shell/CommandPalette';
+import {formatValue} from '@/editor/shell/format-value';
 import GraphTabs from '@/editor/shell/GraphTabs';
 import InspectorPanel from '@/editor/shell/InspectorPanel';
 import Minimap from '@/editor/shell/Minimap';
@@ -47,6 +49,7 @@ import {useCanvasEditing} from '@/editor/useCanvasEditing';
 import {useQuickEdit, type QuickEdit} from '@/editor/useQuickEdit';
 import {useGraphI18n} from '@/i18n/useGraphI18n';
 import {baseNodes} from '@/nodes';
+import type {DebugCommand} from '@/runtime/debug';
 import {cn} from '@/ui/cn';
 
 /**
@@ -175,9 +178,22 @@ export default function GraphEditorNext({
   const {scene, version} = useScene(store, nodes);
   const canvasRef = useRef<CanvasHandle>(null);
   const openFinderRef = useRef<QuickEdit['openFinder'] | null>(null);
+  const [bottomTab, setBottomTab] = useState<BottomTab>('log');
   const editing = useCanvasEditing(store, scene, {
     onWireDropEmpty: (pin, side, type, at) =>
       openFinderRef.current?.(at, {pin, side, type}),
+    // Alt + 선 클릭: 선의 출발 핀을 조사식에 더한다.
+    onEdgeAlt: edgeId => {
+      const edge = scene.edges.get(edgeId);
+      if (!edge) return;
+      run.getState().addWatch({
+        kind: 'pin',
+        graphId: scene.graphId,
+        nodeId: edge.source,
+        pin: edge.sourceHandle,
+      });
+      setBottomTab('watches');
+    },
   });
   const quick = useQuickEdit(store, scene, nodes, canvasRef, editing.pointer);
   useLayoutEffect(() => {
@@ -194,25 +210,23 @@ export default function GraphEditorNext({
     [editing.interaction, quick.interaction]
   );
   const document = useStore(store, s => s.document);
+  const openGraphId = useStore(store, s => s.graphId);
   const selectedNodes = useStore(store, s => s.selectedNodes);
   const selectedEdges = useStore(store, s => s.selectedEdges);
   const viewport = useStore(store, s => graphOf(s.document, s.graphId)?.viewport);
-  const activeNodes = useStore(run, s => s.activeNodes);
-  const running = useStore(run, s => s.running);
-  const decor = useMemo<CanvasDecor>(
-    () => ({
-      selectedNodes,
-      selectedEdges,
-      runningNodes: activeNodes.size > 0 ? new Set(activeNodes.keys()) : undefined,
-      ...editing.decor,
-    }),
-    [selectedNodes, selectedEdges, activeNodes, editing.decor]
-  );
-  const selection = useMemo(() => [...selectedNodes], [selectedNodes]);
-  const fresh =
-    !viewport || (viewport.x === 0 && viewport.y === 0 && viewport.zoom === 1);
-  const graphName = useGraphName(store);
-
+  const {activeNodes, activeEdges, outputs, breakpoints, paused, failure, running} =
+    useStore(
+      run,
+      useShallow(s => ({
+        activeNodes: s.activeNodes,
+        activeEdges: s.activeEdges,
+        outputs: s.outputs,
+        breakpoints: s.breakpoints,
+        paused: s.paused,
+        failure: s.failure,
+        running: s.running,
+      }))
+    );
   // 문제 목록은 입력을 막지 않게 늦게 따라간다.
   const registry = useMemo(() => createNodeRegistry(nodes), [nodes]);
   const deferred = useDeferredValue(document);
@@ -220,6 +234,62 @@ export default function GraphEditorNext({
     () => validateDocument(deferred, {nodes: registry, host}),
     [deferred, registry, host]
   );
+  const issueText = useCallback(
+    (issue: (typeof issues)[number]) =>
+      t(issue.messageKey, {...issue.params, defaultValue: issue.message}),
+    [t]
+  );
+
+  const decor = useMemo<CanvasDecor>(() => {
+    // 노드 위의 값: 멈춰 있으면 지금 프레임의 값, 아니면 마지막 실행의 값. 첫 값 출력 하나만 보인다.
+    const pins = paused?.graphId === openGraphId ? paused.pins : null;
+    const values = new Map<string, string>();
+    const source = pins ? Object.entries(pins) : [...outputs];
+    for (const [id, out] of source) {
+      const port = scene.nodes
+        .get(id)
+        ?.outputs.find(p => p.type !== 'exec' && p.id in out);
+      if (port) values.set(id, formatValue(out[port.id], 24));
+    }
+    const errors = new Map<string, string>();
+    for (const issue of issues) {
+      if (issue.severity === 'error' && issue.graphId === openGraphId && issue.nodeId)
+        errors.set(issue.nodeId, issueText(issue));
+    }
+    if (failure && (failure.graphId ?? openGraphId) === openGraphId)
+      errors.set(failure.nodeId, failure.message);
+    return {
+      selectedNodes,
+      selectedEdges,
+      runningNodes: activeNodes.size > 0 ? new Set(activeNodes.keys()) : undefined,
+      runningEdges: activeEdges.size > 0 ? activeEdges : undefined,
+      breakpoints: new Set(
+        breakpoints.filter(b => b.graphId === openGraphId).map(b => b.nodeId)
+      ),
+      pausedNode: paused?.graphId === openGraphId ? paused.nodeId : undefined,
+      values: values.size > 0 ? values : undefined,
+      errorNodes: errors.size > 0 ? errors : undefined,
+      ...editing.decor,
+    };
+  }, [
+    selectedNodes,
+    selectedEdges,
+    activeNodes,
+    activeEdges,
+    outputs,
+    breakpoints,
+    paused,
+    failure,
+    issues,
+    issueText,
+    openGraphId,
+    scene,
+    editing.decor,
+  ]);
+  const selection = useMemo(() => [...selectedNodes], [selectedNodes]);
+  const fresh =
+    !viewport || (viewport.x === 0 && viewport.y === 0 && viewport.zoom === 1);
+  const graphName = useGraphName(store);
 
   // 진입점: 이벤트 그래프의 이름 있는 커스텀 이벤트.
   const main = graphOf(document, MAIN_GRAPH_ID);
@@ -233,13 +303,39 @@ export default function GraphEditorNext({
   );
   const [entryChoice, setEntry] = useState('');
   const entry = entries.some(e => e.id === entryChoice) ? entryChoice : '';
+  // 실행 전에 막는 문제(서버 연결 없음 · 없는 함수 등)가 있으면 알리고 실행하지 않는다.
+  const [notice, setNotice] = useState<string | null>(null);
   const runGraph = useCallback(() => {
-    void run.getState().run(store.getState().document, {
-      nodes,
-      host,
-      entry: entry || undefined,
-    });
-  }, [run, store, nodes, host, entry]);
+    const doc = store.getState().document;
+    const blocking = validateDocument(doc, {nodes: registry, host}).filter(
+      i => i.severity === 'error' && i.code !== 'unknown-node'
+    );
+    if (blocking.length > 0) {
+      setNotice(
+        t('graph.shell.notice.blocked', {
+          count: blocking.length,
+          first: issueText(blocking[0]),
+        })
+      );
+      setBottomTab('problems');
+      return;
+    }
+    setNotice(null);
+    setBottomTab(tab => (tab === 'problems' ? 'log' : tab));
+    void run.getState().run(doc, {nodes, host, entry: entry || undefined});
+  }, [run, store, nodes, host, entry, registry, t, issueText]);
+  const location = useMemo(
+    () => ({
+      environment: resolveHost(host).environment,
+      backend: Boolean(host?.callBackend),
+    }),
+    [host]
+  );
+  const toggleBreakpoints = useCallback(() => {
+    const s = store.getState();
+    for (const nodeId of s.selectedNodes)
+      run.getState().toggleBreakpoint({graphId: s.graphId, nodeId});
+  }, [store, run]);
 
   // 다른 그래프의 노드로 갈 때는 그 그래프의 캔버스가 선 뒤에 옮긴다.
   const pendingRef = useRef<string | null>(null);
@@ -360,6 +456,13 @@ export default function GraphEditorNext({
         readOnly || s.future.length === 0
       ),
       command(
+        'toggle-breakpoint',
+        t('graph.shell.debug.toggleBreakpoint'),
+        toggleBreakpoints,
+        'F9',
+        s.selectedNodes.size === 0
+      ),
+      command(
         'add-variable',
         t('graph.variables.add'),
         () => s.addVariable(),
@@ -390,11 +493,27 @@ export default function GraphEditorNext({
     setPaletteItems(items);
   };
 
+  // 멈추면 멈춘 노드로 간다.
+  useEffect(() => {
+    if (paused) goTo(paused.graphId, paused.nodeId);
+  }, [paused, goTo]);
+
+  const debug = (command: DebugCommand | 'pause') => {
+    if (command === 'pause') run.getState().pause();
+    else run.getState().resume(command);
+  };
   const onRootKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
-    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
-      e.preventDefault();
-      openPalette();
-    }
+    const key = e.key;
+    if ((e.ctrlKey || e.metaKey) && key.toLowerCase() === 'k') openPalette();
+    else if (key === 'F5' && e.shiftKey) run.getState().stop();
+    else if (key === 'F5') {
+      if (paused) debug('continue');
+      else if (!running) runGraph();
+    } else if (key === 'F9') toggleBreakpoints();
+    else if (key === 'F10' && paused) debug('step-over');
+    else if (key === 'F11' && paused) debug(e.shiftKey ? 'step-out' : 'step-into');
+    else return;
+    e.preventDefault();
   };
 
   return (
@@ -417,10 +536,28 @@ export default function GraphEditorNext({
           onEntryChange={setEntry}
           onRun={runGraph}
           onStop={() => run.getState().stop()}
+          paused={paused !== null}
+          onDebug={debug}
+          location={location}
           onLayout={() => void layout()}
           onCommands={openPalette}
           end={toolbarEnd}
         />
+        {notice ? (
+          <div
+            role="alert"
+            className="flex shrink-0 items-center gap-2 border-b border-border bg-(--graph-log-error)/10 px-(--page-gutter-x) py-1.5 text-[13px]"
+          >
+            <span className="min-w-0 flex-1">{notice}</span>
+            <button
+              type="button"
+              className="shrink-0 text-xs text-muted-foreground hover:text-foreground"
+              onClick={() => setNotice(null)}
+            >
+              {t('graph.shell.notice.dismiss')}
+            </button>
+          </div>
+        ) : null}
         {readOnly ? (
           <p
             role="status"
@@ -521,6 +658,9 @@ export default function GraphEditorNext({
               <Separator className={cn('h-px', SEPARATOR_CLASS)} />
               <Panel id="bottom" defaultSize={28} minSize={10} collapsible>
                 <BottomPanel
+                  store={store}
+                  tab={bottomTab}
+                  onTab={setBottomTab}
                   run={run}
                   issues={issues}
                   onGoTo={goTo}

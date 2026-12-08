@@ -734,6 +734,38 @@
         "noBookmarks": "No bookmarks yet.",
         "addBookmark": "Add bookmark",
         "bookmarkName": "Bookmark {{count}}"
+      },
+      "debug": {
+        "controls": "Debug",
+        "continue": "Continue",
+        "stepOver": "Step over",
+        "stepInto": "Step into",
+        "stepOut": "Step out",
+        "pause": "Pause",
+        "breakpoints": "Breakpoints",
+        "watches": "Watches",
+        "callStack": "Call stack",
+        "noBreakpoints": "No breakpoints. Select a node and press F9.",
+        "removeBreakpoint": "Remove the breakpoint on {{name}}",
+        "clearBreakpoints": "Clear all breakpoints",
+        "noWatches": "No watches.",
+        "removeWatch": "Remove watch {{name}}",
+        "notYet": "no value yet",
+        "watchHint": "Alt-click a wire to watch its value.",
+        "watchVariable": "Watch a variable",
+        "notPaused": "Not paused.",
+        "toggleBreakpoint": "Toggle breakpoint"
+      },
+      "location": {
+        "browser": "This browser",
+        "worker": "Worker thread",
+        "server": "Server",
+        "backend": "Connected to a server; server-only nodes can run there.",
+        "noBackend": "No server connection; server-only nodes cannot run."
+      },
+      "notice": {
+        "blocked": "Cannot run ({{count}} problems): {{first}}",
+        "dismiss": "Dismiss"
       }
     }
   },

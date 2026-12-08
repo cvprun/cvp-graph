@@ -734,6 +734,38 @@
         "noBookmarks": "아직 책갈피가 없습니다.",
         "addBookmark": "책갈피 더하기",
         "bookmarkName": "책갈피 {{count}}"
+      },
+      "debug": {
+        "controls": "디버그",
+        "continue": "계속",
+        "stepOver": "한 단계",
+        "stepInto": "안으로",
+        "stepOut": "밖으로",
+        "pause": "멈춤",
+        "breakpoints": "중단점",
+        "watches": "조사식",
+        "callStack": "호출 스택",
+        "noBreakpoints": "중단점이 없습니다. 노드를 고르고 F9 를 누릅니다.",
+        "removeBreakpoint": "{{name}} 의 중단점 지우기",
+        "clearBreakpoints": "중단점 모두 지우기",
+        "noWatches": "조사식이 없습니다.",
+        "removeWatch": "{{name}} 조사식 지우기",
+        "notYet": "아직 값이 없음",
+        "watchHint": "Alt 를 누르고 연결선을 누르면 그 값을 조사식에 더합니다.",
+        "watchVariable": "변수 조사식 더하기",
+        "notPaused": "멈춰 있지 않습니다.",
+        "toggleBreakpoint": "중단점 켜기 · 끄기"
+      },
+      "location": {
+        "browser": "이 브라우저",
+        "worker": "작업자 스레드",
+        "server": "서버",
+        "backend": "서버에 연결되어 서버 전용 노드를 맡길 수 있습니다.",
+        "noBackend": "서버 연결이 없어 서버 전용 노드는 실행할 수 없습니다."
+      },
+      "notice": {
+        "blocked": "실행할 수 없습니다(문제 {{count}}개): {{first}}",
+        "dismiss": "닫기"
       }
     }
   },

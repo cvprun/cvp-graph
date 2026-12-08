@@ -93,6 +93,8 @@ export interface CanvasEditingOptions {
     type: GraphPortType,
     at: PointerInfo
   ): void;
+  /** Alt + 연결선 클릭(조사식 더하기). */
+  onEdgeAlt?(edgeId: string): void;
 }
 
 function rectOf(a: Point, b: Point): Rect {
@@ -211,6 +213,11 @@ export function useCanvasEditing(
         return true;
       }
       if (hit.kind === 'edge') {
+        const onEdgeAlt = optionsRef.current.onEdgeAlt;
+        if (e.altKey && onEdgeAlt) {
+          onEdgeAlt(hit.edge);
+          return false;
+        }
         s.select([], [hit.edge], e.shiftKey ? 'toggle' : 'replace');
         return true;
       }

@@ -498,6 +498,8 @@ export default function GraphCanvasNext({
                 running: decor.runningNodes?.has(id),
                 error: decor.errorNodes?.get(id),
                 breakpoint: decor.breakpoints?.has(id),
+                paused: decor.pausedNode === id,
+                value: decor.values?.get(id),
               }}
               pinState={decor.pinState}
             />

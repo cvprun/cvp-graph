@@ -1,15 +1,36 @@
 import type {ReactNode} from 'react';
 
-import {LayoutGrid, Play, Search, Square} from 'lucide-react';
+import {
+  ArrowDownToLine,
+  ArrowUpFromLine,
+  LayoutGrid,
+  Pause,
+  Play,
+  Redo2,
+  Search,
+  Server,
+  ServerOff,
+  Square,
+} from 'lucide-react';
 
 import InlineSelectInput from '@/components/inputs/InlineSelectInput';
+import type {RuntimeEnvironment} from '@/core/host';
+import type {DebugCommand} from '@/runtime/debug';
 import {GraphReadOnlyContext} from '@/components/read-only';
 import {useGraphI18n} from '@/i18n/useGraphI18n';
 import {Button} from '@/ui/button';
 
-/** 새 편집기의 도구 줄: 실행 · 진입점 · 중지 · 명령 팔레트 · 자동 정렬 · `toolbarEnd`. */
+/**
+ * 새 편집기의 도구 줄: 실행 · 진입점 · 중지 · 디버그(멈춤 · 계속 · 한 단계 · 안으로 · 밖으로) · 명령 팔레트 · 자동 정렬 ·
+ * 실행 위치 · `toolbarEnd`.
+ */
 export interface ToolbarProps {
   running: boolean;
+  /** 디버거가 멈춰 있다. */
+  paused: boolean;
+  onDebug(command: DebugCommand | 'pause'): void;
+  /** 실행하는 곳과 서버 연결. */
+  location: {environment: RuntimeEnvironment; backend: boolean};
   readOnly: boolean;
   /** 고를 수 있는 진입점(이름이 있는 커스텀 이벤트). */
   entries: readonly {id: string; name: string}[];
@@ -24,6 +45,9 @@ export interface ToolbarProps {
 
 export default function Toolbar({
   running,
+  paused,
+  onDebug,
+  location,
   readOnly,
   entries,
   entry,
@@ -78,6 +102,68 @@ export default function Toolbar({
         <Square className="h-3.5 w-3.5" />
         {t('graph.toolbar.stop')}
       </Button>
+      {running && (
+        <div
+          role="group"
+          aria-label={t('graph.shell.debug.controls')}
+          className="flex items-center gap-0.5"
+        >
+          {paused ? (
+            <>
+              <Button
+                type="button"
+                size="sm"
+                variant="secondary"
+                aria-label={t('graph.shell.debug.continue')}
+                title="F5"
+                onClick={() => onDebug('continue')}
+              >
+                <Play className="h-3.5 w-3.5" />
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                variant="secondary"
+                aria-label={t('graph.shell.debug.stepOver')}
+                title="F10"
+                onClick={() => onDebug('step-over')}
+              >
+                <Redo2 className="h-3.5 w-3.5" />
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                variant="secondary"
+                aria-label={t('graph.shell.debug.stepInto')}
+                title="F11"
+                onClick={() => onDebug('step-into')}
+              >
+                <ArrowDownToLine className="h-3.5 w-3.5" />
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                variant="secondary"
+                aria-label={t('graph.shell.debug.stepOut')}
+                title="Shift F11"
+                onClick={() => onDebug('step-out')}
+              >
+                <ArrowUpFromLine className="h-3.5 w-3.5" />
+              </Button>
+            </>
+          ) : (
+            <Button
+              type="button"
+              size="sm"
+              variant="secondary"
+              aria-label={t('graph.shell.debug.pause')}
+              onClick={() => onDebug('pause')}
+            >
+              <Pause className="h-3.5 w-3.5" />
+            </Button>
+          )}
+        </div>
+      )}
       <span className="mx-1 h-5 w-px bg-border" aria-hidden />
       <Button
         type="button"
@@ -101,7 +187,23 @@ export default function Toolbar({
         <LayoutGrid className="h-3.5 w-3.5" />
         {t('graph.toolbar.layout')}
       </Button>
-      {end ? <div className="ml-auto flex items-center gap-2">{end}</div> : null}
+      <span
+        data-testid="run-location"
+        className="ml-auto flex items-center gap-1 text-[11px] text-muted-foreground"
+        title={t(
+          location.backend
+            ? 'graph.shell.location.backend'
+            : 'graph.shell.location.noBackend'
+        )}
+      >
+        {location.backend ? (
+          <Server className="size-3.5" />
+        ) : (
+          <ServerOff className="size-3.5" />
+        )}
+        {t(`graph.shell.location.${location.environment}`)}
+      </span>
+      {end ? <div className="flex items-center gap-2">{end}</div> : null}
     </div>
   );
 }
