@@ -17,6 +17,7 @@ export {
   GraphRuntimeError,
   LoopSignal,
   ReturnSignal,
+  type DebugController,
   type EngineHooks,
   type EngineResult,
   type FunctionModel,
@@ -27,6 +28,19 @@ export {
   type RunResult,
   type RuntimeOptions,
 } from '@/runtime/engine';
+
+// 디버그
+export {
+  DebugSession,
+  type CallFrameInfo,
+  type DebugCommand,
+  type DebugSessionOptions,
+  type NodeRef,
+  type PausedState,
+  type WatchEntry,
+  type WatchSpec,
+} from '@/runtime/debug';
+export {NodeFailure} from '@/core/errors';
 
 // 제어 흐름
 export {

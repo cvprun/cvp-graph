@@ -55,4 +55,6 @@ export interface ExecutionLogEntry {
   message: string;
   level: 'info' | 'warn' | 'error';
   timestamp: number;
+  /** 노드가 있는 그래프(이벤트 그래프는 `main`, 함수는 그 본문). */
+  graphId?: string;
 }

@@ -23,7 +23,9 @@ export type ControlRole =
   /** 간격을 두고 되풀이하는 이벤트. */
   | 'timer'
   /** 함수 호출 · 함수 입력 · 반환. */
-  | 'function';
+  | 'function'
+  /** 본문이 걸린 시간을 잰다. */
+  | 'measure';
 
 export interface ControlSpec {
   kind: string;
@@ -90,6 +92,14 @@ export const CONTROL_FLOW: readonly ControlSpec[] = [
   {kind: 'flow/flip-flop', role: 'latch', structural: true},
   {kind: 'event/call', role: 'call', structural: true},
   {kind: 'event/tick', role: 'timer', structural: true, body: 'exec'},
+  {
+    kind: 'debug/timer',
+    role: 'measure',
+    structural: true,
+    body: 'exec-body',
+    completed: 'exec-completed',
+    skipTo: 'exec-completed',
+  },
   {kind: 'fn/call', role: 'function', structural: true},
   {kind: 'fn/entry', role: 'function', structural: true},
   {kind: 'fn/return', role: 'function', structural: true},

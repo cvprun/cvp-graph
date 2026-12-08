@@ -104,7 +104,7 @@ describe('createRuntime', () => {
     expect(result.error).toBeUndefined();
     expect(result.issues).toEqual([]);
     expect(result.logs).toEqual([
-      {nodeId: 'print', message: 'HELLO', level: 'info', timestamp: 7},
+      {nodeId: 'print', message: 'HELLO', level: 'info', timestamp: 7, graphId: 'main'},
     ]);
     // 시작 1 · KV 5 · 대문자 1 · 출력 1
     expect(meter.mock.calls).toEqual([

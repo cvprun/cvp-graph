@@ -14,6 +14,7 @@ import {
   FUNCTION_RETURN,
   type DefResolver,
 } from '@/core/functions';
+import {NodeFailure} from '@/core/errors';
 import type {ExecutionLogEntry, GraphEdge, GraphNode} from '@/core/graph';
 import type {ResolvedHost} from '@/core/host';
 import {EVENT_PAYLOAD_VARIABLE} from '@/core/schema';
@@ -33,6 +34,16 @@ export interface EngineHooks {
   onNodeEnd?: (nodeId: string) => void;
   onEdgeActive?: (edgeId: string) => void;
   onLog?: (entry: ExecutionLogEntry) => void;
+  /** 디버그 세션(`DebugSession`). 없으면 중단점 · 조사식을 보지 않는다. */
+  debug?: DebugController;
+}
+
+/** 인터프리터가 노드마다 부르는 디버거. `src/runtime/debug.ts` 의 `DebugSession` 이 이것이다. */
+export interface DebugController {
+  /** 실행 노드를 돌기 전. 멈추면 계속할 때까지 기다린다. */
+  beforeNode(run: Interpreter, node: GraphNode, frame: Frame): Promise<void> | void;
+  /** 노드(순수 노드 포함)를 돈 뒤. */
+  afterNode(run: Interpreter, node: GraphNode, frame: Frame): void;
 }
 
 export interface EngineResult {
@@ -140,6 +151,13 @@ export interface Frame {
   state: Map<string, unknown>;
   /** 노드가 보는 변수. 함수 안에서는 지역 변수를 먼저 본다. */
   scope: Map<string, unknown>;
+  /** 지역 변수(함수 안에서만). */
+  locals?: Map<string, unknown>;
+  /** 이 프레임이 도는 그래프. */
+  graphId: string;
+  /** 부른 쪽 프레임과 호출 노드. */
+  parent?: Frame;
+  callSite?: string;
   /** 호출 깊이. 이벤트 그래프가 0 이다. */
   depth: number;
   /** 이 프레임이 도는 함수와 받은 입력. */
@@ -200,6 +218,8 @@ export interface InterpreterOptions {
   host: ResolvedHost;
   hooks?: EngineHooks;
   variables: GraphVariable[];
+  /** 진입점이 있는 그래프. 기본 `main`. */
+  graphId?: string;
   /** 부를 수 있는 함수. */
   functions?: readonly FunctionModel[];
 }
@@ -216,6 +236,10 @@ export class Interpreter {
   readonly resolver: DefResolver;
   private readonly functionModels = new Map<string, FunctionModel>();
   private readonly functionIndexes = new Map<string, GraphIndex>();
+  private readonly graphId: string;
+  readonly debug?: DebugController;
+  /** 지금 도는 프레임. 기록에 그래프를 붙인다. */
+  current?: Frame;
   stepCount = 0;
   private readonly pureStack = new Set<string>();
   private readonly baseContext: ExecutionContext;
@@ -226,6 +250,8 @@ export class Interpreter {
     this.hooks = options.hooks ?? {};
     this.maxSteps = this.hooks.maxSteps ?? DEFAULT_MAX_STEPS;
     this.maxCallDepth = this.hooks.maxCallDepth ?? DEFAULT_MAX_CALL_DEPTH;
+    this.debug = this.hooks.debug;
+    this.graphId = options.graphId ?? 'main';
     this.signal = this.hooks.signal;
     const functions = options.functions ?? [];
     for (const model of functions) this.functionModels.set(model.fn.id, model);
@@ -248,13 +274,20 @@ export class Interpreter {
     return this.resolver.def(node, frame.functionId);
   }
 
-  log(nodeId: string, message: string, level: LogLevel = 'info'): void {
+  log(
+    nodeId: string,
+    message: string,
+    level: LogLevel = 'info',
+    graphId?: string
+  ): void {
     const entry: ExecutionLogEntry = {
       nodeId,
       message,
       level,
       timestamp: this.host.now(),
     };
+    const where = graphId ?? this.current?.graphId;
+    if (where !== undefined) entry.graphId = where;
     this.logs.push(entry);
     this.host.log?.(entry);
     this.hooks.onLog?.(entry);
@@ -286,12 +319,18 @@ export class Interpreter {
     // 건너뛴 이벤트는 시작하지 않는다.
     if (node.data.skipped && def.isEvent) return;
 
+    this.current = frame;
+    if (this.debug) {
+      await this.debug.beforeNode(this, node, frame);
+      this.current = frame;
+    }
     this.hooks.onNodeStart?.(nodeId);
     try {
       if (node.data.skipped) {
         const inputs = await this.resolveInputs(node, def, frame);
         const {outputs, exec} = skippedOutputs(def, inputs);
         mergeOutputs(frame, node.id, outputs);
+        this.debug?.afterNode(this, node, frame);
         if (exec) await this.followExec(node.id, exec, frame);
         return;
       }
@@ -304,6 +343,7 @@ export class Interpreter {
       const inputs = await this.resolveInputs(node, def, frame);
       const outputs = await this.invoke(node, def, inputs, frame);
       mergeOutputs(frame, node.id, outputs);
+      this.debug?.afterNode(this, node, frame);
       for (const port of def.outputs) {
         if (port.type !== 'exec' || !outputs[port.id]) continue;
         await this.followExec(node.id, port.id, frame);
@@ -374,6 +414,7 @@ export class Interpreter {
         outputs = await this.callFunction(node, inputs, frame);
       } else outputs = await this.invoke(node, def, inputs, frame);
       mergeOutputs(frame, node.id, outputs);
+      this.debug?.afterNode(this, node, frame);
       return outputs;
     } finally {
       this.pureStack.delete(node.id);
@@ -422,11 +463,16 @@ export class Interpreter {
     try {
       return await def.compute(inputs, {
         ...this.baseContext,
+        log: (nodeId, message, level) =>
+          this.log(nodeId, message, level, frame?.graphId),
         variables: frame?.scope ?? this.variables,
         nodeId: node.id,
       });
     } catch (err) {
       if (err instanceof GraphRuntimeError) throw err;
+      if (err instanceof NodeFailure) {
+        throw new GraphRuntimeError(err.message, node.id, err.code, {cause: err});
+      }
       const error = err instanceof Error ? err : new Error(String(err));
       if (error.message === 'aborted') throw error;
       throw new GraphRuntimeError(error.message, node.id, 'node-failed', {cause: err});
@@ -473,6 +519,10 @@ export class Interpreter {
       outputs: new Map(),
       state: new Map(),
       scope: new ScopeMap(locals, this.variables),
+      locals,
+      graphId: fn.graph,
+      parent: frame,
+      callSite: node.id,
       depth: frame.depth + 1,
       functionId,
       args,
@@ -506,6 +556,7 @@ export class Interpreter {
       outputs: new Map(),
       state: new Map(),
       scope: this.variables,
+      graphId: this.graphId,
       depth: 0,
     };
     try {
@@ -764,6 +815,23 @@ async function runCall(run: Interpreter, node: GraphNode, def: NodeDef, frame: F
   await run.followExec(node.id, 'exec', frame);
 }
 
+/** 본문을 돌고 걸린 시간(ms, `host.now`)을 기록한 뒤 Completed 로 간다. */
+async function runMeasure(
+  run: Interpreter,
+  node: GraphNode,
+  def: NodeDef,
+  frame: Frame
+) {
+  const inputs = await run.resolveInputs(node, def, frame);
+  const start = run.host.now();
+  await run.followExec(node.id, 'exec-body', frame);
+  const ms = run.host.now() - start;
+  mergeOutputs(frame, node.id, {ms});
+  const label = String(inputs.label ?? '').trim() || 'Timer';
+  run.log(node.id, `${label}: ${ms} ms`, 'info', frame.graphId);
+  await run.followExec(node.id, 'exec-completed', frame);
+}
+
 /** 함수 호출(실행 핀이 있는 것). 순수 함수 호출은 `evaluatePure` 가 맡는다. */
 async function runFunctionCall(
   run: Interpreter,
@@ -819,6 +887,7 @@ export const STRUCTURAL = new Map<string, StructuralHandler>([
   ['flow/gate', runGate],
   ['flow/flip-flop', runFlipFlop],
   ['event/call', runCall],
+  ['debug/timer', runMeasure],
   [FUNCTION_CALL, runFunctionCall],
   [FUNCTION_ENTRY, runFunctionEntry],
   [FUNCTION_RETURN, runFunctionReturn],

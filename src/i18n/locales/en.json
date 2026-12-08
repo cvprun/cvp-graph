@@ -93,7 +93,9 @@
       "error": "Error",
       "interval": "Interval (s)",
       "count": "Count",
-      "tick": "Tick"
+      "tick": "Tick",
+      "label": "Label",
+      "ms": "ms"
     },
     "nodes": {
       "event_on_start": {
@@ -447,6 +449,30 @@
       "fn_return": {
         "label": "Return",
         "description": "Ends the function and returns its inputs as the function outputs."
+      },
+      "debug_watch": {
+        "label": "Watch",
+        "description": "Records the passing value in the watch list while debugging."
+      },
+      "debug_breakpoint": {
+        "label": "Breakpoint",
+        "description": "Pauses here while debugging."
+      },
+      "debug_assert": {
+        "label": "Assert",
+        "description": "Stops the run with an error when the condition is false."
+      },
+      "debug_timer": {
+        "label": "Measure Time",
+        "description": "Logs how long the body took to run, in ms."
+      },
+      "debug_preview": {
+        "label": "Preview",
+        "description": "Shows the passing value on the node."
+      },
+      "debug_log": {
+        "label": "Log",
+        "description": "Writes a line to the run log as info, a warning or an error."
       }
     },
     "palette": {
@@ -517,7 +543,8 @@
       "missing": "Unknown event"
     },
     "nodeOptions": {
-      "op": "Operation"
+      "op": "Operation",
+      "level": "Level"
     },
     "nodeChoices": {
       "truthy": "is truthy",
@@ -542,7 +569,10 @@
       "average": "average",
       "count": "count",
       "ascending": "ascending",
-      "descending": "descending"
+      "descending": "descending",
+      "info": "info",
+      "warn": "warning",
+      "error": "error"
     },
     "issues": {
       "unknown-node": "Unknown node \"{{kind}}\"",

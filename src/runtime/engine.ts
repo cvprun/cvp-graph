@@ -29,7 +29,12 @@ export {
   LoopSignal,
   ReturnSignal,
 } from '@/runtime/interpreter';
-export type {EngineHooks, EngineResult, FunctionModel} from '@/runtime/interpreter';
+export type {
+  DebugController,
+  EngineHooks,
+  EngineResult,
+  FunctionModel,
+} from '@/runtime/interpreter';
 
 export function findEventEntries<N extends GraphNode>(
   nodes: N[],

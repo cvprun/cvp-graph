@@ -13,7 +13,7 @@ graph.cvp.run 이 저장하는 문서가 같은 형식이라 서로 오갈 수 �
 | 변수   | 그래프의 이름 붙은 값. 변수 패널에서 만들고 캔버스로 끌어 '변수 읽기' 노드를 만든다                                                                       |
 | 실행   | 브라우저에서 한다(`src/runtime/engine.ts`). 실행 단추는 모든 '시작 이벤트' 를 차례로, 드롭다운은 고른 커스텀 이벤트 하나를 실행한다. 최대 10,000 걸음이다 |
 
-노드는 범주 12개 · 88종이다(`src/nodes/registry.test.ts` 가 수를 고정한다).
+노드는 범주 12개 · 94종이다(`src/nodes/registry.test.ts` 가 수를 고정한다).
 
 | 범주              | kind                                                                                                                                                                                 |
 | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -28,7 +28,7 @@ graph.cvp.run 이 저장하는 문서가 같은 형식이라 서로 오갈 수 �
 | Array (10)        | `array/create` · `get` · `length` · `push` · `filter` · `map` · `set` · `remove` · `reduce` · `sort`                                                                                 |
 | Object (5)        | `object/create` · `get` · `set` · `keys` · `merge`                                                                                                                                   |
 | Utility (7)       | `cast/float-to-int` · `cast/to-string` · `cast/to-bool` · `cast/string-to-int` · `cast/string-to-float` · `util/comment` · `util/reroute`                                            |
-| Debug (1)         | `debug/print`                                                                                                                                                                        |
+| Debug (7)         | `debug/print` · `watch` · `breakpoint` · `assert` · `timer` · `preview` · `log`                                                                                                      |
 
 ## 제어 흐름
 
@@ -57,6 +57,47 @@ graph.cvp.run 이 저장하는 문서가 같은 형식이라 서로 오갈 수 �
   Else, 스위치는 Default 다(표의 `skipTo`)
 - 값 출력은 같은 타입의 첫 값 입력을 넘기고, 없으면 그 타입의 빈 값(거짓 · 0 · 빈 문자열 · 빈 배열 · 빈 객체)이다
 - 건너뛴 이벤트는 시작하지 않는다. 건너뛴 순수 노드도 같은 규칙으로 값을 넘긴다
+
+## 디버그
+
+실행 옵션 `debug` 에 `DebugSession` 을 넘기면 디버그 실행이다. 넘기지 않은 실행은 중단점 · 조사식을 보지 않는다.
+
+```ts
+import {DebugSession} from '@cvprun/graph/engine';
+
+const session = new DebugSession({
+  breakpoints: [{graphId: 'main', nodeId: 'n2'}],
+  watches: [{id: 'w1', kind: 'variable', variableId: 'count'}],
+  onPause: state => show(state), // 멈춘 자리 · 호출 스택 · 변수 · 핀 값
+  onWatch: entry => append(entry),
+});
+const result = await runtime.run(doc, {debug: session});
+// 단추: session.resume() · stepOver() · stepInto() · stepOut() · pause() · stop()
+```
+
+- 멈추는 곳은 실행 노드다(실행 직전). 중단점은 그래프 id 와 노드 id 로 정하고 문서에 넣지 않는다. 중단점 노드
+  (`debug/breakpoint`)는 디버그 실행에서 늘 멈춘다
+- 한 단계: `stepOver` 는 같은 함수(또는 바깥)의 다음 실행 노드, `stepInto` 는 함수 안이라도 다음 실행 노드,
+  `stepOut` 은 부른 쪽의 다음 실행 노드에서 멈춘다. `pause` 는 도는 중에 다음 실행 노드에서 멈춘다
+- 멈춘 상태(`PausedState`): 자리(`graphId` · `nodeId`) · 까닭 · 걸음 수 · 호출 스택(맨 앞이 지금, 함수 프레임은 호출
+  노드를 가진다) · 그래프 변수 · 지역 변수 · 지금 프레임에서 계산된 핀 값
+- `stop` 은 멈춰 있으면 바로, 아니면 다음 노드에서 실행을 `aborted` 로 끝낸다
+- 조사식은 핀(`{kind: 'pin', graphId, nodeId, pin}`)이나 변수(`{kind: 'variable', variableId}`)다. 값이 바뀔 때마다
+  (처음 본 값 포함) 한 줄을 기록한다(`watchLog`). 조사식 노드(`debug/watch`)는 지날 때마다 한 줄이다
+- 실행 기록의 항목은 수준(`info` · `warn` · `error`)과 자리(`graphId` · `nodeId`)를 가진다
+
+디버그 노드:
+
+| 노드                   | 뜻                                                                                     |
+| ---------------------- | -------------------------------------------------------------------------------------- |
+| 조사식(`watch`)        | 디버그 실행에서 지나가는 값을 조사식 기록에 남긴다. 값을 그대로 넘긴다                 |
+| 중단점(`breakpoint`)   | 디버그 실행에서 여기서 멈춘다. 계량하지 않는다                                         |
+| 단언(`assert`)         | 조건이 거짓이면 `assert-failed` 오류로 실행을 끝낸다(디버그가 아니어도)                |
+| 구간 시간(`timer`)     | 본문(Body)을 돈 뒤 걸린 시간(ms, `host.now`)을 기록하고 `ms` 로 내고 Completed 로 간다 |
+| 값 미리보기(`preview`) | 값을 그대로 넘기는 순수 노드. 편집기가 마지막 값을 노드에 보인다                       |
+| 기록(`log`)            | 정보 · 경고 · 오류 수준으로 한 줄을 남긴다                                             |
+
+커스텀 노드는 `NodeFailure(message, code)` 를 던져 오류에 이유를 붙인다(`GraphRuntimeError` 의 `code` 가 된다).
 
 ## 함수
 
