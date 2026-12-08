@@ -423,8 +423,10 @@ export function useQuickEdit(
         return;
       }
       if (hit.kind !== 'node') return;
-      const form = scene.nodes.get(hit.node)?.form;
-      if (form === 'frame') setTextEdit({node: hit.node, field: 'label'});
+      const target = scene.nodes.get(hit.node);
+      const form = target?.form;
+      if (form === 'frame' || target?.kind === 'util/bookmark')
+        setTextEdit({node: hit.node, field: 'label'});
       else if (form === 'memo') setTextEdit({node: hit.node, field: 'text'});
     };
 

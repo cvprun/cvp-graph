@@ -312,6 +312,10 @@
         "label": "메모",
         "description": "캔버스에 붙이는 메모 — 실행되지 않습니다."
       },
+      "util_bookmark": {
+        "label": "책갈피",
+        "description": "그래프 안의 자리 표시 — 실행되지 않습니다."
+      },
       "util_reroute": {
         "label": "리라우트",
         "description": "와이어 경로 정리용 통과 점"
@@ -679,6 +683,57 @@
       },
       "frame": {
         "defaultLabel": "새 프레임"
+      }
+    },
+    "shell": {
+      "toolbar": "편집기 도구 줄",
+      "commands": "찾기",
+      "commandsAria": "명령 팔레트 열기",
+      "mainGraph": "이벤트 그래프",
+      "tabs": "열린 그래프",
+      "closeTab": "{{name}} 닫기",
+      "outline": {
+        "graphs": "그래프",
+        "functions": "함수",
+        "noFunctions": "아직 함수가 없습니다.",
+        "pure": "순수"
+      },
+      "inspector": {
+        "many": "노드 {{count}}개를 골랐습니다.",
+        "variable": "변수",
+        "collapsed": "접기",
+        "skipped": "건너뛰기"
+      },
+      "problems": {
+        "title": "문제",
+        "empty": "문제가 없습니다."
+      },
+      "status": {
+        "label": "편집기 상태",
+        "nodes": "노드 {{count}}",
+        "edges": "연결 {{count}}",
+        "selected": "고름 {{count}}",
+        "visible": "화면 안 {{count}}",
+        "zoom": "확대 {{percent}}%"
+      },
+      "palette": {
+        "title": "명령 팔레트",
+        "placeholder": "명령이나 노드를 찾습니다",
+        "empty": "맞는 것이 없습니다.",
+        "fitSelection": "고른 곳 보기",
+        "selectAll": "모두 고르기",
+        "undo": "되돌리기",
+        "redo": "다시 하기"
+      },
+      "controls": {
+        "zoomIn": "확대",
+        "zoomOut": "축소",
+        "fit": "전체 보기",
+        "minimap": "미니맵",
+        "bookmarks": "책갈피",
+        "noBookmarks": "아직 책갈피가 없습니다.",
+        "addBookmark": "책갈피 더하기",
+        "bookmarkName": "책갈피 {{count}}"
       }
     }
   },

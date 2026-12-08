@@ -2,6 +2,7 @@ import type {
   GraphBody,
   GraphDocument,
   GraphPortType,
+  GraphVariable,
   SerializedEdge,
   SerializedNode,
 } from '@/core/document';
@@ -19,7 +20,7 @@ export interface Pin {
   handle: string;
 }
 
-export type IdMaker = (prefix: 'n' | 'e') => string;
+export type IdMaker = (prefix: 'n' | 'e' | 'v') => string;
 
 let counter = 0;
 
@@ -540,4 +541,34 @@ export function insertReroute(
   );
   const next = insertOnEdge(added.doc, graphId, resolver, added.id, edgeId, id);
   return next === added.doc ? {doc, id: null} : {doc: next, id: added.id};
+}
+
+/** 전역 변수를 더한다. */
+export function addVariable(
+  doc: GraphDocument,
+  variable: GraphVariable
+): GraphDocument {
+  return {...doc, variables: [...doc.variables, variable]};
+}
+
+/** 전역 변수를 고친다. 바뀐 것이 없으면 같은 문서다. */
+export function updateVariable(
+  doc: GraphDocument,
+  id: string,
+  patch: Partial<Omit<GraphVariable, 'id'>>
+): GraphDocument {
+  const current = doc.variables.find(v => v.id === id);
+  if (!current) return doc;
+  const keys = Object.keys(patch) as (keyof typeof patch)[];
+  if (keys.every(k => Object.is(current[k], patch[k]))) return doc;
+  return {
+    ...doc,
+    variables: doc.variables.map(v => (v.id === id ? {...v, ...patch} : v)),
+  };
+}
+
+/** 전역 변수를 지운다. 그 변수를 쓰는 노드는 남고 문제 목록에 뜬다. */
+export function removeVariable(doc: GraphDocument, id: string): GraphDocument {
+  if (!doc.variables.some(v => v.id === id)) return doc;
+  return {...doc, variables: doc.variables.filter(v => v.id !== id)};
 }

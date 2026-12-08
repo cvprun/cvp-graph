@@ -47,6 +47,7 @@ export const COMPACT_SYMBOLS: Readonly<Record<string, string>> = {
 export function nodeForm(kind: string, def: NodeDef | undefined): NodeForm {
   if (!def) return 'exec';
   if (def.shape === 'comment') return 'frame';
+  if (kind === 'util/bookmark') return 'pill';
   if (def.shape === 'memo') return 'memo';
   if (def.shape === 'reroute') return 'reroute';
   if (kind === 'var/get') return 'pill';

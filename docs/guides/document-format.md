@@ -13,7 +13,7 @@ graph.cvp.run 이 저장하는 문서가 같은 형식이라 서로 오갈 수 �
 | 변수   | 그래프의 이름 붙은 값. 변수 패널에서 만들고 캔버스로 끌어 '변수 읽기' 노드를 만든다                                                                       |
 | 실행   | 브라우저에서 한다(`src/runtime/engine.ts`). 실행 단추는 모든 '시작 이벤트' 를 차례로, 드롭다운은 고른 커스텀 이벤트 하나를 실행한다. 최대 10,000 걸음이다 |
 
-노드는 범주 14개 · 99종이다(`src/nodes/registry.test.ts` 가 수를 고정한다).
+노드는 범주 14개 · 100종이다(`src/nodes/registry.test.ts` 가 수를 고정한다).
 
 | 범주              | kind                                                                                                                                                                                 |
 | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -27,7 +27,7 @@ graph.cvp.run 이 저장하는 문서가 같은 형식이라 서로 오갈 수 �
 | String (10)       | `string/concat` · `length` · `contains` · `format` · `to-string` · `split` · `join` · `substring` · `replace` · `case`                                                               |
 | Array (10)        | `array/create` · `get` · `length` · `push` · `filter` · `map` · `set` · `remove` · `reduce` · `sort`                                                                                 |
 | Object (5)        | `object/create` · `get` · `set` · `keys` · `merge`                                                                                                                                   |
-| Utility (8)       | `cast/float-to-int` · `cast/to-string` · `cast/to-bool` · `cast/string-to-int` · `cast/string-to-float` · `util/comment` · `util/reroute` · `util/memo`                              |
+| Utility (9)       | `cast/float-to-int` · `cast/to-string` · `cast/to-bool` · `cast/string-to-int` · `cast/string-to-float` · `util/comment` · `util/reroute` · `util/memo` · `util/bookmark`            |
 | Debug (7)         | `debug/print` · `watch` · `breakpoint` · `assert` · `timer` · `preview` · `log`                                                                                                      |
 | Network (1)       | `net/http`([HTTP 요청](custom-nodes.md#http-요청))                                                                                                                                   |
 | Parallel (3)      | `parallel/branches` · `race` · `map`([병렬](#병렬))                                                                                                                                  |

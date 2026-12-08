@@ -86,6 +86,7 @@ configure({asyncUtilTimeout: 10_000});
       lineTo: () => {},
       bezierCurveTo: () => {},
       setLineDash: () => {},
+      strokeRect: () => {},
       fillText: () => {},
       closePath: () => {},
       stroke: () => {},

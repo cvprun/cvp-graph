@@ -249,7 +249,11 @@ describe('quick edit', () => {
     expect(screen.queryByTestId('canvas-menu')).toBeNull();
 
     fireEvent.contextMenu(canvas, at(450, 110));
-    fireEvent.click(screen.getByText('지우기'));
+    fireEvent.click(
+      screen
+        .getByTestId('canvas-menu')
+        .querySelector('[data-menu-item="delete"]') as Element
+    );
     expect(node('print')).toBeUndefined();
   });
 

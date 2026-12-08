@@ -312,6 +312,10 @@
         "label": "Memo",
         "description": "Sticky note on the canvas — does not execute"
       },
+      "util_bookmark": {
+        "label": "Bookmark",
+        "description": "Marks a place in the graph — does not execute"
+      },
       "util_reroute": {
         "label": "Reroute",
         "description": "Pass-through point for wire routing"
@@ -679,6 +683,57 @@
       },
       "frame": {
         "defaultLabel": "New frame"
+      }
+    },
+    "shell": {
+      "toolbar": "Editor toolbar",
+      "commands": "Search",
+      "commandsAria": "Open the command palette",
+      "mainGraph": "Event graph",
+      "tabs": "Open graphs",
+      "closeTab": "Close {{name}}",
+      "outline": {
+        "graphs": "Graphs",
+        "functions": "Functions",
+        "noFunctions": "No functions yet.",
+        "pure": "pure"
+      },
+      "inspector": {
+        "many": "{{count}} nodes selected.",
+        "variable": "Variable",
+        "collapsed": "Collapse",
+        "skipped": "Skip"
+      },
+      "problems": {
+        "title": "Problems",
+        "empty": "No problems."
+      },
+      "status": {
+        "label": "Editor status",
+        "nodes": "Nodes {{count}}",
+        "edges": "Wires {{count}}",
+        "selected": "Selected {{count}}",
+        "visible": "On screen {{count}}",
+        "zoom": "Zoom {{percent}}%"
+      },
+      "palette": {
+        "title": "Command palette",
+        "placeholder": "Search commands and nodes",
+        "empty": "Nothing matches.",
+        "fitSelection": "Frame selection",
+        "selectAll": "Select all",
+        "undo": "Undo",
+        "redo": "Redo"
+      },
+      "controls": {
+        "zoomIn": "Zoom in",
+        "zoomOut": "Zoom out",
+        "fit": "Fit all",
+        "minimap": "Minimap",
+        "bookmarks": "Bookmarks",
+        "noBookmarks": "No bookmarks yet.",
+        "addBookmark": "Add bookmark",
+        "bookmarkName": "Bookmark {{count}}"
       }
     }
   },

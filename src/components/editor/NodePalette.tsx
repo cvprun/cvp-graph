@@ -19,6 +19,8 @@ import type {TFunction} from 'i18next';
 
 interface NodePaletteProps {
   onPickNode?: (kind: string) => void;
+  /** 보일 노드. 없으면 등록부의 노드 전부. */
+  defs?: readonly NodeDef[];
   className?: string;
 }
 
@@ -36,7 +38,7 @@ function matchesQuery(def: NodeDef, t: TFunction, query: string): boolean {
   );
 }
 
-export default function NodePalette({onPickNode, className}: NodePaletteProps) {
+export default function NodePalette({onPickNode, defs, className}: NodePaletteProps) {
   const {t} = useGraphI18n();
   const [query, setQuery] = useState('');
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
@@ -44,7 +46,7 @@ export default function NodePalette({onPickNode, className}: NodePaletteProps) {
   const readOnly = useGraphReadOnly();
 
   const groups = useMemo(() => {
-    const filtered = getAllNodeDefs().filter(d => matchesQuery(d, t, query));
+    const filtered = (defs ?? getAllNodeDefs()).filter(d => matchesQuery(d, t, query));
     const byCategory: Record<string, NodeDef[]> = {};
     for (const def of filtered) {
       (byCategory[def.category] ??= []).push(def);
@@ -52,7 +54,7 @@ export default function NodePalette({onPickNode, className}: NodePaletteProps) {
     return Object.entries(byCategory).sort(([a], [b]) =>
       resolveCategoryLabel(a, t).localeCompare(resolveCategoryLabel(b, t))
     );
-  }, [query, t]);
+  }, [query, t, defs]);
 
   function toggleCategory(name: string) {
     setCollapsed(c => ({...c, [name]: !c[name]}));

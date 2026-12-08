@@ -81,7 +81,7 @@ const SAMPLE: GraphDocument = {
     },
   ],
   functions: [],
-  variables: [],
+  variables: [{id: 'v1', name: 'count', type: 'integer', value: 3}],
 };
 
 const meta = {
@@ -106,4 +106,15 @@ export const Small: Story = {args: {graphKey: 'small', initialDocument: SAMPLE}}
 /** 노드 5,000 · 연결 6,000 · 프레임 30 의 큰 견본. */
 export const Large: Story = {
   args: {graphKey: 'large', initialDocument: generateLargeDocument()},
+};
+
+/** 어두운 테마. */
+export const Dark: Story = {
+  args: {graphKey: 'dark', initialDocument: SAMPLE},
+  globals: {theme: 'dark'},
+};
+
+/** 보기 전용: 고르기 · 복사 · 실행만 된다. */
+export const ReadOnly: Story = {
+  args: {graphKey: 'read-only', initialDocument: SAMPLE, readOnly: true},
 };

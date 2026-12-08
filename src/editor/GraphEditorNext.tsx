@@ -1,10 +1,27 @@
-import {useEffect, useLayoutEffect, useMemo, useRef, useState} from 'react';
+import {
+  useCallback,
+  useDeferredValue,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type ReactNode,
+} from 'react';
 
+import {Group, Panel, Separator, useDefaultLayout} from 'react-resizable-panels';
 import {useStore} from 'zustand';
 
+import NodePalette from '@/components/editor/NodePalette';
+import {GraphReadOnlyContext} from '@/components/read-only';
 import type {GraphDocument, GraphDocumentV1} from '@/core/document';
 import {MAIN_GRAPH_ID} from '@/core/document';
-import {resolveNodeLabel, resolvePortLabel} from '@/core/i18n';
+import {FUNCTION_KINDS} from '@/core/functions';
+import type {RuntimeHost} from '@/core/host';
+import {resolveCategoryLabel, resolveNodeLabel, resolvePortLabel} from '@/core/i18n';
+import {validateDocument} from '@/core/issues';
+import {createNodeRegistry} from '@/core/registry';
 import type {NodeDef} from '@/core/schema';
 import {normalizeDocument} from '@/core/serialization';
 import GraphCanvasNext from '@/editor/canvas/GraphCanvasNext';
@@ -12,6 +29,19 @@ import type {CanvasHandle, CanvasInteraction} from '@/editor/canvas/interaction'
 import type {CanvasDecor} from '@/editor/canvas/renderer';
 import {Scene} from '@/editor/canvas/scene';
 import {functionOfGraph, graphOf} from '@/editor/document-ops';
+import {createRunStore} from '@/editor/run-store';
+import {autoLayout} from '@/editor/shell/auto-layout';
+import BottomPanel from '@/editor/shell/BottomPanel';
+import CanvasControls, {BOOKMARK_KIND} from '@/editor/shell/CanvasControls';
+import CommandPalette, {type PaletteItem} from '@/editor/shell/CommandPalette';
+import GraphTabs from '@/editor/shell/GraphTabs';
+import InspectorPanel from '@/editor/shell/InspectorPanel';
+import Minimap from '@/editor/shell/Minimap';
+import OutlinePanel from '@/editor/shell/OutlinePanel';
+import StatusBar from '@/editor/shell/StatusBar';
+import Toolbar from '@/editor/shell/Toolbar';
+import {useGraphName} from '@/editor/shell/useGraphName';
+import {createViewStore} from '@/editor/shell/view-store';
 import {createEditorStore, type EditorStore} from '@/editor/store';
 import {useCanvasEditing} from '@/editor/useCanvasEditing';
 import {useQuickEdit, type QuickEdit} from '@/editor/useQuickEdit';
@@ -22,6 +52,8 @@ import {cn} from '@/ui/cn';
 /**
  * 새 편집기(만드는 중, docs/plans/blueprint-editor.md). phase 22 에서 `GraphEditor` 를 이것으로 바꾸고 이 이름은
  * 지운다. 편집기마다 스토어(`createEditorStore`)가 하나 있어 한 페이지에 여럿을 둘 수 있다.
+ *
+ * 화면: 도구 줄 · 왼쪽(노드 팔레트 · 개요) · 가운데(그래프 탭 · 캔버스 · 아래 패널) · 오른쪽 인스펙터 · 상태 줄.
  */
 export interface GraphEditorNextProps {
   /** 그래프를 가리키는 키. 바뀌면 `initialDocument` 를 다시 읽고 되돌리기 기록을 비운다. */
@@ -29,13 +61,29 @@ export interface GraphEditorNextProps {
   initialDocument: GraphDocument | GraphDocumentV1;
   /** 처음 열 그래프. 기본 `main`. */
   graphId?: string;
-  /** 보기만 한다: 고르기 · 복사 · 화면 옮기기만 된다. */
+  /** 보기만 한다: 고르기 · 복사 · 화면 옮기기 · 실행만 된다. */
   readOnly?: boolean;
   /** 문서가 바뀔 때마다(고르기 · 화면 옮기기는 빼고) 부른다. */
   onDocumentChange?(document: GraphDocument): void;
   nodes?: readonly NodeDef[];
+  /** 실행에 쓸 호스트(docs/guides/custom-nodes.md). 기본은 이 브라우저다. */
+  host?: RuntimeHost;
+  /** 도구 줄의 오른쪽 끝에 그릴 것(저장 단추 등). */
+  toolbarEnd?: ReactNode;
+  /** 패널 크기 · 미니맵을 기억할 저장소. 주지 않으면 기억하지 않는다. */
+  layoutStorage?: Pick<Storage, 'getItem' | 'setItem'>;
   className?: string;
 }
+
+const HORIZONTAL_LAYOUT_ID = 'cvp-graph-shell-h';
+const VERTICAL_LAYOUT_ID = 'cvp-graph-shell-v';
+const LEFT_LAYOUT_ID = 'cvp-graph-shell-left';
+const MINIMAP_KEY = 'cvp-graph-shell-minimap';
+const NO_STORAGE: Pick<Storage, 'getItem' | 'setItem'> = {
+  getItem: () => null,
+  setItem: () => undefined,
+};
+const SEPARATOR_CLASS = 'bg-border transition-colors hover:bg-ring active:bg-ring';
 
 /** 열린 그래프의 장면. 그래프 · 번역 · 함수 · 변수가 같으면 장면을 이어 쓰고 바뀐 노드만 고친다. */
 function useScene(store: EditorStore, nodes: readonly NodeDef[]) {
@@ -68,17 +116,23 @@ export default function GraphEditorNext({
   readOnly = false,
   onDocumentChange,
   nodes = baseNodes,
+  host,
+  toolbarEnd,
+  layoutStorage,
   className,
 }: GraphEditorNextProps) {
+  const {t} = useGraphI18n();
   // graphKey 가 같으면 처음 문서를 다시 읽지 않는다(GraphEditor 와 같다).
-  const [store] = useStoreFor(graphKey, () =>
-    createEditorStore({
+  const [{store, run, view}] = useStoreFor(graphKey, () => ({
+    store: createEditorStore({
       document: normalizeDocument(initialDocument),
       nodes,
       graphId,
       readOnly,
-    })
-  );
+    }),
+    run: createRunStore(),
+    view: createViewStore(),
+  }));
 
   useEffect(() => {
     store.getState().setReadOnly(readOnly);
@@ -95,6 +149,28 @@ export default function GraphEditorNext({
       }),
     [store]
   );
+
+  const storage = layoutStorage ?? NO_STORAGE;
+  const horizontalLayout = useDefaultLayout({
+    id: HORIZONTAL_LAYOUT_ID,
+    panelIds: ['left', 'center', 'inspector'],
+    storage,
+  });
+  const verticalLayout = useDefaultLayout({
+    id: VERTICAL_LAYOUT_ID,
+    panelIds: ['canvas', 'bottom'],
+    storage,
+  });
+  const leftLayout = useDefaultLayout({
+    id: LEFT_LAYOUT_ID,
+    panelIds: ['palette', 'outline'],
+    storage,
+  });
+  const [minimap, setMinimap] = useState(() => storage.getItem(MINIMAP_KEY) !== '0');
+  const toggleMinimap = (on: boolean) => {
+    setMinimap(on);
+    storage.setItem(MINIMAP_KEY, on ? '1' : '0');
+  };
 
   const {scene, version} = useScene(store, nodes);
   const canvasRef = useRef<CanvasHandle>(null);
@@ -117,46 +193,359 @@ export default function GraphEditorNext({
     }),
     [editing.interaction, quick.interaction]
   );
+  const document = useStore(store, s => s.document);
   const selectedNodes = useStore(store, s => s.selectedNodes);
   const selectedEdges = useStore(store, s => s.selectedEdges);
   const viewport = useStore(store, s => graphOf(s.document, s.graphId)?.viewport);
+  const activeNodes = useStore(run, s => s.activeNodes);
+  const running = useStore(run, s => s.running);
   const decor = useMemo<CanvasDecor>(
-    () => ({selectedNodes, selectedEdges, ...editing.decor}),
-    [selectedNodes, selectedEdges, editing.decor]
+    () => ({
+      selectedNodes,
+      selectedEdges,
+      runningNodes: activeNodes.size > 0 ? new Set(activeNodes.keys()) : undefined,
+      ...editing.decor,
+    }),
+    [selectedNodes, selectedEdges, activeNodes, editing.decor]
   );
   const selection = useMemo(() => [...selectedNodes], [selectedNodes]);
   const fresh =
     !viewport || (viewport.x === 0 && viewport.y === 0 && viewport.zoom === 1);
+  const graphName = useGraphName(store);
+
+  // 문제 목록은 입력을 막지 않게 늦게 따라간다.
+  const registry = useMemo(() => createNodeRegistry(nodes), [nodes]);
+  const deferred = useDeferredValue(document);
+  const issues = useMemo(
+    () => validateDocument(deferred, {nodes: registry, host}),
+    [deferred, registry, host]
+  );
+
+  // 진입점: 이벤트 그래프의 이름 있는 커스텀 이벤트.
+  const main = graphOf(document, MAIN_GRAPH_ID);
+  const entries = useMemo(
+    () =>
+      (main?.nodes ?? [])
+        .filter(n => n.kind === 'event/custom')
+        .map(n => ({id: n.id, name: String(n.data.values.eventName ?? '').trim()}))
+        .filter(e => e.name),
+    [main]
+  );
+  const [entryChoice, setEntry] = useState('');
+  const entry = entries.some(e => e.id === entryChoice) ? entryChoice : '';
+  const runGraph = useCallback(() => {
+    void run.getState().run(store.getState().document, {
+      nodes,
+      host,
+      entry: entry || undefined,
+    });
+  }, [run, store, nodes, host, entry]);
+
+  // 다른 그래프의 노드로 갈 때는 그 그래프의 캔버스가 선 뒤에 옮긴다.
+  const pendingRef = useRef<string | null>(null);
+  const goTo = useCallback(
+    (target: string | undefined, nodeId: string) => {
+      const s = store.getState();
+      if (target && target !== s.graphId) {
+        pendingRef.current = nodeId;
+        s.openGraph(target);
+      } else canvasRef.current?.centerOn(nodeId);
+      store.getState().select([nodeId]);
+    },
+    [store]
+  );
+  useEffect(() => {
+    const pending = pendingRef.current;
+    if (!pending || !scene.nodes.has(pending)) return;
+    pendingRef.current = null;
+    canvasRef.current?.centerOn(pending);
+  }, [scene]);
+
+  /** 화면 가운데의 세계 좌표(노드를 놓을 자리). */
+  const viewCenter = useCallback(() => {
+    const handle = canvasRef.current;
+    const v = handle?.viewport();
+    if (!handle || !v) return {x: 0, y: 0};
+    const {width, height} = handle.size();
+    return {x: (width / 2 - v.x) / v.zoom - 60, y: (height / 2 - v.y) / v.zoom - 20};
+  }, []);
+  const addAtCenter = useCallback(
+    (
+      kind: string,
+      data: {values: Record<string, unknown>; label?: string} = {values: {}}
+    ) => {
+      const id = store.getState().addNode({kind, position: viewCenter(), data});
+      canvasRef.current?.focus();
+      return id;
+    },
+    [store, viewCenter]
+  );
+  const addBookmark = useCallback(() => {
+    const body = graphOf(store.getState().document, store.getState().graphId);
+    const count = (body?.nodes.filter(n => n.kind === BOOKMARK_KIND).length ?? 0) + 1;
+    addAtCenter(BOOKMARK_KIND, {
+      values: {},
+      label: t('graph.shell.controls.bookmarkName', {count}),
+    });
+  }, [store, addAtCenter, t]);
+  const layout = useCallback(async () => {
+    const s = store.getState();
+    const body = graphOf(s.document, s.graphId);
+    if (!body || s.readOnly || body.nodes.length === 0) return;
+    const positions = await autoLayout(scene, body);
+    store.getState().placeNodes(positions);
+    canvasRef.current?.fitTo();
+  }, [store, scene]);
+
+  const [paletteItems, setPaletteItems] = useState<PaletteItem[] | null>(null);
+  const paletteDefs = useMemo(
+    () => nodes.filter(d => !FUNCTION_KINDS.has(d.kind)),
+    [nodes]
+  );
+  const openPalette = () => {
+    const s = store.getState();
+    const command = (
+      id: string,
+      label: string,
+      run: () => void,
+      hint?: string,
+      disabled?: boolean
+    ): PaletteItem => ({id, group: 'command', label, run, hint, disabled});
+    const items: PaletteItem[] = [
+      command('run', t('graph.toolbar.runAria'), runGraph, 'F5', running),
+      command(
+        'stop',
+        t('graph.toolbar.stopAria'),
+        () => run.getState().stop(),
+        undefined,
+        !running
+      ),
+      command(
+        'layout',
+        t('graph.toolbar.layoutAria'),
+        () => void layout(),
+        undefined,
+        readOnly
+      ),
+      command(
+        'fit',
+        t('graph.shell.controls.fit'),
+        () => canvasRef.current?.fitTo(),
+        'Home'
+      ),
+      command(
+        'fit-selection',
+        t('graph.shell.palette.fitSelection'),
+        () => canvasRef.current?.fitTo(selection),
+        'F'
+      ),
+      command(
+        'select-all',
+        t('graph.shell.palette.selectAll'),
+        () => s.selectAll(),
+        'Ctrl A'
+      ),
+      command(
+        'undo',
+        t('graph.shell.palette.undo'),
+        () => s.undo(),
+        'Ctrl Z',
+        readOnly || s.past.length === 0
+      ),
+      command(
+        'redo',
+        t('graph.shell.palette.redo'),
+        () => s.redo(),
+        'Ctrl Y',
+        readOnly || s.future.length === 0
+      ),
+      command(
+        'add-variable',
+        t('graph.variables.add'),
+        () => s.addVariable(),
+        undefined,
+        readOnly
+      ),
+      command(
+        'add-bookmark',
+        t('graph.shell.controls.addBookmark'),
+        addBookmark,
+        undefined,
+        readOnly
+      ),
+      command('minimap', t('graph.shell.controls.minimap'), () =>
+        toggleMinimap(!minimap)
+      ),
+      ...paletteDefs.map((def): PaletteItem => ({
+        id: def.kind,
+        group: 'node',
+        label: resolveNodeLabel(def, t),
+        hint: resolveCategoryLabel(def.category, t),
+        keywords: def.kind,
+        color: def.color,
+        disabled: readOnly,
+        run: () => addAtCenter(def.kind),
+      })),
+    ];
+    setPaletteItems(items);
+  };
+
+  const onRootKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+      e.preventDefault();
+      openPalette();
+    }
+  };
 
   return (
-    <div
-      className={cn('h-full w-full bg-background', className)}
-      data-graph-key={graphKey}
-      data-read-only={readOnly || undefined}
-    >
-      <GraphCanvasNext
-        key={`${graphKey}:${scene.graphId}`}
-        scene={scene}
-        version={version}
-        initialViewport={fresh ? undefined : viewport}
-        selection={selection}
-        decor={decor}
-        handleRef={canvasRef}
-        interaction={interaction}
-        layerOverlay={
-          <>
-            {editing.overlay}
-            {quick.layerOverlay}
-          </>
-        }
-        overlay={quick.overlay}
-        onValueChange={
-          readOnly
-            ? undefined
-            : (nodeId, key, value) => store.getState().setNodeValue(nodeId, key, value)
-        }
-      />
-    </div>
+    <GraphReadOnlyContext.Provider value={readOnly}>
+      <div
+        data-testid="graph-editor-next"
+        className={cn(
+          'relative flex h-full min-h-0 w-full flex-col overflow-hidden bg-background text-foreground',
+          className
+        )}
+        data-graph-key={graphKey}
+        data-read-only={readOnly || undefined}
+        onKeyDown={onRootKeyDown}
+      >
+        <Toolbar
+          running={running}
+          readOnly={readOnly}
+          entries={entries}
+          entry={entry}
+          onEntryChange={setEntry}
+          onRun={runGraph}
+          onStop={() => run.getState().stop()}
+          onLayout={() => void layout()}
+          onCommands={openPalette}
+          end={toolbarEnd}
+        />
+        {readOnly ? (
+          <p
+            role="status"
+            className="shrink-0 border-b border-border bg-muted/40 px-(--page-gutter-x) py-1.5 text-[13px] text-muted-foreground"
+          >
+            {t('graphs.readOnly')}
+          </p>
+        ) : null}
+        <Group
+          id={HORIZONTAL_LAYOUT_ID}
+          orientation="horizontal"
+          defaultLayout={horizontalLayout.defaultLayout}
+          onLayoutChanged={horizontalLayout.onLayoutChanged}
+          className="min-h-0 flex-1"
+        >
+          <Panel id="left" defaultSize={17} minSize={10}>
+            <Group
+              id={LEFT_LAYOUT_ID}
+              orientation="vertical"
+              defaultLayout={leftLayout.defaultLayout}
+              onLayoutChanged={leftLayout.onLayoutChanged}
+              className="h-full"
+            >
+              <Panel id="palette" defaultSize={55} minSize={20}>
+                <NodePalette
+                  defs={paletteDefs}
+                  onPickNode={kind => addAtCenter(kind)}
+                />
+              </Panel>
+              <Separator className={cn('h-px', SEPARATOR_CLASS)} />
+              <Panel id="outline" defaultSize={45} minSize={12} collapsible>
+                <OutlinePanel store={store} />
+              </Panel>
+            </Group>
+          </Panel>
+          <Separator className={cn('w-px', SEPARATOR_CLASS)} />
+          <Panel id="center" defaultSize={63} minSize={30}>
+            <Group
+              id={VERTICAL_LAYOUT_ID}
+              orientation="vertical"
+              defaultLayout={verticalLayout.defaultLayout}
+              onLayoutChanged={verticalLayout.onLayoutChanged}
+              className="h-full"
+            >
+              <Panel id="canvas" defaultSize={72} minSize={30}>
+                <div className="flex h-full flex-col">
+                  <GraphTabs store={store} />
+                  <div className="relative min-h-0 flex-1">
+                    <GraphCanvasNext
+                      key={`${graphKey}:${scene.graphId}`}
+                      scene={scene}
+                      version={version}
+                      initialViewport={fresh ? undefined : viewport}
+                      onViewportChange={v =>
+                        view.setState({
+                          viewport: v,
+                          size: canvasRef.current?.size() ?? view.getState().size,
+                        })
+                      }
+                      selection={selection}
+                      decor={decor}
+                      handleRef={canvasRef}
+                      interaction={interaction}
+                      layerOverlay={
+                        <>
+                          {editing.overlay}
+                          {quick.layerOverlay}
+                        </>
+                      }
+                      overlay={quick.overlay}
+                      onValueChange={
+                        readOnly
+                          ? undefined
+                          : (nodeId, key, value) =>
+                              store.getState().setNodeValue(nodeId, key, value)
+                      }
+                    />
+                    <CanvasControls
+                      store={store}
+                      minimap={minimap}
+                      onMinimap={toggleMinimap}
+                      onZoom={factor => canvasRef.current?.zoomBy(factor)}
+                      onFit={() => canvasRef.current?.fitTo()}
+                      onGoTo={id => goTo(undefined, id)}
+                      onAddBookmark={addBookmark}
+                    />
+                    {minimap && (
+                      <Minimap
+                        store={store}
+                        view={view}
+                        scene={scene}
+                        canvas={canvasRef}
+                      />
+                    )}
+                  </div>
+                </div>
+              </Panel>
+              <Separator className={cn('h-px', SEPARATOR_CLASS)} />
+              <Panel id="bottom" defaultSize={28} minSize={10} collapsible>
+                <BottomPanel
+                  run={run}
+                  issues={issues}
+                  onGoTo={goTo}
+                  graphName={graphName}
+                />
+              </Panel>
+            </Group>
+          </Panel>
+          <Separator className={cn('w-px', SEPARATOR_CLASS)} />
+          <Panel id="inspector" defaultSize={20} minSize={12}>
+            <InspectorPanel store={store} />
+          </Panel>
+        </Group>
+        <StatusBar store={store} view={view} scene={scene} />
+        {paletteItems && (
+          <CommandPalette
+            items={paletteItems}
+            onClose={() => {
+              setPaletteItems(null);
+              canvasRef.current?.focus();
+            }}
+          />
+        )}
+      </div>
+    </GraphReadOnlyContext.Provider>
   );
 }
 

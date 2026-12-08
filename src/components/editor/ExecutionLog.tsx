@@ -2,8 +2,10 @@ import {useRef, useEffect} from 'react';
 
 import {useShallow} from 'zustand/react/shallow';
 
+import type {ExecutionLogEntry} from '@/core/graph';
 import {useGraphI18n} from '@/i18n/useGraphI18n';
 import {useGraphEditor} from '@/store/graph-editor';
+import {cn} from '@/ui/cn';
 
 function levelColor(level: 'info' | 'warn' | 'error'): string {
   if (level === 'error') return 'var(--graph-log-error)';
@@ -12,7 +14,6 @@ function levelColor(level: 'info' | 'warn' | 'error'): string {
 }
 
 export default function ExecutionLog() {
-  const {t} = useGraphI18n();
   const {log, error, isExecuting, clearLog} = useGraphEditor(
     useShallow(s => ({
       log: s.executionLog,
@@ -21,6 +22,37 @@ export default function ExecutionLog() {
       clearLog: s.clearExecutionLog,
     }))
   );
+  return (
+    <ExecutionLogView
+      log={log}
+      error={error}
+      running={isExecuting}
+      onClear={clearLog}
+    />
+  );
+}
+
+export interface ExecutionLogViewProps {
+  log: readonly ExecutionLogEntry[];
+  error: string | null;
+  running: boolean;
+  onClear(): void;
+  /** 기록 한 줄을 누르면(그 노드로 가기). */
+  onPick?(entry: ExecutionLogEntry): void;
+  /** 머리 줄을 숨긴다(바깥 탭이 이름을 보일 때). */
+  bare?: boolean;
+}
+
+/** 실행 기록. 스토어와 떨어져 있어 두 편집기가 함께 쓴다. */
+export function ExecutionLogView({
+  log,
+  error,
+  running: isExecuting,
+  onClear: clearLog,
+  onPick,
+  bare,
+}: ExecutionLogViewProps) {
+  const {t} = useGraphI18n();
 
   const scrollRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -31,12 +63,22 @@ export default function ExecutionLog() {
   return (
     <aside
       data-testid="execution-log"
-      className="flex flex-col h-full w-full bg-background"
+      className={cn(
+        'relative flex flex-col h-full w-full bg-background',
+        bare && 'pt-0'
+      )}
     >
-      <header className="flex items-center justify-between px-3 h-9 border-b border-border shrink-0">
-        <span className="text-xs font-semibold tracking-wide">
-          {t('graph.log.title')}
-        </span>
+      <header
+        className={cn(
+          'flex items-center justify-between px-3 h-9 border-b border-border shrink-0',
+          bare && 'absolute top-0 right-0 h-8 border-0'
+        )}
+      >
+        {!bare && (
+          <span className="text-xs font-semibold tracking-wide">
+            {t('graph.log.title')}
+          </span>
+        )}
         <div className="flex items-center gap-2">
           {isExecuting && (
             <span className="text-[10px] uppercase tracking-wider text-amber-400">
@@ -63,7 +105,13 @@ export default function ExecutionLog() {
         )}
         {log.map((entry, i) => (
           <div key={i} className="space-y-1">
-            <div className="flex gap-2">
+            <div
+              className={cn(
+                'flex gap-2',
+                onPick && entry.nodeId && 'cursor-pointer hover:bg-accent'
+              )}
+              onClick={onPick && entry.nodeId ? () => onPick(entry) : undefined}
+            >
               <span className="text-muted-foreground shrink-0">
                 {new Date(entry.timestamp).toLocaleTimeString(undefined, {
                   hour12: false,

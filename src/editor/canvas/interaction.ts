@@ -42,6 +42,9 @@ export interface CanvasHandle {
   /** 노드 하나를 화면 가운데로(확대는 그대로). */
   centerOn(id: string): void;
   viewport(): {x: number; y: number; zoom: number} | null;
+  setViewport(viewport: {x: number; y: number; zoom: number}): void;
+  /** 화면 가운데를 기준으로 확대한다. */
+  zoomBy(factor: number): void;
   /** 캔버스의 화면 크기(CSS 화소). */
   size(): {width: number; height: number};
   focus(): void;

@@ -25,6 +25,7 @@ describe('node forms', () => {
     expect(form('math/add')).toBe('compact');
     expect(form('compare/less')).toBe('compact');
     expect(form('var/get')).toBe('pill');
+    expect(form('util/bookmark')).toBe('pill');
     expect(form('var/set')).toBe('exec');
     expect(form('fn/call')).toBe('call');
     expect(form('util/reroute')).toBe('reroute');

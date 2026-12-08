@@ -30,6 +30,7 @@ import {
   type CanvasTheme,
 } from '@/editor/canvas/theme';
 import {
+  clampZoom,
   fitRect,
   panBy,
   toWorld,
@@ -166,8 +167,11 @@ export default function GraphCanvasNext({
     if (!frameRef.current) frameRef.current = raf(draw);
   }, [draw]);
 
+  /** 처음 맞춤이 저절로 된 것이면 참. 사용자가 화면을 움직이기 전에는 크기가 바뀌면 다시 맞춘다. */
+  const autoFitRef = useRef(false);
   const setViewport = useCallback(
-    (next: Viewport) => {
+    (next: Viewport, auto = false) => {
+      autoFitRef.current = auto;
       viewportRef.current = next;
       invalidate();
       onViewportChangeRef.current?.(next);
@@ -176,7 +180,7 @@ export default function GraphCanvasNext({
   );
 
   const fit = useCallback(
-    (ids?: readonly string[]) => {
+    (ids?: readonly string[], auto = false) => {
       const {width, height} = sizeRef.current;
       if (width === 0 || height === 0) return;
       const rects = (ids && ids.length > 0 ? ids : [...scene.nodes.keys()])
@@ -195,7 +199,7 @@ export default function GraphCanvasNext({
               };
             })
           : {x: 0, y: 0, width: width, height: height};
-      setViewport(fitRect(bounds, width, height));
+      setViewport(fitRect(bounds, width, height), auto);
     },
     [scene, setViewport]
   );
@@ -216,6 +220,12 @@ export default function GraphCanvasNext({
         });
       },
       viewport: () => viewportRef.current,
+      setViewport: next => setViewport({...next, zoom: clampZoom(next.zoom)}),
+      zoomBy: factor => {
+        const v = viewportRef.current;
+        const {width, height} = sizeRef.current;
+        if (v) setViewport(zoomAt(v, {x: width / 2, y: height / 2}, factor));
+      },
       size: () => ({width: sizeRef.current.width, height: sizeRef.current.height}),
       focus: () => containerRef.current?.focus({preventScroll: true}),
     }),
@@ -236,7 +246,9 @@ export default function GraphCanvasNext({
       canvas.height = Math.max(1, Math.round(rect.height * dpr));
       canvas.style.width = `${rect.width}px`;
       canvas.style.height = `${rect.height}px`;
-      if (!viewportRef.current && rect.width > 0) fit();
+      if ((!viewportRef.current || autoFitRef.current) && rect.width > 0)
+        fit(undefined, true);
+      else if (viewportRef.current) onViewportChangeRef.current?.(viewportRef.current);
       invalidate();
     };
     const watchDpr = () => {

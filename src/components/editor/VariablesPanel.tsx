@@ -88,19 +88,47 @@ interface VariablesPanelProps {
 }
 
 export default function VariablesPanel({className}: VariablesPanelProps) {
-  const {t} = useGraphI18n();
   const variables = useGraphEditor(useShallow(s => s.variables));
   const addVariable = useGraphEditor(s => s.addVariable);
   const updateVariable = useGraphEditor(s => s.updateVariable);
   const removeVariable = useGraphEditor(s => s.removeVariable);
+  return (
+    <VariablesList
+      className={className}
+      variables={variables}
+      onAdd={() =>
+        addVariable({
+          name: nextVariableName(variables),
+          type: 'float',
+          value: defaultValueForType('float'),
+        })
+      }
+      onUpdate={updateVariable}
+      onRemove={removeVariable}
+    />
+  );
+}
 
-  function handleAdd() {
-    addVariable({
-      name: nextVariableName(variables),
-      type: 'float',
-      value: defaultValueForType('float'),
-    });
-  }
+export interface VariablesListProps {
+  variables: readonly GraphVariable[];
+  onAdd(): void;
+  onUpdate(id: string, patch: Partial<GraphVariable>): void;
+  onRemove(id: string): void;
+  /** 머리 줄의 이름. 없으면 "변수". */
+  title?: string;
+  className?: string;
+}
+
+/** 변수 목록(이름 · 타입 · 기본값 · 끌어 놓기). 스토어와 떨어져 있어 두 편집기가 함께 쓴다. */
+export function VariablesList({
+  variables,
+  onAdd: handleAdd,
+  onUpdate: updateVariable,
+  onRemove: removeVariable,
+  title,
+  className,
+}: VariablesListProps) {
+  const {t} = useGraphI18n();
 
   function handleTypeChange(variable: GraphVariable, next: string) {
     const type = next as PortType;
@@ -119,7 +147,7 @@ export default function VariablesPanel({className}: VariablesPanelProps) {
     >
       <header className="flex items-center justify-between px-2 h-9 border-b border-border shrink-0">
         <span className="text-[11px] uppercase tracking-wide text-muted-foreground">
-          {t('graph.variables.title')}
+          {title ?? t('graph.variables.title')}
         </span>
         <Button
           type="button"

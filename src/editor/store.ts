@@ -1,8 +1,14 @@
 import {createStore, type StoreApi} from 'zustand/vanilla';
 
-import {MAIN_GRAPH_ID, type GraphDocument, type SerializedNode} from '@/core/document';
+import {
+  MAIN_GRAPH_ID,
+  type GraphDocument,
+  type GraphVariable,
+  type SerializedNode,
+} from '@/core/document';
 import {createDefResolver, type DefResolver} from '@/core/functions';
 import type {NodeDef} from '@/core/schema';
+import {defaultValueForType, nextVariableName} from '@/core/variables';
 import * as ops from '@/editor/document-ops';
 
 /**
@@ -17,6 +23,8 @@ export interface EditorState {
   document: GraphDocument;
   /** 열린 그래프. */
   graphId: string;
+  /** 탭으로 연 그래프들(처음은 `main`). */
+  tabs: readonly string[];
   selectedNodes: ReadonlySet<string>;
   selectedEdges: ReadonlySet<string>;
   past: readonly GraphDocument[];
@@ -29,7 +37,10 @@ export type SelectMode = 'replace' | 'add' | 'toggle';
 export interface EditorActions {
   resolver(): DefResolver;
   setReadOnly(readOnly: boolean): void;
+  /** 그래프를 열고 탭에 없으면 더한다. */
   openGraph(graphId: string): void;
+  /** 탭을 닫는다. `main` 은 닫지 않는다. 열린 탭을 닫으면 앞 탭을 연다. */
+  closeTab(graphId: string): void;
 
   select(nodes: Iterable<string>, edges?: Iterable<string>, mode?: SelectMode): void;
   selectAll(): void;
@@ -56,6 +67,10 @@ export interface EditorActions {
   duplicateSelection(): void;
   undo(): void;
   redo(): void;
+  /** 새 전역 변수(이름은 `varN`, 타입 float). 만든 id. */
+  addVariable(variable?: Partial<Omit<GraphVariable, 'id'>>): string | null;
+  updateVariable(id: string, patch: Partial<Omit<GraphVariable, 'id'>>): void;
+  removeVariable(id: string): void;
   /**
    * 문서를 고치는 함수로 한 번에 고친다(되돌리기 한 번). `select` 를 주면 그것을 고른다. 고쳤으면 true.
    */
@@ -130,6 +145,7 @@ export function createEditorStore(options: EditorStoreOptions): EditorStore {
     return {
       document: options.document,
       graphId: options.graphId ?? MAIN_GRAPH_ID,
+      tabs: [...new Set([MAIN_GRAPH_ID, options.graphId ?? MAIN_GRAPH_ID])],
       selectedNodes: new Set(),
       selectedEdges: new Set(),
       past: [],
@@ -151,7 +167,30 @@ export function createEditorStore(options: EditorStoreOptions): EditorStore {
       },
       openGraph(graphId) {
         if (!ops.graphOf(get().document, graphId)) return;
-        set({graphId, selectedNodes: new Set(), selectedEdges: new Set()});
+        const {tabs} = get();
+        if (graphId === get().graphId && tabs.includes(graphId)) return;
+        set({
+          graphId,
+          tabs: tabs.includes(graphId) ? tabs : [...tabs, graphId],
+          selectedNodes: new Set(),
+          selectedEdges: new Set(),
+        });
+      },
+      closeTab(graphId) {
+        const {tabs, graphId: open} = get();
+        const at = tabs.indexOf(graphId);
+        if (graphId === MAIN_GRAPH_ID || at < 0) return;
+        const next = tabs.filter(id => id !== graphId);
+        if (open !== graphId) {
+          set({tabs: next});
+          return;
+        }
+        set({
+          tabs: next,
+          graphId: next[Math.max(0, at - 1)] ?? MAIN_GRAPH_ID,
+          selectedNodes: new Set(),
+          selectedEdges: new Set(),
+        });
       },
 
       select(nodes, edges = [], mode = 'replace') {
@@ -304,6 +343,28 @@ export function createEditorStore(options: EditorStoreOptions): EditorStore {
             }
           : prune(next, graphId);
         return commit(next, picked);
+      },
+      addVariable(variable = {}) {
+        const {document, readOnly} = get();
+        if (readOnly) return null;
+        const type = variable.type ?? 'float';
+        const id = makeId('v');
+        commit(
+          ops.addVariable(document, {
+            id,
+            name: variable.name ?? nextVariableName(document.variables),
+            type,
+            value: variable.value ?? defaultValueForType(type),
+            ...(variable.description ? {description: variable.description} : {}),
+          })
+        );
+        return id;
+      },
+      updateVariable(id, patch) {
+        commit(ops.updateVariable(get().document, id, patch));
+      },
+      removeVariable(id) {
+        commit(ops.removeVariable(get().document, id));
       },
       undo() {
         const {past, future, document, graphId, readOnly} = get();
