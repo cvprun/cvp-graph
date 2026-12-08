@@ -12,16 +12,54 @@ export {
   findCustomEvents,
   findDefaultEntries,
   findEventEntries,
+  functionModels,
   GraphEngine,
   GraphRuntimeError,
+  LoopSignal,
+  ReturnSignal,
   type EngineHooks,
   type EngineResult,
+  type FunctionModel,
   type GraphRuntime,
   type RunnableGraph,
+  type RunnableModel,
   type RunOptions,
   type RunResult,
   type RuntimeOptions,
 } from '@/runtime/engine';
+
+// 제어 흐름
+export {
+  CONTROL_FLOW,
+  CONTROL_FLOW_BY_KIND,
+  emptyValue,
+  skippedOutputs,
+  STRUCTURAL_KINDS,
+  TICK_MAX_COUNT,
+  type ControlRole,
+  type ControlSpec,
+} from '@/core/control';
+
+// 함수
+export {
+  calledFunctionId,
+  createDefResolver,
+  createFunction,
+  DEFAULT_MAX_CALL_DEPTH,
+  extractFunction,
+  FUNCTION_CALL,
+  FUNCTION_ENTRY,
+  FUNCTION_RETURN,
+  functionNodeDef,
+  pinIdsValid,
+  typesFit,
+  updateFunctionSignature,
+  type DefResolver,
+  type ExtractFailure,
+  type ExtractResult,
+  type NewFunction,
+  type SignatureChange,
+} from '@/core/functions';
 
 // 호스트
 export {

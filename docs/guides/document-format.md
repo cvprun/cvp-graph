@@ -13,13 +13,14 @@ graph.cvp.run 이 저장하는 문서가 같은 형식이라 서로 오갈 수 �
 | 변수   | 그래프의 이름 붙은 값. 변수 패널에서 만들고 캔버스로 끌어 '변수 읽기' 노드를 만든다                                                                       |
 | 실행   | 브라우저에서 한다(`src/runtime/engine.ts`). 실행 단추는 모든 '시작 이벤트' 를 차례로, 드롭다운은 고른 커스텀 이벤트 하나를 실행한다. 최대 10,000 걸음이다 |
 
-노드는 범주 11개 · 85종이다(`src/nodes/registry.test.ts` 가 수를 고정한다).
+노드는 범주 12개 · 88종이다(`src/nodes/registry.test.ts` 가 수를 고정한다).
 
 | 범주              | kind                                                                                                                                                                                 |
 | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Events (4)        | `event/on-start` · `event/custom` · `event/call` · `event/tick`                                                                                                                      |
 | Flow Control (15) | `flow/branch` · `for-loop` · `for-each` · `while` · `sequence` · `delay` · `if-else` · `switch` · `do-while` · `break` · `continue` · `do-once` · `gate` · `flip-flop` · `try-catch` |
 | Variables (4)     | `var/get` · `var/set` · `var/increment` · `var/decrement`                                                                                                                            |
+| Functions (3)     | `fn/call` · `fn/entry` · `fn/return`(핀은 함수의 서명에서 나온다)                                                                                                                    |
 | Math (18)         | `math/add` · `subtract` · `multiply` · `divide` · `modulo` · `negate` · `abs` · `min` · `max` · `clamp` · `random` · `power` · `sqrt` · `round` · `floor` · `ceil` · `sin` · `cos`   |
 | Comparison (6)    | `compare/equal` · `not-equal` · `greater` · `less` · `gte` · `lte`                                                                                                                   |
 | Logic (5)         | `logic/and` · `logic/or` · `logic/not` · `logic/xor` · `logic/select`                                                                                                                |
@@ -56,6 +57,46 @@ graph.cvp.run 이 저장하는 문서가 같은 형식이라 서로 오갈 수 �
   Else, 스위치는 Default 다(표의 `skipTo`)
 - 값 출력은 같은 타입의 첫 값 입력을 넘기고, 없으면 그 타입의 빈 값(거짓 · 0 · 빈 문자열 · 빈 배열 · 빈 객체)이다
 - 건너뛴 이벤트는 시작하지 않는다. 건너뛴 순수 노드도 같은 규칙으로 값을 넘긴다
+
+## 함수
+
+함수는 `functions` 의 서명과 `graphs` 의 본문 그래프로 이뤄진다. 노드 셋이 함수를 다룬다.
+
+| 노드                  | 핀                                                                        |
+| --------------------- | ------------------------------------------------------------------------- |
+| 함수 호출(`fn/call`)  | `values.functionId` 의 함수. 입력 핀 = 서명의 입력, 출력 핀 = 서명의 출력 |
+| 함수 입력(`fn/entry`) | 본문의 시작. 출력 핀 = 서명의 입력                                        |
+| 반환(`fn/return`)     | 함수를 끝낸다. 입력 핀 = 서명의 출력. 본문에 여럿 둘 수 있다              |
+
+순수 함수(`pure`)는 세 노드 모두 실행 핀이 없다. 호출 노드는 값이 필요할 때 첫 반환 노드의 입력을 계산한다. 핀 id 는
+서명의 핀 id 다(비지 않고 겹치지 않으며 `exec` 로 시작하지 않는다). 노드 정의는 핀 없는 자리표시이고, 실제 핀은
+`createDefResolver(lookup, functions)` 가 서명으로 만든다.
+
+실행:
+
+- 호출마다 새 프레임(입력 · 지역 변수 · 노드 출력 · 한 번만 같은 상태)을 만든다. 지역 변수는 호출마다 서명의
+  `variables` 값에서 시작한다. 변수 노드의 `variableId` 가 지역 변수 id 면 지역 변수를, 아니면 그래프 변수를 쓴다
+- 반환 노드에 닿으면 함수가 끝나고 그 입력이 출력이 된다. 닿지 않고 끝나면 출력은 핀의 `default`(없으면 그 타입의
+  빈 값)이고, 호출 노드는 그대로 실행을 잇는다
+- 재귀를 할 수 있다. 호출 깊이가 256(`DEFAULT_MAX_CALL_DEPTH`, 실행 옵션 `maxCallDepth`)을 넘으면 `call-depth` 오류다
+- 중단 · 계속은 함수 밖으로 나가지 않는다(`jump-outside-loop`)
+
+검증(`validateDocument`)이 함수에서 보는 것: 없는 함수를 부르는 호출(`unknown-function`), 같은 이름의 함수
+(`duplicate-function-name`), 본문 그래프가 없는 함수(`function-graph-missing`), 쓸 수 없는 핀 id
+(`function-pin-invalid`), 순수 함수 본문의 실행 노드(`pure-side-effect`, 경고), 반환에 닿지 않고 끝나는 실행 경로
+(`no-return-path`, 경고). 서명에 없는 핀에 붙은 연결선은 `unknown-port` 다.
+
+문서 고치기(모두 새 문서를 돌려준다):
+
+| 함수                                                    | 하는 일                                                                                                                                                       |
+| ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `createFunction(doc, {name, inputs?, outputs?, pure?})` | 빈 함수(함수 입력 → 반환)를 더한다. 이름이 겹치면 뒤에 수를 붙인다                                                                                            |
+| `updateFunctionSignature(doc, id, change, lookup)`      | 서명을 고친다. 이름 · 순서만 바뀐 핀의 연결은 남기고, 지운 핀의 연결 · 고정 값과 새 타입에 맞지 않는 연결은 지운다. 순수로 바꾸면 함수 노드의 실행선을 지운다 |
+| `extractFunction(doc, graphId, ids, {name, lookup})`    | 고른 노드를 함수로 묶고 그 자리에 호출 노드를 놓는다. 경계의 값 연결이 입력 · 출력 핀이 된다. 실행 노드가 없으면 순수 함수다                                  |
+
+함수로 묶을 수 없는 경우(`ExtractFailure`): 고른 것이 없음(`empty`), 이벤트 노드가 있음(`contains-event`), 함수
+입력 · 반환이 있음(`contains-function-node`), 실행이 들어가는 자리가 둘 이상(`multiple-exec-inputs`), 경계를 나가는
+실행선이 둘 이상(`multiple-exec-outputs`), 핀이 32 개를 넘음(`too-many-pins`).
 
 ## 값 노드
 

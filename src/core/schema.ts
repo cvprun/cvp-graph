@@ -133,6 +133,7 @@ export const CATEGORY_COLORS: Record<string, string> = {
   Events: '#B33030',
   'Flow Control': '#6B7280',
   Variables: '#7C3AED',
+  Functions: '#0EA5E9',
   Math: '#3B7A3B',
   Comparison: '#3B7A3B',
   Logic: '#3B7A3B',

@@ -1,5 +1,19 @@
-import {CONTROL_FLOW_BY_KIND, skippedOutputs, TICK_MAX_COUNT} from '@/core/control';
-import type {GraphVariable} from '@/core/document';
+import {
+  CONTROL_FLOW_BY_KIND,
+  emptyValue,
+  skippedOutputs,
+  TICK_MAX_COUNT,
+} from '@/core/control';
+import type {GraphFunction, GraphVariable} from '@/core/document';
+import {
+  calledFunctionId,
+  createDefResolver,
+  DEFAULT_MAX_CALL_DEPTH,
+  FUNCTION_CALL,
+  FUNCTION_ENTRY,
+  FUNCTION_RETURN,
+  type DefResolver,
+} from '@/core/functions';
 import type {ExecutionLogEntry, GraphEdge, GraphNode} from '@/core/graph';
 import type {ResolvedHost} from '@/core/host';
 import {EVENT_PAYLOAD_VARIABLE} from '@/core/schema';
@@ -13,6 +27,8 @@ import type {ExecutionContext, LogLevel, NodeDef} from '@/core/schema';
 export interface EngineHooks {
   signal?: AbortSignal;
   maxSteps?: number;
+  /** 함수 호출 깊이의 상한. 기본 256. */
+  maxCallDepth?: number;
   onNodeStart?: (nodeId: string) => void;
   onNodeEnd?: (nodeId: string) => void;
   onEdgeActive?: (edgeId: string) => void;
@@ -47,6 +63,17 @@ export class GraphRuntimeError extends Error {
 
 export const DEFAULT_MAX_STEPS = 10000;
 
+/** 반환 노드가 자기 함수 호출에 보내는 신호. */
+export class ReturnSignal extends Error {
+  readonly frame: Frame;
+
+  constructor(frame: Frame) {
+    super('Return');
+    this.name = 'ReturnSignal';
+    this.frame = frame;
+  }
+}
+
 /** 중단 · 계속 노드가 가장 가까운 루프에 보내는 신호. 루프 밖으로 나가면 오류가 된다. */
 export class LoopSignal extends Error {
   readonly jump: 'break' | 'continue';
@@ -67,7 +94,13 @@ function jumpError(signal: LoopSignal): GraphRuntimeError {
 
 /** Try-Catch 가 잡는 오류인가. 멈춤 · 걸음 수 상한 · 루프 신호는 잡지 않는다. */
 export function isCatchable(err: unknown): err is Error {
-  if (!(err instanceof Error) || err instanceof LoopSignal) return false;
+  if (
+    !(err instanceof Error) ||
+    err instanceof LoopSignal ||
+    err instanceof ReturnSignal
+  ) {
+    return false;
+  }
   if (err.message === 'aborted') return false;
   return !(err instanceof GraphRuntimeError && err.code === 'max-steps');
 }
@@ -105,6 +138,51 @@ export interface Frame {
   outputs: Map<string, Record<string, unknown>>;
   /** 한 번만 · 게이트 · 플립플롭의 상태(노드 id → 값). */
   state: Map<string, unknown>;
+  /** 노드가 보는 변수. 함수 안에서는 지역 변수를 먼저 본다. */
+  scope: Map<string, unknown>;
+  /** 호출 깊이. 이벤트 그래프가 0 이다. */
+  depth: number;
+  /** 이 프레임이 도는 함수와 받은 입력. */
+  functionId?: string;
+  args?: Record<string, unknown>;
+  /** 반환 노드가 넘긴 출력. */
+  returned?: Record<string, unknown>;
+}
+
+/** 함수의 실행 모델. */
+export interface FunctionModel {
+  fn: GraphFunction;
+  nodes: GraphNode[];
+  edges: GraphEdge[];
+}
+
+/**
+ * 지역 변수를 먼저 보고 없으면 그래프 변수를 보는 변수 표. 변수 노드는 이것을 `Map` 으로 쓴다(지역 변수와 그래프
+ * 변수는 id 로 가린다).
+ */
+export class ScopeMap extends Map<string, unknown> {
+  private readonly locals: Map<string, unknown>;
+  private readonly globals: Map<string, unknown>;
+
+  constructor(locals: Map<string, unknown>, globals: Map<string, unknown>) {
+    super();
+    this.locals = locals;
+    this.globals = globals;
+  }
+
+  override get(key: string): unknown {
+    return this.locals.has(key) ? this.locals.get(key) : this.globals.get(key);
+  }
+
+  override has(key: string): boolean {
+    return this.locals.has(key) || this.globals.has(key);
+  }
+
+  override set(key: string, value: unknown): this {
+    if (this.locals.has(key)) this.locals.set(key, value);
+    else this.globals.set(key, value);
+    return this;
+  }
 }
 
 /** 구조 노드 처리기. 노드의 실행을 통째로 맡는다. */
@@ -122,6 +200,8 @@ export interface InterpreterOptions {
   host: ResolvedHost;
   hooks?: EngineHooks;
   variables: GraphVariable[];
+  /** 부를 수 있는 함수. */
+  functions?: readonly FunctionModel[];
 }
 
 export class Interpreter {
@@ -131,7 +211,11 @@ export class Interpreter {
   readonly variables = new Map<string, unknown>();
   readonly logs: ExecutionLogEntry[] = [];
   readonly maxSteps: number;
+  readonly maxCallDepth: number;
   readonly signal?: AbortSignal;
+  readonly resolver: DefResolver;
+  private readonly functionModels = new Map<string, FunctionModel>();
+  private readonly functionIndexes = new Map<string, GraphIndex>();
   stepCount = 0;
   private readonly pureStack = new Set<string>();
   private readonly baseContext: ExecutionContext;
@@ -141,7 +225,14 @@ export class Interpreter {
     this.host = options.host;
     this.hooks = options.hooks ?? {};
     this.maxSteps = this.hooks.maxSteps ?? DEFAULT_MAX_STEPS;
+    this.maxCallDepth = this.hooks.maxCallDepth ?? DEFAULT_MAX_CALL_DEPTH;
     this.signal = this.hooks.signal;
+    const functions = options.functions ?? [];
+    for (const model of functions) this.functionModels.set(model.fn.id, model);
+    this.resolver = createDefResolver(
+      this.lookup,
+      functions.map(m => m.fn)
+    );
     for (const v of options.variables) this.variables.set(v.id, v.value);
     this.baseContext = {
       variables: this.variables,
@@ -150,6 +241,11 @@ export class Interpreter {
       signal: this.signal,
       host: this.host,
     };
+  }
+
+  /** 노드의 정의. 함수 노드는 서명으로 만든다. */
+  defOf(node: GraphNode, frame: Frame): NodeDef | undefined {
+    return this.resolver.def(node, frame.functionId);
   }
 
   log(nodeId: string, message: string, level: LogLevel = 'info'): void {
@@ -185,7 +281,7 @@ export class Interpreter {
     this.countStep(nodeId);
     const node = frame.index.nodes.get(nodeId);
     if (!node) return;
-    const def = this.lookup(node.data.kind);
+    const def = this.defOf(node, frame);
     if (!def) return;
     // 건너뛴 이벤트는 시작하지 않는다.
     if (node.data.skipped && def.isEvent) return;
@@ -206,7 +302,7 @@ export class Interpreter {
         return;
       }
       const inputs = await this.resolveInputs(node, def, frame);
-      const outputs = await this.invoke(node, def, inputs);
+      const outputs = await this.invoke(node, def, inputs, frame);
       mergeOutputs(frame, node.id, outputs);
       for (const port of def.outputs) {
         if (port.type !== 'exec' || !outputs[port.id]) continue;
@@ -236,9 +332,13 @@ export class Interpreter {
       const edge = frame.index.dataIn.get(key(node.id, port.id));
       if (edge) {
         const source = frame.index.nodes.get(edge.source);
-        const sourceDef = source ? this.lookup(source.data.kind) : undefined;
+        const sourceDef = source ? this.defOf(source, frame) : undefined;
         if (!source || !sourceDef) {
           result[port.id] = node.data.values[port.id] ?? port.default;
+          continue;
+        }
+        if (source.data.kind === FUNCTION_ENTRY) {
+          result[port.id] = frame.args?.[edge.sourceHandle ?? ''];
           continue;
         }
         const outs = sourceDef.isPure
@@ -267,9 +367,12 @@ export class Interpreter {
     this.pureStack.add(node.id);
     try {
       const inputs = await this.resolveInputs(node, def, frame);
-      const outputs = node.data.skipped
-        ? skippedOutputs(def, inputs).outputs
-        : await this.invoke(node, def, inputs);
+      let outputs: Record<string, unknown>;
+      if (node.data.skipped) outputs = skippedOutputs(def, inputs).outputs;
+      else if (node.data.kind === FUNCTION_CALL) {
+        this.charge(def);
+        outputs = await this.callFunction(node, inputs, frame);
+      } else outputs = await this.invoke(node, def, inputs, frame);
       mergeOutputs(frame, node.id, outputs);
       return outputs;
     } finally {
@@ -289,7 +392,8 @@ export class Interpreter {
   async invoke(
     node: GraphNode,
     def: NodeDef,
-    inputs: Record<string, unknown>
+    inputs: Record<string, unknown>,
+    frame?: Frame
   ): Promise<Record<string, unknown>> {
     const where = def.runtime ?? 'any';
     if (where === 'backend' && this.host.environment !== 'server') {
@@ -316,7 +420,11 @@ export class Interpreter {
     }
     this.charge(def);
     try {
-      return await def.compute(inputs, {...this.baseContext, nodeId: node.id});
+      return await def.compute(inputs, {
+        ...this.baseContext,
+        variables: frame?.scope ?? this.variables,
+        nodeId: node.id,
+      });
     } catch (err) {
       if (err instanceof GraphRuntimeError) throw err;
       const error = err instanceof Error ? err : new Error(String(err));
@@ -325,9 +433,81 @@ export class Interpreter {
     }
   }
 
+  /**
+   * 함수를 부른다. 호출마다 새 프레임(입력 · 지역 변수 · 노드 출력 · 상태)을 만든다. 순수 함수는 첫 반환 노드의
+   * 입력을 계산하고, 아니면 함수 입력에서 실행해 반환 노드에 닿으면 끝낸다. 반환에 닿지 않고 끝나면 출력은 핀의
+   * 기본값이다.
+   */
+  async callFunction(
+    node: GraphNode,
+    inputs: Record<string, unknown>,
+    frame: Frame
+  ): Promise<Record<string, unknown>> {
+    const functionId = calledFunctionId(node);
+    const model = this.functionModels.get(functionId);
+    if (!model) {
+      throw new GraphRuntimeError(
+        `Unknown function "${functionId}"`,
+        node.id,
+        'unknown-function'
+      );
+    }
+    if (frame.depth + 1 > this.maxCallDepth) {
+      throw new GraphRuntimeError(
+        `Function calls nested deeper than ${this.maxCallDepth}`,
+        node.id,
+        'call-depth'
+      );
+    }
+    const {fn} = model;
+    let index = this.functionIndexes.get(functionId);
+    if (!index) {
+      index = indexGraph(model.nodes, model.edges);
+      this.functionIndexes.set(functionId, index);
+    }
+    const args: Record<string, unknown> = {};
+    for (const pin of fn.inputs) args[pin.id] = inputs[pin.id];
+    const locals = new Map(fn.variables.map(v => [v.id, v.value]));
+    const child: Frame = {
+      index,
+      outputs: new Map(),
+      state: new Map(),
+      scope: new ScopeMap(locals, this.variables),
+      depth: frame.depth + 1,
+      functionId,
+      args,
+    };
+    if (fn.pure) {
+      const ret = index.list.find(n => n.data.kind === FUNCTION_RETURN);
+      const retDef = ret ? this.defOf(ret, child) : undefined;
+      if (ret && retDef) child.returned = await this.resolveInputs(ret, retDef, child);
+    } else {
+      const entry = index.list.find(n => n.data.kind === FUNCTION_ENTRY);
+      try {
+        if (entry) await this.runFrom(entry.id, child);
+      } catch (err) {
+        if (err instanceof LoopSignal) throw jumpError(err);
+        if (!(err instanceof ReturnSignal && err.frame === child)) throw err;
+      }
+    }
+    const outputs: Record<string, unknown> = {};
+    for (const pin of fn.outputs) {
+      const value = child.returned?.[pin.id];
+      outputs[pin.id] =
+        value !== undefined ? value : (pin.default ?? emptyValue(pin.type));
+    }
+    return outputs;
+  }
+
   /** 진입점들을 차례로 돈다. 오류는 결과에 담는다. */
   async execute(index: GraphIndex, entries: string[]): Promise<EngineResult> {
-    const frame: Frame = {index, outputs: new Map(), state: new Map()};
+    const frame: Frame = {
+      index,
+      outputs: new Map(),
+      state: new Map(),
+      scope: this.variables,
+      depth: 0,
+    };
     try {
       for (const entry of entries) await this.runFrom(entry, frame);
     } catch (err) {
@@ -584,6 +764,47 @@ async function runCall(run: Interpreter, node: GraphNode, def: NodeDef, frame: F
   await run.followExec(node.id, 'exec', frame);
 }
 
+/** 함수 호출(실행 핀이 있는 것). 순수 함수 호출은 `evaluatePure` 가 맡는다. */
+async function runFunctionCall(
+  run: Interpreter,
+  node: GraphNode,
+  def: NodeDef,
+  frame: Frame
+) {
+  const inputs = await run.resolveInputs(node, def, frame);
+  mergeOutputs(frame, node.id, await run.callFunction(node, inputs, frame));
+  await run.followExec(node.id, 'exec', frame);
+}
+
+/** 함수 입력: 받은 입력을 출력으로 내고 실행을 잇는다. */
+async function runFunctionEntry(
+  run: Interpreter,
+  node: GraphNode,
+  _def: NodeDef,
+  frame: Frame
+) {
+  mergeOutputs(frame, node.id, {...frame.args});
+  await run.followExec(node.id, 'exec', frame);
+}
+
+/** 반환: 입력을 이 프레임의 출력으로 두고 함수를 끝낸다. */
+async function runFunctionReturn(
+  run: Interpreter,
+  node: GraphNode,
+  def: NodeDef,
+  frame: Frame
+) {
+  if (frame.functionId === undefined) {
+    throw new GraphRuntimeError(
+      'Return outside a function',
+      node.id,
+      'return-outside-function'
+    );
+  }
+  frame.returned = await run.resolveInputs(node, def, frame);
+  throw new ReturnSignal(frame);
+}
+
 /** 실행을 엔진이 맡는 구조 노드. 목록은 `core/control.ts` 의 표(`STRUCTURAL_KINDS`)와 같다. */
 export const STRUCTURAL = new Map<string, StructuralHandler>([
   ['flow/for-loop', runForLoop],
@@ -598,6 +819,9 @@ export const STRUCTURAL = new Map<string, StructuralHandler>([
   ['flow/gate', runGate],
   ['flow/flip-flop', runFlipFlop],
   ['event/call', runCall],
+  [FUNCTION_CALL, runFunctionCall],
+  [FUNCTION_ENTRY, runFunctionEntry],
+  [FUNCTION_RETURN, runFunctionReturn],
   ['event/tick', runTick],
 ]);
 

@@ -21,7 +21,9 @@ export type ControlRole =
   /** 같은 그래프의 커스텀 이벤트를 부른다. */
   | 'call'
   /** 간격을 두고 되풀이하는 이벤트. */
-  | 'timer';
+  | 'timer'
+  /** 함수 호출 · 함수 입력 · 반환. */
+  | 'function';
 
 export interface ControlSpec {
   kind: string;
@@ -88,6 +90,9 @@ export const CONTROL_FLOW: readonly ControlSpec[] = [
   {kind: 'flow/flip-flop', role: 'latch', structural: true},
   {kind: 'event/call', role: 'call', structural: true},
   {kind: 'event/tick', role: 'timer', structural: true, body: 'exec'},
+  {kind: 'fn/call', role: 'function', structural: true},
+  {kind: 'fn/entry', role: 'function', structural: true},
+  {kind: 'fn/return', role: 'function', structural: true},
 ];
 
 export const CONTROL_FLOW_BY_KIND: ReadonlyMap<string, ControlSpec> = new Map(

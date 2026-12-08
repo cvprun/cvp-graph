@@ -1,7 +1,7 @@
 import type {GraphDocument, GraphDocumentV1, GraphVariable} from '@/core/document';
 import type {GraphEdge, GraphNode} from '@/core/graph';
 import {resolveHost, type ResolvedHost, type RuntimeHost} from '@/core/host';
-import {validateGraph, type GraphIssue} from '@/core/issues';
+import {validateDocument, validateGraph, type GraphIssue} from '@/core/issues';
 import {
   createNodeRegistry,
   lookupOf,
@@ -9,12 +9,17 @@ import {
   type NodeRegistry,
 } from '@/core/registry';
 import type {NodeDef} from '@/core/schema';
-import {deserializeGraph} from '@/core/serialization';
+import {
+  deserializeBody,
+  deserializeGraph,
+  normalizeDocument,
+} from '@/core/serialization';
 import {
   indexGraph,
   Interpreter,
   type EngineHooks,
   type EngineResult,
+  type FunctionModel,
 } from '@/runtime/interpreter';
 
 export {
@@ -22,8 +27,9 @@ export {
   GraphRuntimeError,
   DEFAULT_MAX_STEPS,
   LoopSignal,
+  ReturnSignal,
 } from '@/runtime/interpreter';
-export type {EngineHooks, EngineResult} from '@/runtime/interpreter';
+export type {EngineHooks, EngineResult, FunctionModel} from '@/runtime/interpreter';
 
 export function findEventEntries<N extends GraphNode>(
   nodes: N[],
@@ -61,13 +67,15 @@ export class GraphEngine {
     edges: GraphEdge[],
     variables: GraphVariable[],
     entry: string | string[],
-    hooks: EngineHooks = {}
+    hooks: EngineHooks = {},
+    functions: readonly FunctionModel[] = []
   ): Promise<EngineResult> {
     const interpreter = new Interpreter({
       lookup: this.lookup,
       host: this.host,
       hooks,
       variables,
+      functions,
     });
     return interpreter.execute(
       indexGraph(nodes, edges),
@@ -77,10 +85,15 @@ export class GraphEngine {
 }
 
 /** 실행할 그래프: 실행 모델(노드 · 연결선 · 변수)이나 저장 형식의 문서(버전 1 · 2). */
-export type RunnableGraph =
-  | {nodes: GraphNode[]; edges: GraphEdge[]; variables: GraphVariable[]}
-  | GraphDocument
-  | GraphDocumentV1;
+export type RunnableGraph = RunnableModel | GraphDocument | GraphDocumentV1;
+
+/** 실행 모델: 이벤트 그래프의 노드 · 연결선과 변수, 부를 수 있는 함수. */
+export interface RunnableModel {
+  nodes: GraphNode[];
+  edges: GraphEdge[];
+  variables: GraphVariable[];
+  functions?: readonly FunctionModel[];
+}
 
 export interface RunOptions extends EngineHooks {
   /** 시작할 노드. 비우면 모든 '시작 이벤트' 를 차례로 돈다. */
@@ -107,12 +120,22 @@ export interface GraphRuntime {
   run(graph: RunnableGraph, options?: RunOptions): Promise<RunResult>;
 }
 
-function toModel(
-  graph: RunnableGraph,
-  registry: NodeRegistry
-): {nodes: GraphNode[]; edges: GraphEdge[]; variables: GraphVariable[]} {
-  if ('version' in graph) return deserializeGraph(graph, kind => registry.get(kind));
-  return graph;
+/** 문서의 함수를 실행 모델로 읽는다. 본문 그래프가 없는 함수는 빈 본문이다. */
+export function functionModels(
+  doc: GraphDocument,
+  getDef: (kind: string) => NodeDef | undefined
+): FunctionModel[] {
+  return doc.functions.map(fn => {
+    const body = doc.graphs.find(g => g.id === fn.graph) ?? {nodes: [], edges: []};
+    return {fn, ...deserializeBody(body, getDef)};
+  });
+}
+
+function toModel(graph: RunnableGraph, registry: NodeRegistry): RunnableModel {
+  if (!('version' in graph)) return graph;
+  const getDef = (kind: string) => registry.get(kind);
+  const doc = normalizeDocument(graph);
+  return {...deserializeGraph(doc, getDef), functions: functionModels(doc, getDef)};
 }
 
 /**
@@ -123,14 +146,20 @@ export function createRuntime(options: RuntimeOptions): GraphRuntime {
   const registry = options.registry ?? createNodeRegistry(options.nodes ?? []);
   const host = resolveHost(options.host);
   const validate = (graph: RunnableGraph) =>
-    validateGraph(toModel(graph, registry), {nodes: registry, host});
+    'version' in graph
+      ? validateDocument(graph, {nodes: registry, host})
+      : validateGraph(graph, {
+          nodes: registry,
+          host,
+          functions: graph.functions?.map(f => f.fn),
+        });
   return {
     registry,
     host,
     validate,
     async run(graph, runOptions = {}) {
       const model = toModel(graph, registry);
-      const issues = validateGraph(model, {nodes: registry, host});
+      const issues = validate(graph);
       const entries =
         runOptions.entry === undefined
           ? findDefaultEntries(model.nodes).map(n => n.id)
@@ -155,6 +184,7 @@ export function createRuntime(options: RuntimeOptions): GraphRuntime {
         host,
         hooks: runOptions,
         variables: model.variables,
+        functions: model.functions,
       });
       const result = await interpreter.execute(
         indexGraph(model.nodes, model.edges),

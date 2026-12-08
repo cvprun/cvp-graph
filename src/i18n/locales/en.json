@@ -11,7 +11,8 @@
       "array": "Array",
       "debug": "Debug",
       "utility": "Utility",
-      "object": "Object"
+      "object": "Object",
+      "functions": "Functions"
     },
     "ports": {
       "a": "A",
@@ -434,6 +435,18 @@
       "event_tick": {
         "label": "On Tick",
         "description": "Repeats a set number of times with an interval in between."
+      },
+      "fn_call": {
+        "label": "Call Function",
+        "description": "Calls a function. Its pins come from the function signature."
+      },
+      "fn_entry": {
+        "label": "Function Entry",
+        "description": "Where a function starts. Its outputs are the function inputs."
+      },
+      "fn_return": {
+        "label": "Return",
+        "description": "Ends the function and returns its inputs as the function outputs."
       }
     },
     "palette": {
@@ -536,7 +549,13 @@
       "missing-node": "A wire points to a node that does not exist.",
       "unknown-port": "A wire is attached to a pin that does not exist ({{pin}}).",
       "backend-unavailable": "{{label}} runs only on a server, and no server is connected.",
-      "frontend-only": "{{label}} runs only in a browser."
+      "frontend-only": "{{label}} runs only in a browser.",
+      "unknown-function": "The called function does not exist ({{functionId}}).",
+      "duplicate-function-name": "Two functions are named \"{{name}}\".",
+      "function-graph-missing": "The body of \"{{name}}\" is missing.",
+      "function-pin-invalid": "\"{{name}}\" has an empty, repeated or reserved pin id.",
+      "pure-side-effect": "The pure function \"{{name}}\" contains a node that runs on the execution wire.",
+      "no-return-path": "A path in \"{{name}}\" ends without reaching Return, so the outputs keep their defaults."
     }
   },
   "graphs": {
