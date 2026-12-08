@@ -1,4 +1,4 @@
-import {useEffect, useRef} from 'react';
+import {useEffect, useRef, memo} from 'react';
 
 import {useStore} from 'zustand';
 
@@ -35,7 +35,7 @@ function mapping(bounds: Rect): Mapping {
   };
 }
 
-export default function Minimap({
+function Minimap({
   store,
   view,
   scene,
@@ -49,7 +49,7 @@ export default function Minimap({
   const {t} = useGraphI18n();
   const ref = useRef<HTMLCanvasElement>(null);
   const mapRef = useRef<Mapping | null>(null);
-  const document = useStore(store, s => s.document);
+  const document = useStore(store, s => s.settled);
   const viewport = useStore(view, s => s.viewport);
   const size = useStore(view, s => s.size);
 
@@ -137,3 +137,6 @@ export default function Minimap({
     />
   );
 }
+
+// 편집기가 다시 그려져도(끌기 중 매 움직임) 받은 값이 같으면 다시 그리지 않는다.
+export default memo(Minimap);

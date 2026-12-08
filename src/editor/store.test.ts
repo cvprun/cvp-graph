@@ -158,6 +158,23 @@ describe('editor store', () => {
     expect(body()?.nodes.find(n => n.id === 'print')?.position).toEqual({x: 300, y: 0});
   });
 
+  it('keeps the settled document until a drag ends', () => {
+    const {s} = setup();
+    const before = s().document;
+    expect(s().settled).toBe(before);
+    s().beginGesture();
+    s().placeNodes(new Map([['print', {x: 310, y: 5}]]));
+    expect(s().document).not.toBe(before);
+    expect(s().settled).toBe(before);
+    s().endGesture();
+    expect(s().settled).toBe(s().document);
+    // 끌기가 아닌 바뀜은 바로 따라간다.
+    s().placeNodes(new Map([['print', {x: 0, y: 0}]]));
+    expect(s().settled).toBe(s().document);
+    s().undo();
+    expect(s().settled).toBe(s().document);
+  });
+
   it('copies, pastes and duplicates with new ids and inner wires only', () => {
     const {s, body} = setup();
     s().connect({node: 'start', handle: 'exec'}, {node: 'print', handle: 'exec'});

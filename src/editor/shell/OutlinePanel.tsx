@@ -1,3 +1,4 @@
+import {memo} from 'react';
 import {FunctionSquare, Plus, Workflow} from 'lucide-react';
 import {useStore} from 'zustand';
 
@@ -9,7 +10,7 @@ import {useGraphI18n} from '@/i18n/useGraphI18n';
 import {cn} from '@/ui/cn';
 
 /** 개요: 그래프(이벤트 그래프 · 함수 본문)와 전역 변수. 그래프를 누르면 탭으로 연다. */
-export default function OutlinePanel({store}: {store: EditorStore}) {
+function OutlinePanel({store}: {store: EditorStore}) {
   const {t} = useGraphI18n();
   const functions = useStore(store, s => s.document.functions);
   const variables = useStore(store, s => s.document.variables);
@@ -90,3 +91,6 @@ export default function OutlinePanel({store}: {store: EditorStore}) {
     </div>
   );
 }
+
+// 편집기가 다시 그려져도(끌기 중 매 움직임) 받은 값이 같으면 다시 그리지 않는다.
+export default memo(OutlinePanel);

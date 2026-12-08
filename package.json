@@ -64,6 +64,7 @@
     "format:check": "prettier --check .",
     "test": "vitest",
     "e2e": "playwright test",
+    "perf": "playwright test -c playwright.perf.config.ts",
     "storybook:dev": "storybook dev -p 6032 --no-open",
     "storybook:build": "storybook build --quiet",
     "pack:check": "node scripts/pack-check.mjs"
@@ -128,6 +129,13 @@
   },
   "config": {
     "devPort": 48942,
-    "previewPort": 48952
+    "previewPort": 48952,
+    "demoChunks": {
+      "i18n": [
+        "i18next",
+        "react-i18next",
+        "i18next-browser-languagedetector"
+      ]
+    }
   }
 }

@@ -57,6 +57,7 @@ React 없이 문서를 검사하거나 실행하려면 `@cvprun/graph/engine` �
 | `npm run preview`       | `dist/` 를 `wrangler pages dev` 로 띄운다(운영과 같은 헤더) |
 | `npm test`              | 단위 시험(Vitest)                                           |
 | `npm run e2e`           | `dist/` 에 대한 E2E 시험(Playwright · Chromium)             |
+| `npm run perf`          | 노드 5,000 에서 캔버스 성능 시험(CI 에는 들지 않는다)       |
 | `npm run pack:check`    | 라이브러리를 빌드하고 npm 패키지를 점검한다                 |
 | `npm run storybook:dev` | 라이브러리 부품의 Storybook(포트 6032)                      |
 | `./check-all.sh`        | 위를 모두 CI 순서로                                         |

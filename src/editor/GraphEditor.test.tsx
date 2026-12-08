@@ -132,6 +132,18 @@ describe('GraphEditor editing', () => {
     expect(last()?.graphs[0].nodes).toEqual(DOC.graphs[0].nodes);
   });
 
+  it('tells the host about a drag once, when it ends', async () => {
+    const {canvas, onDocumentChange, node} = await setup();
+    onDocumentChange.mockClear();
+    fireEvent.pointerDown(canvas, {button: 0, pointerId: 1, ...at(50, 10)});
+    fireEvent.pointerMove(canvas, {pointerId: 1, ...at(60, 30)});
+    fireEvent.pointerMove(canvas, {pointerId: 1, ...at(70, 80)});
+    expect(onDocumentChange).not.toHaveBeenCalled();
+    fireEvent.pointerUp(canvas, {pointerId: 1, ...at(70, 80)});
+    expect(onDocumentChange).toHaveBeenCalledTimes(1);
+    expect(node('start')?.position).not.toEqual({x: 0, y: 0});
+  });
+
   it('connects pins by dragging, lighting pins that fit while dragging', async () => {
     const {canvas, last} = await setup();
     fireEvent.pointerDown(canvas, {button: 0, pointerId: 1, ...START_EXEC});

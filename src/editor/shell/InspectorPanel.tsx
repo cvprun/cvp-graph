@@ -1,4 +1,4 @@
-import {useMemo} from 'react';
+import {useMemo, memo} from 'react';
 
 import {Check, X} from 'lucide-react';
 import {useStore} from 'zustand';
@@ -181,7 +181,7 @@ export interface InspectorPanelProps {
   debugging?: boolean;
 }
 
-export default function InspectorPanel({
+function InspectorPanel({
   store,
   nodes = [],
   host,
@@ -392,3 +392,6 @@ export default function InspectorPanel({
     </section>
   );
 }
+
+// 편집기가 다시 그려져도(끌기 중 매 움직임) 받은 값이 같으면 다시 그리지 않는다.
+export default memo(InspectorPanel);

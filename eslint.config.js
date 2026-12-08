@@ -80,6 +80,7 @@ export default defineConfig([
       '*.{ts,js,mjs}',
       'scripts/**/*.mjs',
       'e2e-tests/**/*.ts',
+      'perf-tests/**/*.ts',
       '.storybook/main.ts',
     ],
     languageOptions: {globals: globals.node},
@@ -185,6 +186,27 @@ export default defineConfig([
             {
               regex: '^[@~]/',
               message: `E2E 는 src · demo 를 가져오지 않는다. ${GUIDE}`,
+            },
+          ],
+        },
+      ],
+    },
+  },
+  // 성능 시험은 빌드한 데모 앱을 다루고, 큰 견본 생성기 하나만 src 에서 가져온다.
+  {
+    files: ['perf-tests/**/*.ts'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              regex: '^(?!\\.\\./src/editor/large-sample$|\\.\\./e2e-tests/)\\.\\./',
+              message: `성능 시험은 큰 견본 생성기 말고는 src · demo 를 가져오지 않는다. ${GUIDE}`,
+            },
+            {
+              regex: '^[@~]/',
+              message: `성능 시험은 src · demo 를 가져오지 않는다. ${GUIDE}`,
             },
           ],
         },

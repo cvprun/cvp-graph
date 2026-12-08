@@ -21,6 +21,31 @@ describe('spatial index', () => {
     ).toEqual(['a', 'b', 'c']);
   });
 
+  it('keeps items that cover many cells out of the cells', () => {
+    const index = new SpatialIndex(100);
+    const long = {x: -50_000, y: -20_000, width: 100_000, height: 40_000};
+    index.insert('long', long);
+    index.insert('a', {x: 0, y: 0, width: 50, height: 50});
+    expect(index.cellCount).toBe(1);
+    expect(index.query({x: 10, y: 10, width: 5, height: 5}).sort()).toEqual([
+      'a',
+      'long',
+    ]);
+    expect(index.query({x: 40_000, y: 0, width: 5, height: 5})).toEqual(['long']);
+    expect(index.query({x: 60_000, y: 0, width: 5, height: 5})).toEqual([]);
+    expect(index.queryPoint({x: 25, y: 25}).sort()).toEqual(['a', 'long']);
+    expect(index.queryPoint({x: 49_000, y: 0})).toEqual(['long']);
+    // 작아지면 칸으로, 다시 커지면 칸에서 나온다.
+    index.insert('long', {x: 200, y: 200, width: 10, height: 10});
+    expect(index.cellCount).toBe(2);
+    expect(index.queryPoint({x: 49_000, y: 0})).toEqual([]);
+    index.insert('long', long);
+    expect(index.cellCount).toBe(1);
+    index.remove('long');
+    expect(index.size).toBe(1);
+    expect(index.queryPoint({x: 49_000, y: 0})).toEqual([]);
+  });
+
   it('moves and removes items', () => {
     const index = new SpatialIndex(64);
     index.insert('a', {x: 0, y: 0, width: 10, height: 10});

@@ -60,6 +60,7 @@ samples, edit and run it, then export it. Work lives only in the tab's memory.
 | `npm run preview`       | Serve `dist/` with `wrangler pages dev` (same headers as prod) |
 | `npm test`              | Unit tests (Vitest)                                            |
 | `npm run e2e`           | E2E tests against `dist/` (Playwright, Chromium)               |
+| `npm run perf`          | Canvas performance test on 5,000 nodes (not part of CI)        |
 | `npm run pack:check`    | Build the library and check the npm package                    |
 | `npm run storybook:dev` | Storybook of the library parts (port 6032)                     |
 | `./check-all.sh`        | All of the above, in CI order                                  |

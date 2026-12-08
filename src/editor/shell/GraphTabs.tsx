@@ -1,3 +1,4 @@
+import {memo} from 'react';
 import {X} from 'lucide-react';
 import {useStore} from 'zustand';
 
@@ -7,7 +8,7 @@ import {cn} from '@/ui/cn';
 import {useGraphName} from '@/editor/shell/useGraphName';
 
 /** 열린 그래프의 탭. 이벤트 그래프(`main`)는 닫지 않는다. */
-export default function GraphTabs({store}: {store: EditorStore}) {
+function GraphTabs({store}: {store: EditorStore}) {
   const {t} = useGraphI18n();
   const tabs = useStore(store, s => s.tabs);
   const open = useStore(store, s => s.graphId);
@@ -57,3 +58,6 @@ export default function GraphTabs({store}: {store: EditorStore}) {
     </div>
   );
 }
+
+// 편집기가 다시 그려져도(끌기 중 매 움직임) 받은 값이 같으면 다시 그리지 않는다.
+export default memo(GraphTabs);

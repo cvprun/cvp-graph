@@ -1,4 +1,4 @@
-import {type DragEvent as ReactDragEvent, useMemo, useState} from 'react';
+import {type DragEvent as ReactDragEvent, useMemo, useState, memo} from 'react';
 
 import {ChevronDown, ChevronRight, Search} from 'lucide-react';
 
@@ -37,7 +37,7 @@ function matchesQuery(def: NodeDef, t: TFunction, query: string): boolean {
   );
 }
 
-export default function NodePalette({onPickNode, defs, className}: NodePaletteProps) {
+function NodePalette({onPickNode, defs, className}: NodePaletteProps) {
   const {t} = useGraphI18n();
   const [query, setQuery] = useState('');
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
@@ -135,3 +135,6 @@ export default function NodePalette({onPickNode, defs, className}: NodePalettePr
     </div>
   );
 }
+
+// 편집기가 다시 그려져도(끌기 중 매 움직임) 받은 값이 같으면 다시 그리지 않는다.
+export default memo(NodePalette);

@@ -1,3 +1,4 @@
+import {memo} from 'react';
 import {useStore} from 'zustand';
 
 import type {Scene} from '@/editor/canvas/scene';
@@ -7,7 +8,7 @@ import type {ViewStore} from '@/editor/shell/view-store';
 import {useGraphI18n} from '@/i18n/useGraphI18n';
 
 /** 상태 줄: 노드 · 연결 · 고른 것 · 화면 안의 노드 · 확대. */
-export default function StatusBar({
+function StatusBar({
   store,
   view,
   scene,
@@ -50,3 +51,6 @@ export default function StatusBar({
     </div>
   );
 }
+
+// 편집기가 다시 그려져도(끌기 중 매 움직임) 받은 값이 같으면 다시 그리지 않는다.
+export default memo(StatusBar);

@@ -30,6 +30,11 @@ export const HISTORY_LIMIT = 100;
 
 export interface EditorState {
   document: GraphDocument;
+  /**
+   * 이어지는 동작(끌기)이 끝난 문서. 끌기 중에는 시작 전 문서에 머물고 끝나면 `document` 를 따라잡는다. 문제 검사 ·
+   * 바깥 알림(`onDocumentChange`) · 미니맵처럼 매 움직임을 따라갈 필요가 없는 것이 이것을 본다.
+   */
+  settled: GraphDocument;
   /** 열린 그래프. */
   graphId: string;
   /** 탭으로 연 그래프들(처음은 `main`). */
@@ -161,6 +166,7 @@ export function createEditorStore(options: EditorStoreOptions): EditorStore {
       }
       set({
         document: next,
+        settled: next,
         past: [...state.past, state.document].slice(-HISTORY_LIMIT),
         future: [],
         ...extra,
@@ -182,6 +188,7 @@ export function createEditorStore(options: EditorStoreOptions): EditorStore {
 
     return {
       document: options.document,
+      settled: options.document,
       graphId: options.graphId ?? MAIN_GRAPH_ID,
       tabs: [...new Set([MAIN_GRAPH_ID, options.graphId ?? MAIN_GRAPH_ID])],
       selectedNodes: new Set(),
@@ -269,8 +276,13 @@ export function createEditorStore(options: EditorStoreOptions): EditorStore {
       endGesture() {
         const base = gestureBase;
         gestureBase = null;
-        if (!base || base === get().document) return;
-        set({past: [...get().past, base].slice(-HISTORY_LIMIT), future: []});
+        const {document, past} = get();
+        if (!base || base === document) return;
+        set({
+          settled: document,
+          past: [...past, base].slice(-HISTORY_LIMIT),
+          future: [],
+        });
       },
 
       moveNodes(ids, dx, dy) {
@@ -467,6 +479,7 @@ export function createEditorStore(options: EditorStoreOptions): EditorStore {
         const prev = past[past.length - 1];
         set({
           document: prev,
+          settled: prev,
           past: past.slice(0, -1),
           future: [document, ...future].slice(0, HISTORY_LIMIT),
           ...prune(prev, graphId),
@@ -479,6 +492,7 @@ export function createEditorStore(options: EditorStoreOptions): EditorStore {
         const next = future[0];
         set({
           document: next,
+          settled: next,
           past: [...past, document].slice(-HISTORY_LIMIT),
           future: future.slice(1),
           ...prune(next, graphId),

@@ -39,6 +39,7 @@ cvp-graph: Blueprint 그래프 편집기 · 실행 엔진 npm 라이브러리(`@
 | 문서 형식 · 노드 더하기              | [docs/guides/document-format.md](docs/guides/document-format.md) |
 | 커스텀 노드 · 호스트 · 실행 위치     | [docs/guides/custom-nodes.md](docs/guides/custom-nodes.md)       |
 | 코드 내보내기 · 노드의 `emit`        | [docs/guides/codegen.md](docs/guides/codegen.md)                 |
+| 캔버스 그리기 · 성능 시험 · 잰 값    | [docs/guides/canvas.md](docs/guides/canvas.md)                   |
 | 데모 앱 · 견본                       | [docs/guides/demo-app.md](docs/guides/demo-app.md)               |
 | 라이브러리 빌드 · 패키지 점검 · 게시 | [docs/guides/publishing.md](docs/guides/publishing.md)           |
 | graph.cvp.run 과의 차이              | [docs/guides/origin.md](docs/guides/origin.md)                   |

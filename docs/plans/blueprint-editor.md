@@ -61,7 +61,7 @@ phase 하나를 아래 순서로 끝낸 다음에 다음 phase 로 간다.
 - [x] 20. 함수 화면
 - [x] 21. 내보내기 화면과 병렬 화면
 - [x] 22. 교체: React Flow 제거
-- [ ] 23. 성능 기준
+- [x] 23. 성능 기준
 - [ ] 24. 견본 · 문서 · 버전
 
 ## 범위
@@ -131,6 +131,16 @@ phase 하나를 아래 순서로 끝낸 다음에 다음 phase 로 간다.
   비교에 걸린다. 지금의 편집기는 읽은 문서를 쥐고 `serializeGraph(model, base)` 로 `main` 만 바꿔 내보낸다
 - (phase 4) 스키마는 `version` 으로 가르는 합(버전 1 · 2)이다. 문서 타입의 이름은 `GraphDocument` 이고
   `GraphDocumentBody` 는 그 다른 이름으로 남긴다
+- (phase 23) 프레임 시간은 추적에서 렌더러 주 스레드가 일한 시간(`RunTask` 합에서 그리기 파이프라인을 기다린 `Commit`
+  을 뺀다)을 그린 프레임 수로 나눈 값으로 잰다. 헤드리스 Chromium 은 GPU 없이 합성해 이 기다림이 프레임마다 20 ms 쯤이라,
+  빼지 않으면 GPU 가 있는 브라우저와 다른 것을 잰다(`docs/guides/canvas.md`)
+- (phase 23) 성능 시험은 `perf-tests/` · `npm run perf` 로 따로 돈다. 큰 견본은 시험이 생성기로 만들어 파일로 연다(데모에
+  견본으로 넣지 않는다). `PERF_CPU_SLOWDOWN` 으로 CPU 를 느리게 해 볼 수 있다
+- (phase 23) 끌기 중에는 스토어의 `settled` 가 시작 전 문서에 머문다. 문제 검사 · 진입점 · 미니맵 · `onDocumentChange`
+  는 이것을 따라 놓을 때 한 번 돈다. 옆 패널은 `memo` 로 묶는다. 노드 끌기가 18.3 ms 에서 기준 안으로 들어왔다
+- (phase 23) 공간 색인은 칸을 64 개보다 많이 덮는 항목을 칸 밖에 따로 둔다. 자동 정렬 뒤 길어진 연결선을 칸 수천 개에
+  넣느라 정렬이 10 초 · 힙 422 MiB 가 들던 것이 0.26 초가 됐다
+- (phase 23) 데모 첫 화면에서 React 와 i18next 를 따로 뗀다(`config.demoChunks`). 합은 같고 500 kB 경고가 없어진다
 - (phase 22) 공개 진입점 `@cvprun/graph` 는 `GraphEditor` · 문구 묶음 · 자동 정렬과 엔진만 내보낸다. 옛 부품
   (`GraphCanvas` · `NodeInspector` 등)과 모듈 수준 스토어(`useGraphEditor`) · `hasDocumentChange` 는 이어 내보내지 않는다.
   편집 상태가 편집기마다 따로라 바깥에서 조립할 길이 없고, 저장 단추는 `onDocumentChange` 로 받은 문서로 한다
@@ -775,11 +785,11 @@ export const kvGet = defineNode({
 
 ## Phase 23. 성능 기준
 
-- [ ] 성능 시험을 만든다(Playwright, 기본 E2E 에서는 빠지고 따로 돌린다): 큰 견본에서 팬 · 줌 · 노드 끌기의 프레임
+- [x] 성능 시험을 만든다(Playwright, 기본 E2E 에서는 빠지고 따로 돌린다): 큰 견본에서 팬 · 줌 · 노드 끌기의 프레임
       시간
-- [ ] 평균 16 ms 를 넘으면 고친다(그리기 묶기 · 캐시 · 색인 · DOM 수 상한)
-- [ ] 문서 여는 시간 · 자동 정렬 시간 · 메모리를 함께 잰다
-- [ ] 잰 환경과 수치를 `docs/guides/canvas.md` 에 적는다
+- [x] 평균 16 ms 를 넘으면 고친다(그리기 묶기 · 캐시 · 색인 · DOM 수 상한)
+- [x] 문서 여는 시간 · 자동 정렬 시간 · 메모리를 함께 잰다
+- [x] 잰 환경과 수치를 `docs/guides/canvas.md` 에 적는다
 
 끝 조건: 노드 5,000 · 연결 6,000 에서 팬 · 줌 · 끌기의 평균 프레임 시간이 16 ms 이하다.
 

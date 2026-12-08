@@ -68,7 +68,7 @@ export interface GraphEditorProps {
   graphId?: string;
   /** 보기만 한다: 고르기 · 복사 · 화면 옮기기 · 실행만 된다. */
   readOnly?: boolean;
-  /** 문서가 바뀔 때마다(고르기 · 화면 옮기기는 빼고) 부른다. */
+  /** 문서가 바뀔 때마다(고르기 · 화면 옮기기는 빼고) 부른다. 끌기는 놓을 때 한 번 부른다. */
   onDocumentChange?(document: GraphDocument): void;
   nodes?: readonly NodeDef[];
   /** 실행에 쓸 호스트(docs/guides/custom-nodes.md). 기본은 이 브라우저다. */
@@ -150,7 +150,8 @@ export default function GraphEditor({
   useEffect(
     () =>
       store.subscribe((state, prev) => {
-        if (state.document !== prev.document) onChangeRef.current?.(state.document);
+        // 끌기 중에는 알리지 않고 놓을 때 한 번 알린다.
+        if (state.settled !== prev.settled) onChangeRef.current?.(state.settled);
       }),
     [store]
   );
@@ -238,7 +239,8 @@ export default function GraphEditor({
     }),
     [editing.interaction, quick.interaction]
   );
-  const document = useStore(store, s => s.document);
+  // 끌기 중에도 바뀌는 문서 대신 끝난 문서를 본다(문제 검사 · 진입점 · 함수 패널).
+  const document = useStore(store, s => s.settled);
   const openGraphId = useStore(store, s => s.graphId);
   const selectedNodes = useStore(store, s => s.selectedNodes);
   const selectedEdges = useStore(store, s => s.selectedEdges);
@@ -435,6 +437,7 @@ export default function GraphEditor({
     },
     [store, viewCenter]
   );
+  const pickNode = useCallback((kind: string) => void addAtCenter(kind), [addAtCenter]);
   const addBookmark = useCallback(() => {
     const body = graphOf(store.getState().document, store.getState().graphId);
     const count = (body?.nodes.filter(n => n.kind === BOOKMARK_KIND).length ?? 0) + 1;
@@ -658,10 +661,7 @@ export default function GraphEditor({
               className="h-full"
             >
               <Panel id="palette" defaultSize={55} minSize={20}>
-                <NodePalette
-                  defs={paletteDefs}
-                  onPickNode={kind => addAtCenter(kind)}
-                />
+                <NodePalette defs={paletteDefs} onPickNode={pickNode} />
               </Panel>
               <Separator className={cn('h-px', SEPARATOR_CLASS)} />
               <Panel id="outline" defaultSize={45} minSize={12} collapsible>

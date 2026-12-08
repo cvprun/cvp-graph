@@ -1,3 +1,4 @@
+import {memo} from 'react';
 import {AlertTriangle, CircleX} from 'lucide-react';
 import {useStore} from 'zustand';
 
@@ -34,7 +35,7 @@ export interface BottomPanelProps {
   graphName(graphId: string): string;
 }
 
-export default function BottomPanel({
+function BottomPanel({
   run,
   store,
   tab,
@@ -168,3 +169,6 @@ export default function BottomPanel({
     </div>
   );
 }
+
+// 편집기가 다시 그려져도(끌기 중 매 움직임) 받은 값이 같으면 다시 그리지 않는다.
+export default memo(BottomPanel);
