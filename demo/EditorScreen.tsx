@@ -1,7 +1,7 @@
 import {Download} from 'lucide-react';
 import {useTranslation} from 'react-i18next';
 
-import {GraphEditor, type GraphDocumentBody} from '@cvprun/graph';
+import {GraphEditor, GraphEditorNext, type GraphDocumentBody} from '@cvprun/graph';
 
 import {useTheme} from '~/chrome/theme';
 import {createDemoHost} from '~/host';
@@ -40,6 +40,10 @@ export default function EditorScreen({
 }: EditorScreenProps) {
   const {t} = useTranslation();
   const theme = useTheme();
+  // 만드는 중인 새 편집기는 `?editor=next` 로 연다(phase 22 에서 지운다).
+  if (new URLSearchParams(window.location.search).get('editor') === 'next') {
+    return <GraphEditorNext graphKey={graph.key} initialDocument={graph.document} />;
+  }
   return (
     <GraphEditor
       graphKey={graph.key}

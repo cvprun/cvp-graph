@@ -113,6 +113,18 @@
   --graph-log-error: oklch(0.55 0.2 25);
   --graph-log-warn: oklch(0.62 0.17 75);
   --graph-log-info: oklch(0.5 0.13 155);
+  /* 새 캔버스(src/editor/canvas/). 핀 색은 타입마다 같고 밝은 테마는 흰 바탕에서 읽히게 어둡게 한다. */
+  --graph-canvas-background: #f2f2f2;
+  --graph-grid-minor: #e6e6e6;
+  --graph-grid-major: #d4d4d4;
+  --graph-pin-exec: #3d3d3d;
+  --graph-pin-boolean: #c8242a;
+  --graph-pin-integer: #2563b0;
+  --graph-pin-float: #3f7d1f;
+  --graph-pin-string: #a8670a;
+  --graph-pin-array: #6d4fd6;
+  --graph-pin-object: #0b7f93;
+  --graph-pin-any: #5f6673;
 
   @variant dark {
     color-scheme: dark;
@@ -184,6 +196,17 @@
     --graph-log-error: oklch(0.74 0.2 20);
     --graph-log-warn: oklch(0.85 0.17 85);
     --graph-log-info: oklch(0.92 0.1 160);
+    --graph-canvas-background: #141414;
+    --graph-grid-minor: #1d1d1d;
+    --graph-grid-major: #292929;
+    --graph-pin-exec: #f2f2f2;
+    --graph-pin-boolean: #e5484d;
+    --graph-pin-integer: #68a3e0;
+    --graph-pin-float: #a3d977;
+    --graph-pin-string: #f0b53d;
+    --graph-pin-array: #a78bfa;
+    --graph-pin-object: #22c3dd;
+    --graph-pin-any: #9ca3af;
   }
 }
 

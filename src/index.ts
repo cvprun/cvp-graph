@@ -1,5 +1,10 @@
 /** 그래프 편집기의 공개 진입점(`@cvprun/graph`, docs/guides/api.md). 엔진 · 문서 형식도 다시 내보낸다. */
 export {default as GraphEditor, type GraphEditorProps} from '@/GraphEditor';
+/** 만드는 중인 새 편집기. 임시 이름이다: phase 22 에서 `GraphEditor` 가 이것으로 바뀌고 이 이름은 없어진다. */
+export {
+  default as GraphEditorNext,
+  type GraphEditorNextProps,
+} from '@/editor/GraphEditorNext';
 
 // 편집기를 직접 조립할 때 쓰는 부품. 모두 같은 스토어(`useGraphEditor`)를 읽는다.
 export {default as EditorToolbar} from '@/components/editor/EditorToolbar';

@@ -1,0 +1,350 @@
+import {
+  type ReactNode,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react';
+
+import {drawScene, pickDomNodes} from '@/editor/canvas/renderer';
+import type {Scene, SceneNode} from '@/editor/canvas/scene';
+import {
+  FALLBACK_THEME,
+  readCanvasTheme,
+  watchTheme,
+  type CanvasTheme,
+} from '@/editor/canvas/theme';
+import {
+  fitRect,
+  panBy,
+  visibleRect,
+  zoomAt,
+  type Viewport,
+} from '@/editor/canvas/viewport';
+import {cn} from '@/ui/cn';
+
+/**
+ * 새 캔버스(docs/plans/blueprint-editor.md 의 phase 14). 캔버스 한 장이 바탕 · 격자 · 프레임 · 연결선 · 먼 노드를 그리고,
+ * 확대가 크면 화면 안의 노드를 DOM 층에 그린다. 뷰포트는 React 상태가 아니라 ref 에 두고 바뀌면 다음 프레임에 한 번
+ * 그린다. 입력: 휠 줌(포인터 기준) · 트랙패드 핀치(Ctrl + 휠) · Space + 끌기 · 가운데 단추 끌기 · Home(전체 보기) ·
+ * F(고른 것, 없으면 전체).
+ */
+
+export interface GraphCanvasNextProps {
+  scene: Scene;
+  /** 처음 뷰포트. 없으면 전체 보기. */
+  initialViewport?: Viewport;
+  onViewportChange?(viewport: Viewport): void;
+  /** F 가 맞출 노드. */
+  selection?: readonly string[];
+  /** 왼쪽 단추로 빈 곳을 끌어도 화면을 옮긴다(읽기 전용 화면). */
+  panOnDrag?: boolean;
+  /** DOM 층의 노드 하나를 그린다. 없으면 기본 상자. */
+  renderNode?(node: SceneNode): ReactNode;
+  className?: string;
+}
+
+const raf: (cb: () => void) => number =
+  typeof requestAnimationFrame === 'function'
+    ? cb => requestAnimationFrame(cb)
+    : cb => setTimeout(cb, 16) as unknown as number;
+const cancelRaf: (id: number) => void =
+  typeof cancelAnimationFrame === 'function'
+    ? id => cancelAnimationFrame(id)
+    : clearTimeout;
+
+/** 휠 한 칸의 확대 배율. 줄 단위 휠은 화소로 바꾼다. */
+function wheelFactor(e: WheelEvent): number {
+  const unit = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 400 : 1;
+  const delta = e.deltaY * unit;
+  return Math.exp(-delta * (e.ctrlKey ? 0.01 : 0.0015));
+}
+
+function sameList(a: readonly string[], b: readonly string[]): boolean {
+  return a.length === b.length && a.every((x, i) => x === b[i]);
+}
+
+export function DefaultNodeBox({node}: {node: SceneNode}) {
+  const r = node.rect;
+  return (
+    <div
+      data-node-id={node.id}
+      className={cn(
+        'absolute overflow-hidden rounded-md border text-[12px] leading-none shadow-sm',
+        'border-(--graph-node-border) bg-(--graph-node-surface) text-(--graph-node-foreground)',
+        node.skipped && 'opacity-45'
+      )}
+      style={{left: r.x, top: r.y, width: r.width, height: r.height}}
+    >
+      <div className="h-1" style={{background: node.color}} />
+      <div className="truncate px-2.5 pt-2 font-semibold">{node.label}</div>
+    </div>
+  );
+}
+
+export default function GraphCanvasNext({
+  scene,
+  initialViewport,
+  onViewportChange,
+  selection,
+  panOnDrag = false,
+  renderNode,
+  className,
+}: GraphCanvasNextProps) {
+  const containerRef = useRef<HTMLDivElement>(null);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const layerRef = useRef<HTMLDivElement>(null);
+  const viewportRef = useRef<Viewport | null>(initialViewport ?? null);
+  const sizeRef = useRef({width: 0, height: 0, dpr: 1});
+  const themeRef = useRef<CanvasTheme>(FALLBACK_THEME);
+  const frameRef = useRef(0);
+  const domRef = useRef<{ids: string[]; set: ReadonlySet<string>}>({
+    ids: [],
+    set: new Set(),
+  });
+  const [domIds, setDomIds] = useState<string[]>([]);
+  const onViewportChangeRef = useRef(onViewportChange);
+  const selectionRef = useRef(selection);
+  useLayoutEffect(() => {
+    onViewportChangeRef.current = onViewportChange;
+    selectionRef.current = selection;
+  });
+
+  const draw = useCallback(() => {
+    frameRef.current = 0;
+    const container = containerRef.current;
+    const v = viewportRef.current;
+    const {width, height, dpr} = sizeRef.current;
+    if (!container || !v || width === 0 || height === 0) return;
+    const ids = pickDomNodes(scene, visibleRect(v, width, height), v.zoom);
+    if (!sameList(ids, domRef.current.ids)) {
+      domRef.current = {ids, set: new Set(ids)};
+      setDomIds(ids);
+    }
+    if (layerRef.current) {
+      layerRef.current.style.transform = `translate(${v.x}px, ${v.y}px) scale(${v.zoom})`;
+    }
+    container.dataset.zoom = v.zoom.toFixed(3);
+    container.dataset.domNodes = String(ids.length);
+    const ctx = canvasRef.current?.getContext('2d');
+    if (!ctx) return;
+    const stats = drawScene(ctx, {
+      scene,
+      viewport: v,
+      width,
+      height,
+      dpr,
+      theme: themeRef.current,
+      domNodes: domRef.current.set,
+    });
+    container.dataset.visibleNodes = String(stats.visibleNodes);
+  }, [scene]);
+
+  const invalidate = useCallback(() => {
+    if (!frameRef.current) frameRef.current = raf(draw);
+  }, [draw]);
+
+  const setViewport = useCallback(
+    (next: Viewport) => {
+      viewportRef.current = next;
+      invalidate();
+      onViewportChangeRef.current?.(next);
+    },
+    [invalidate]
+  );
+
+  const fit = useCallback(
+    (ids?: readonly string[]) => {
+      const {width, height} = sizeRef.current;
+      if (width === 0 || height === 0) return;
+      const rects = (ids && ids.length > 0 ? ids : [...scene.nodes.keys()])
+        .map(id => scene.nodes.get(id)?.rect)
+        .filter(r => r !== undefined);
+      const bounds =
+        rects.length > 0
+          ? rects.reduce((a, r) => {
+              const x = Math.min(a.x, r.x);
+              const y = Math.min(a.y, r.y);
+              return {
+                x,
+                y,
+                width: Math.max(a.x + a.width, r.x + r.width) - x,
+                height: Math.max(a.y + a.height, r.y + r.height) - y,
+              };
+            })
+          : {x: 0, y: 0, width: width, height: height};
+      setViewport(fitRect(bounds, width, height));
+    },
+    [scene, setViewport]
+  );
+
+  // 크기 · 화소 비율.
+  useEffect(() => {
+    const container = containerRef.current;
+    const canvas = canvasRef.current;
+    if (!container || !canvas) return;
+    let media: MediaQueryList | null = null;
+    const measure = () => {
+      const rect = container.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      sizeRef.current = {width: rect.width, height: rect.height, dpr};
+      canvas.width = Math.max(1, Math.round(rect.width * dpr));
+      canvas.height = Math.max(1, Math.round(rect.height * dpr));
+      canvas.style.width = `${rect.width}px`;
+      canvas.style.height = `${rect.height}px`;
+      if (!viewportRef.current && rect.width > 0) fit();
+      invalidate();
+    };
+    const watchDpr = () => {
+      media?.removeEventListener('change', onDpr);
+      media =
+        typeof window.matchMedia === 'function'
+          ? window.matchMedia(`(resolution: ${window.devicePixelRatio || 1}dppx)`)
+          : null;
+      media?.addEventListener('change', onDpr);
+    };
+    function onDpr() {
+      measure();
+      watchDpr();
+    }
+    const observer = new ResizeObserver(measure);
+    observer.observe(container);
+    measure();
+    watchDpr();
+    return () => {
+      observer.disconnect();
+      media?.removeEventListener('change', onDpr);
+    };
+  }, [fit, invalidate]);
+
+  // 테마.
+  useEffect(() => {
+    const read = () => {
+      if (containerRef.current)
+        themeRef.current = readCanvasTheme(containerRef.current);
+      invalidate();
+    };
+    read();
+    return watchTheme(read);
+  }, [invalidate]);
+
+  // 장면이 바뀌면 다시 그린다.
+  useEffect(() => {
+    invalidate();
+    return () => {
+      if (frameRef.current) cancelRaf(frameRef.current);
+      frameRef.current = 0;
+    };
+  }, [invalidate]);
+
+  // 휠은 화면이 밀리지 않게 passive 가 아닌 듣개로 받는다.
+  useEffect(() => {
+    const container = containerRef.current;
+    if (!container) return;
+    const onWheel = (e: WheelEvent) => {
+      const v = viewportRef.current;
+      if (!v) return;
+      e.preventDefault();
+      const box = container.getBoundingClientRect();
+      setViewport(
+        zoomAt(v, {x: e.clientX - box.left, y: e.clientY - box.top}, wheelFactor(e))
+      );
+    };
+    container.addEventListener('wheel', onWheel, {passive: false});
+    return () => container.removeEventListener('wheel', onWheel);
+  }, [setViewport]);
+
+  const spaceRef = useRef(false);
+  const panRef = useRef<{pointerId: number; x: number; y: number} | null>(null);
+  const [cursor, setCursor] = useState<'default' | 'grab' | 'grabbing'>('default');
+
+  const onPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    const startPan =
+      e.button === 1 || (e.button === 0 && (spaceRef.current || panOnDrag));
+    if (!startPan) return;
+    e.preventDefault();
+    containerRef.current?.focus({preventScroll: true});
+    e.currentTarget.setPointerCapture(e.pointerId);
+    panRef.current = {pointerId: e.pointerId, x: e.clientX, y: e.clientY};
+    setCursor('grabbing');
+  };
+  const onPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    const pan = panRef.current;
+    const v = viewportRef.current;
+    if (!pan || pan.pointerId !== e.pointerId || !v) return;
+    setViewport(panBy(v, e.clientX - pan.x, e.clientY - pan.y));
+    panRef.current = {...pan, x: e.clientX, y: e.clientY};
+  };
+  const endPan = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (panRef.current?.pointerId !== e.pointerId) return;
+    panRef.current = null;
+    setCursor(spaceRef.current ? 'grab' : 'default');
+  };
+  const onKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    if (e.target !== e.currentTarget) return;
+    if (e.key === ' ') {
+      e.preventDefault();
+      if (!spaceRef.current) {
+        spaceRef.current = true;
+        if (!panRef.current) setCursor('grab');
+      }
+      return;
+    }
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.key === 'Home') {
+      e.preventDefault();
+      fit();
+    } else if (e.key === 'f' || e.key === 'F') {
+      e.preventDefault();
+      fit(selectionRef.current);
+    }
+  };
+  const onKeyUp = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    if (e.key !== ' ') return;
+    spaceRef.current = false;
+    if (!panRef.current) setCursor('default');
+  };
+
+  return (
+    <div
+      ref={containerRef}
+      tabIndex={0}
+      role="application"
+      aria-roledescription="graph canvas"
+      data-testid="graph-canvas-next"
+      className={cn(
+        'relative h-full w-full overflow-hidden outline-none select-none',
+        className
+      )}
+      style={{cursor, touchAction: 'none'}}
+      onPointerDown={onPointerDown}
+      onPointerMove={onPointerMove}
+      onPointerUp={endPan}
+      onPointerCancel={endPan}
+      onKeyDown={onKeyDown}
+      onKeyUp={onKeyUp}
+      onBlur={() => {
+        spaceRef.current = false;
+        if (!panRef.current) setCursor('default');
+      }}
+    >
+      <canvas ref={canvasRef} className="absolute inset-0" aria-hidden />
+      <div
+        ref={layerRef}
+        className="pointer-events-none absolute top-0 left-0 origin-top-left"
+        data-testid="graph-dom-layer"
+      >
+        {domIds.map(id => {
+          const node = scene.nodes.get(id);
+          if (!node) return null;
+          return renderNode ? (
+            <div key={id}>{renderNode(node)}</div>
+          ) : (
+            <DefaultNodeBox key={id} node={node} />
+          );
+        })}
+      </div>
+    </div>
+  );
+}

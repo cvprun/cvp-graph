@@ -93,6 +93,14 @@ function SaveButton({onSave}: {onSave: (document: GraphDocumentBody) => void}) {
 편집 상태(노드 · 연결선 · 변수 · 되돌리기 기록 · 실행 기록)는 모듈 수준의 zustand 스토어(`useGraphEditor`) 하나에
 있다. `GraphEditor` 를 한 페이지에 둘 그리면 같은 그래프를 보인다. 그래프를 바꿀 때는 `graphKey` 를 바꾼다.
 
+### 새 편집기(만드는 중)
+
+`GraphEditorNext` 는 React Flow 없이 캔버스로 그리는 새 편집기다(docs/plans/blueprint-editor.md). 지금은 문서
+(`graphKey` · `initialDocument` · `graphId` · `nodes`)를 읽기 전용으로 그린다. 임시 이름이다: phase 22 에서
+`GraphEditor` 가 이것으로 바뀌고 이 이름은 없어진다. 캔버스 색은 CSS 변수 `--graph-canvas-background` ·
+`--graph-grid-minor` · `--graph-grid-major` · `--graph-pin-<타입>` 과 노드 · 프레임 변수에서 읽고, `<html>` 의 클래스나
+OS 설정이 바뀌면 다시 읽는다.
+
 ### 부품을 직접 조립하기
 
 `GraphCanvas` · `NodePalette` · `NodeInspector` · `VariablesPanel` · `ExecutionLog` · `EditorToolbar` 를 따로 내보낸다.
