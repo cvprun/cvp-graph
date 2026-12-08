@@ -245,6 +245,31 @@ describe('parallel map', () => {
     expect(one.messages.at(-1)).toBe('[30,11,22]');
   });
 
+  it('reports which lane takes each item', async () => {
+    const events: string[] = [];
+    await runWithClock(mapDoc(2), {
+      onParallel: e => {
+        expect(e).toMatchObject({
+          nodeId: 'map',
+          graphId: 'main',
+          mode: 'concurrent',
+          lanes: 2,
+          total: 3,
+        });
+        events.push(`${e.lane}:${e.item}:${e.state}`);
+      },
+    });
+    // 3 · 1 이 먼저 돌고, 1 이 끝난 줄이 2 를 맡는다.
+    expect(events).toEqual([
+      '0:0:start',
+      '1:1:start',
+      '1:1:done',
+      '1:2:start',
+      '0:0:done',
+      '1:2:done',
+    ]);
+  });
+
   it('reports an unknown function', async () => {
     const d = mapDoc(2);
     d.graphs[0].nodes[2].data.values.functionId = 'nope';

@@ -702,7 +702,9 @@
         "many": "{{count}} nodes selected.",
         "variable": "Variable",
         "collapsed": "Collapse",
-        "skipped": "Skip"
+        "skipped": "Skip",
+        "function": "Function",
+        "pickFunction": "Pick a function"
       },
       "problems": {
         "title": "Problems",
@@ -828,6 +830,46 @@
         "create": "New function",
         "newName": "newFunction",
         "detached": "Signature changed; removed wire {{from}} → {{to}}."
+      },
+      "export": {
+        "open": "Export code",
+        "button": "Export",
+        "title": "Export code",
+        "both": "Side by side",
+        "comments": "Comments",
+        "litHint": "Lines of {{count}} selected nodes are highlighted.",
+        "close": "Close",
+        "loadFailed": "Could not load the code generator.",
+        "loading": "Generating code…",
+        "copied": "Copied.",
+        "copy": "Copy {{language}} code",
+        "copyShort": "Copy",
+        "save": "Save {{language}} file",
+        "saveShort": "Save",
+        "cannot": "{{count}} nodes cannot be exported",
+        "noCode": "No code was generated because of errors. See the list above."
+      },
+      "threads": {
+        "title": "Threads",
+        "empty": "No parallel map has run yet.",
+        "mode": {
+          "thread": "Worker threads",
+          "concurrent": "Concurrent"
+        },
+        "progress": "{{done}} / {{total}}",
+        "worker": "Worker {{n}}",
+        "lane": "Lane {{n}}",
+        "idle": "idle",
+        "item": "item {{n}}"
+      },
+      "parallel": {
+        "title": "Parallel run",
+        "host": "The host can start worker threads",
+        "function": "The function can run in a worker thread",
+        "debug": "No breakpoints or watches",
+        "workers": "Splits the work across {{count}} worker threads.",
+        "concurrent": "Runs {{count}} at a time on one thread.",
+        "fallback": "If a condition fails it runs concurrently and the log says why."
       }
     }
   },

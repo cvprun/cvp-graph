@@ -34,6 +34,7 @@ export type {
   EngineHooks,
   EngineResult,
   FunctionModel,
+  ParallelProgress,
 } from '@/runtime/interpreter';
 
 export function findEventEntries<N extends GraphNode>(

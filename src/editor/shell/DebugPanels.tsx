@@ -234,3 +234,90 @@ export function CallStack({run, store, graphName, onGoTo}: Common) {
     </ol>
   );
 }
+
+/** 스레드 패널: 병렬 맵마다 전체 진행과 줄(작업자)마다 맡은 요소 · 끝낸 수. */
+export function ThreadPanel({run, store, graphName, onGoTo}: Common) {
+  const {t} = useGraphI18n();
+  const parallel = useStore(run, s => s.parallel);
+  const nodeName = useNodeName(store);
+  if (parallel.size === 0)
+    return (
+      <p className="px-3 py-2 text-xs text-muted-foreground">
+        {t('graph.shell.threads.empty')}
+      </p>
+    );
+  return (
+    <div
+      data-testid="thread-panel"
+      className="h-full space-y-3 overflow-y-auto px-3 py-2"
+    >
+      {[...parallel.values()].map(map => {
+        const percent =
+          map.total === 0 ? 100 : Math.round((map.done / map.total) * 100);
+        return (
+          <section key={`${map.graphId}:${map.nodeId}`} data-parallel={map.nodeId}>
+            <button
+              type="button"
+              className="flex w-full items-center gap-2 text-left text-xs hover:underline"
+              onClick={() => onGoTo(map.graphId, map.nodeId)}
+            >
+              <span className="font-semibold">{nodeName(map.graphId, map.nodeId)}</span>
+              <span className="text-muted-foreground">{graphName(map.graphId)}</span>
+              <span className="rounded bg-muted px-1.5 text-[10px]">
+                {t(`graph.shell.threads.mode.${map.mode}`)}
+              </span>
+              <span className="ml-auto font-mono" data-progress>
+                {t('graph.shell.threads.progress', {done: map.done, total: map.total})}
+              </span>
+            </button>
+            <div
+              role="progressbar"
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-valuenow={percent}
+              aria-label={nodeName(map.graphId, map.nodeId)}
+              className="mt-1 h-1.5 overflow-hidden rounded bg-muted"
+            >
+              <div
+                className={cn(
+                  'h-full transition-[width]',
+                  map.failed ? 'bg-destructive' : 'bg-(--graph-node-border-selected)'
+                )}
+                style={{width: `${percent}%`}}
+              />
+            </div>
+            <ul className="mt-1 grid grid-cols-[repeat(auto-fill,minmax(10rem,1fr))] gap-1">
+              {map.lanes.map((item, lane) => (
+                <li
+                  key={lane}
+                  data-lane={lane}
+                  className={cn(
+                    'flex items-center gap-1.5 rounded border border-border px-2 py-0.5 text-[11px]',
+                    item !== null && 'border-(--graph-node-border-selected)'
+                  )}
+                >
+                  <span className="font-medium">
+                    {t(
+                      map.mode === 'thread'
+                        ? 'graph.shell.threads.worker'
+                        : 'graph.shell.threads.lane',
+                      {n: lane + 1}
+                    )}
+                  </span>
+                  <span className="text-muted-foreground">
+                    {item === null
+                      ? t('graph.shell.threads.idle')
+                      : t('graph.shell.threads.item', {n: item + 1})}
+                  </span>
+                  <span className="ml-auto font-mono text-muted-foreground">
+                    {map.finished[lane] ?? 0}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        );
+      })}
+    </div>
+  );
+}

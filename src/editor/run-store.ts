@@ -12,7 +12,7 @@ import {
   type WatchEntry,
   type WatchSpec,
 } from '@/runtime/debug';
-import {createRuntime} from '@/runtime/engine';
+import {createRuntime, type ParallelProgress} from '@/runtime/engine';
 import {GraphRuntimeError} from '@/runtime/interpreter';
 
 /**
@@ -52,6 +52,59 @@ export interface RunState {
   paused: PausedState | null;
   /** 마지막 실행이 끝난 때. */
   finishedAt: number | null;
+  /** 병렬 맵 노드마다의 진행(스레드 패널). */
+  parallel: ReadonlyMap<string, ParallelRun>;
+}
+
+/** 병렬 맵 하나의 진행. `lanes[i]` 는 줄(작업자) i 가 지금 맡은 요소, 쉬면 null. */
+export interface ParallelRun {
+  nodeId: string;
+  graphId: string;
+  mode: ParallelProgress['mode'];
+  total: number;
+  done: number;
+  failed: boolean;
+  lanes: (number | null)[];
+  /** 줄마다 끝낸 요소 수. */
+  finished: number[];
+}
+
+function applyProgress(
+  prev: ParallelRun | undefined,
+  e: ParallelProgress
+): ParallelRun {
+  // 새로 시작한 맵(같은 노드를 다시 돌 때)은 처음부터 센다.
+  const fresh =
+    !prev ||
+    prev.total !== e.total ||
+    (e.state === 'start' && prev.done === prev.total);
+  const base: ParallelRun = fresh
+    ? {
+        nodeId: e.nodeId,
+        graphId: e.graphId,
+        mode: e.mode,
+        total: e.total,
+        done: 0,
+        failed: false,
+        lanes: Array.from({length: e.lanes}, () => null),
+        finished: Array.from({length: e.lanes}, () => 0),
+      }
+    : prev;
+  const lanes = [...base.lanes];
+  const finished = [...base.finished];
+  if (e.state === 'start') lanes[e.lane] = e.item;
+  else {
+    lanes[e.lane] = null;
+    if (e.state === 'done') finished[e.lane] = (finished[e.lane] ?? 0) + 1;
+  }
+  return {
+    ...base,
+    mode: e.mode,
+    lanes,
+    finished,
+    done: base.done + (e.state === 'done' ? 1 : 0),
+    failed: base.failed || e.state === 'error',
+  };
 }
 
 export interface RunRequest {
@@ -141,6 +194,7 @@ export function createRunStore(): RunStore {
       watchValues: new Map(),
       paused: null,
       finishedAt: null,
+      parallel: new Map(),
 
       async run(document, {nodes, host, entry}) {
         if (get().running) return;
@@ -163,6 +217,7 @@ export function createRunStore(): RunStore {
           outputs: new Map(),
           watchValues: new Map(),
           paused: null,
+          parallel: new Map(),
         });
         try {
           const result = await runtime.run(document, {
@@ -173,6 +228,12 @@ export function createRunStore(): RunStore {
             onNodeStart: id => bump(id, 1),
             onNodeEnd: id => bump(id, -1),
             onEdgeActive: lightEdge,
+            onParallel: e => {
+              const key = `${e.graphId}\u0000${e.nodeId}`;
+              const parallel = new Map(get().parallel);
+              parallel.set(key, applyProgress(parallel.get(key), e));
+              set({parallel});
+            },
           });
           const err = result.error;
           // 사용자가 멈춘 것은 오류가 아니다.

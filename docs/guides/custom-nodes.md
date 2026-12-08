@@ -174,10 +174,14 @@ const host = {
 - 아래이면 작업자를 쓰지 않고 동시 실행으로 돌리며 기록에 경고로 까닭을 남긴다(`Running concurrently instead of on
 threads: …`)
   - 호스트에 `spawnWorker` 가 없다
-  - 디버그 중이다
+  - 디버그 세션에 중단점 · 조사식이 있거나 한 단계 · 멈춤 중이다(`DebugController.allowsThreads()` 가 거짓). 빈
+    세션은 막지 않는다
   - 함수(와 그것이 부르는 함수)가 그래프 변수를 쓴다(지역 변수는 된다)
   - 실행 위치가 `frontend` · `backend` 인 노드, 호스트 기능(`requires`)을 쓰는 노드, 이벤트 노드가 있다
   - 배열의 요소가 원시 값 · 배열 · 보통 객체가 아니다(`isPortable`)
+
+실행 옵션 `onParallel(event)` 은 병렬 맵의 진행을 알린다: `{nodeId, graphId, mode, lane, lanes, item, total, state}`
+(`state` 는 `start` · `done` · `error`, `lane` 은 줄 · 작업자의 번호). 편집기의 스레드 패널이 이것을 쓴다.
 
 규약(`src/runtime/worker-protocol.ts`): 모든 메시지에 버전 `v`(지금 1)가 있고 다른 버전은 받지 않는다.
 

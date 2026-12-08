@@ -37,8 +37,25 @@ export interface EngineHooks {
   onNodeEnd?: (nodeId: string) => void;
   onEdgeActive?: (edgeId: string) => void;
   onLog?: (entry: ExecutionLogEntry) => void;
+  /** 병렬 맵의 진행: 줄마다 요소를 맡을 때 · 끝낼 때. 편집기의 스레드 패널이 쓴다. */
+  onParallel?: (event: ParallelProgress) => void;
   /** 디버그 세션(`DebugSession`). 없으면 중단점 · 조사식을 보지 않는다. */
   debug?: DebugController;
+}
+
+/**
+ * 병렬 맵의 진행. `lane` 은 한 번에 도는 줄(스레드 방식이면 작업자 하나)의 번호(0 부터, `lanes` 개), `item` 은
+ * 맡은 요소의 차례다. 스레드로 돌 수 없어 동시 실행으로 바꾸면 `mode` 는 `'concurrent'` 다.
+ */
+export interface ParallelProgress {
+  nodeId: string;
+  graphId: string;
+  mode: 'thread' | 'concurrent';
+  lane: number;
+  lanes: number;
+  item: number;
+  total: number;
+  state: 'start' | 'done' | 'error';
 }
 
 /** 인터프리터가 노드마다 부르는 디버거. `src/runtime/debug.ts` 의 `DebugSession` 이 이것이다. */
@@ -47,6 +64,11 @@ export interface DebugController {
   beforeNode(run: Interpreter, node: GraphNode, frame: Frame): Promise<void> | void;
   /** 노드(순수 노드 포함)를 돈 뒤. */
   afterNode(run: Interpreter, node: GraphNode, frame: Frame): void;
+  /**
+   * 병렬 맵을 작업자 스레드로 보내도 되는가(중단점 · 조사식 · 한 단계 · 멈춤 요청이 없을 때). 없으면 디버그 중에는
+   * 늘 주 스레드에서 돈다.
+   */
+  allowsThreads?(): boolean;
 }
 
 export interface EngineResult {
@@ -1111,6 +1133,23 @@ async function runParallelMap(
         : Object.fromEntries(fn.outputs.map(p => [p.name, outputs[p.id]]));
   };
   let next = 0;
+  const report = (
+    lane: number,
+    lanes: number,
+    item: number,
+    mode: ParallelProgress['mode'],
+    state: ParallelProgress['state']
+  ) =>
+    run.hooks.onParallel?.({
+      nodeId: node.id,
+      graphId: frame.graphId,
+      mode,
+      lane,
+      lanes,
+      item,
+      total: items.length,
+      state,
+    });
   if (node.data.values.mode === 'thread') {
     const why = threadBlocker(run, functionId, items);
     if (why) {
@@ -1124,10 +1163,14 @@ async function runParallelMap(
       const pool = run.workerPool() as WorkerPool;
       const isolation = run.isolation(functionId) as {functionIds: string[]};
       const {programId, program} = run.workerProgram(isolation.functionIds);
-      const thread = async (branch: Frame) => {
+      const lanes = Math.min(limit, items.length);
+      const thread = async (branch: Frame, lane: number) => {
         while (next < items.length) {
           run.checkAbort(branch);
           const i = next++;
+          const progress = (state: ParallelProgress['state']) =>
+            report(lane, lanes, i, 'thread', state);
+          progress('start');
           try {
             const result = await pool.run({
               programId,
@@ -1150,7 +1193,9 @@ async function runParallelMap(
               );
             }
             collect(i, result.outputs);
+            progress('done');
           } catch (err) {
+            progress('error');
             if (!(err instanceof WorkerTaskError)) {
               if (err instanceof Error && err.message === 'aborted') throw err;
               throw new GraphRuntimeError(
@@ -1178,7 +1223,10 @@ async function runParallelMap(
       await runTogether(
         run,
         frame,
-        Array.from({length: Math.min(limit, items.length)}, () => thread)
+        Array.from(
+          {length: lanes},
+          (_, lane) => (branch: Frame) => thread(branch, lane)
+        )
       );
       mergeOutputs(frame, node.id, {results});
       run.debug?.afterNode(run, node, frame);
@@ -1186,17 +1234,25 @@ async function runParallelMap(
       return;
     }
   }
-  const worker = async (branch: Frame) => {
+  const lanes = Math.min(limit, items.length);
+  const worker = async (branch: Frame, lane: number) => {
     while (next < items.length) {
       run.checkAbort(branch);
       const i = next++;
-      collect(i, await run.invokeFunction(functionId, argsOf(i), branch, node.id));
+      report(lane, lanes, i, 'concurrent', 'start');
+      try {
+        collect(i, await run.invokeFunction(functionId, argsOf(i), branch, node.id));
+      } catch (err) {
+        report(lane, lanes, i, 'concurrent', 'error');
+        throw err;
+      }
+      report(lane, lanes, i, 'concurrent', 'done');
     }
   };
   await runTogether(
     run,
     frame,
-    Array.from({length: Math.min(limit, items.length)}, () => worker)
+    Array.from({length: lanes}, (_, lane) => (branch: Frame) => worker(branch, lane))
   );
   mergeOutputs(frame, node.id, {results});
   run.debug?.afterNode(run, node, frame);
@@ -1210,7 +1266,8 @@ function threadBlocker(
   items: unknown[]
 ): string | null {
   if (!run.host.spawnWorker) return 'the host has no spawnWorker';
-  if (run.debug) return 'debugging runs on the main thread';
+  if (run.debug && !run.debug.allowsThreads?.())
+    return 'debugging runs on the main thread';
   const isolation = run.isolation(functionId);
   if (!isolation.ok) {
     const where = isolation.nodeId

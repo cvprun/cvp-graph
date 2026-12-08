@@ -3,6 +3,7 @@ import type {ReactNode} from 'react';
 import {
   ArrowDownToLine,
   ArrowUpFromLine,
+  FileCode,
   LayoutGrid,
   Pause,
   Play,
@@ -40,6 +41,8 @@ export interface ToolbarProps {
   onStop(): void;
   onLayout(): void;
   onCommands(): void;
+  /** 코드 내보내기 창을 연다. */
+  onExport(): void;
   end?: ReactNode;
 }
 
@@ -56,6 +59,7 @@ export default function Toolbar({
   onStop,
   onLayout,
   onCommands,
+  onExport,
   end,
 }: ToolbarProps) {
   const {t} = useGraphI18n();
@@ -186,6 +190,16 @@ export default function Toolbar({
       >
         <LayoutGrid className="h-3.5 w-3.5" />
         {t('graph.toolbar.layout')}
+      </Button>
+      <Button
+        type="button"
+        size="sm"
+        variant="secondary"
+        aria-label={t('graph.shell.export.open')}
+        onClick={onExport}
+      >
+        <FileCode className="h-3.5 w-3.5" />
+        {t('graph.shell.export.button')}
       </Button>
       <span
         data-testid="run-location"

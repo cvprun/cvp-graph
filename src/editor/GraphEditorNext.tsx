@@ -35,6 +35,7 @@ import {autoLayout} from '@/editor/shell/auto-layout';
 import BottomPanel, {type BottomTab, type ShellIssue} from '@/editor/shell/BottomPanel';
 import CanvasControls, {BOOKMARK_KIND} from '@/editor/shell/CanvasControls';
 import CommandPalette, {type PaletteItem} from '@/editor/shell/CommandPalette';
+import ExportDialog from '@/editor/shell/ExportDialog';
 import {formatValue} from '@/editor/shell/format-value';
 import FunctionPanel from '@/editor/shell/FunctionPanel';
 import GraphTabs from '@/editor/shell/GraphTabs';
@@ -344,6 +345,7 @@ export default function GraphEditorNext({
     editing.decor,
   ]);
   const selection = useMemo(() => [...selectedNodes], [selectedNodes]);
+  const watching = useStore(run, s => s.watches.length > 0);
   const currentFunction = document.functions.find(f => f.graph === openGraphId);
   const fresh =
     !viewport || (viewport.x === 0 && viewport.y === 0 && viewport.zoom === 1);
@@ -451,6 +453,7 @@ export default function GraphEditorNext({
   }, [store, scene]);
 
   const [paletteItems, setPaletteItems] = useState<PaletteItem[] | null>(null);
+  const [exporting, setExporting] = useState(false);
   const paletteDefs = useMemo(
     () => nodes.filter(d => !FUNCTION_KINDS.has(d.kind)),
     [nodes]
@@ -512,6 +515,7 @@ export default function GraphEditorNext({
         'Ctrl Y',
         readOnly || s.future.length === 0
       ),
+      command('export', t('graph.shell.export.open'), () => setExporting(true)),
       command(
         'extract-function',
         t('graph.shell.function.extract'),
@@ -612,6 +616,7 @@ export default function GraphEditorNext({
           location={location}
           onLayout={() => void layout()}
           onCommands={openPalette}
+          onExport={() => setExporting(true)}
           end={toolbarEnd}
         />
         {notice ? (
@@ -754,11 +759,33 @@ export default function GraphEditorNext({
                 />
               </div>
             ) : (
-              <InspectorPanel store={store} />
+              <InspectorPanel
+                store={store}
+                nodes={nodes}
+                host={host}
+                debugging={breakpoints.length > 0 || watching}
+              />
             )}
           </Panel>
         </Group>
         <StatusBar store={store} view={view} scene={scene} />
+        {exporting && (
+          <ExportDialog
+            document={document}
+            nodes={nodes}
+            graphId={openGraphId}
+            selected={selectedNodes}
+            graphName={graphName}
+            onGoTo={(target, nodeId) => {
+              setExporting(false);
+              goTo(target, nodeId);
+            }}
+            onClose={() => {
+              setExporting(false);
+              canvasRef.current?.focus();
+            }}
+          />
+        )}
         {paletteItems && (
           <CommandPalette
             items={paletteItems}

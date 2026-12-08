@@ -4,13 +4,19 @@ import {useStore} from 'zustand';
 import {ExecutionLogView} from '@/components/editor/ExecutionLog';
 import type {GraphIssue} from '@/core/issues';
 import type {RunStore} from '@/editor/run-store';
-import {BreakpointList, CallStack, WatchList} from '@/editor/shell/DebugPanels';
+import {
+  BreakpointList,
+  CallStack,
+  ThreadPanel,
+  WatchList,
+} from '@/editor/shell/DebugPanels';
 import type {EditorStore} from '@/editor/store';
 import {useGraphI18n} from '@/i18n/useGraphI18n';
 import {cn} from '@/ui/cn';
 
 /** 아래 패널: 실행 로그 · 문제 · 중단점 · 조사식 · 호출 스택 탭. 기록 · 문제를 누르면 그 노드로 간다. */
-export type BottomTab = 'log' | 'problems' | 'breakpoints' | 'watches' | 'stack';
+export type BottomTab =
+  'log' | 'problems' | 'breakpoints' | 'watches' | 'stack' | 'threads';
 
 /** 문제 패널의 항목: 검증 결과와 편집기가 더한 것(서명을 고쳐 끊긴 선). */
 export type ShellIssue = Omit<GraphIssue, 'code'> & {
@@ -41,6 +47,7 @@ export default function BottomPanel({
   const breakpoints = useStore(run, s => s.breakpoints.length);
   const watches = useStore(run, s => s.watches.length);
   const paused = useStore(run, s => s.paused !== null);
+  const threads = useStore(run, s => s.parallel.size);
   const logs = useStore(run, s => s.logs);
   const error = useStore(run, s => s.error);
   const running = useStore(run, s => s.running);
@@ -91,6 +98,7 @@ export default function BottomPanel({
         {tabButton('breakpoints', t('graph.shell.debug.breakpoints'), breakpoints)}
         {tabButton('watches', t('graph.shell.debug.watches'), watches)}
         {tabButton('stack', t('graph.shell.debug.callStack'), paused ? 1 : undefined)}
+        {tabButton('threads', t('graph.shell.threads.title'), threads)}
       </div>
       <div role="tabpanel" className="relative min-h-0 flex-1">
         {tab === 'log' ? (
@@ -111,6 +119,8 @@ export default function BottomPanel({
           />
         ) : tab === 'watches' ? (
           <WatchList run={run} store={store} graphName={graphName} onGoTo={onGoTo} />
+        ) : tab === 'threads' ? (
+          <ThreadPanel run={run} store={store} graphName={graphName} onGoTo={onGoTo} />
         ) : tab === 'stack' ? (
           <CallStack run={run} store={store} graphName={graphName} onGoTo={onGoTo} />
         ) : (

@@ -702,7 +702,9 @@
         "many": "노드 {{count}}개를 골랐습니다.",
         "variable": "변수",
         "collapsed": "접기",
-        "skipped": "건너뛰기"
+        "skipped": "건너뛰기",
+        "function": "함수",
+        "pickFunction": "함수 고르기"
       },
       "problems": {
         "title": "문제",
@@ -828,6 +830,46 @@
         "create": "새 함수",
         "newName": "새함수",
         "detached": "서명이 바뀌어 연결선 {{from}} → {{to}} 를 지웠습니다."
+      },
+      "export": {
+        "open": "코드 내보내기",
+        "button": "내보내기",
+        "title": "코드 내보내기",
+        "both": "나란히",
+        "comments": "주석 넣기",
+        "litHint": "고른 노드 {{count}}개의 줄을 밝혔습니다.",
+        "close": "닫기",
+        "loadFailed": "코드 생성 모듈을 읽지 못했습니다.",
+        "loading": "코드를 만드는 중입니다.",
+        "copied": "복사했습니다.",
+        "copy": "{{language}} 코드 복사",
+        "copyShort": "복사",
+        "save": "{{language}} 파일로 저장",
+        "saveShort": "저장",
+        "cannot": "내보낼 수 없는 노드 {{count}}개",
+        "noCode": "오류가 있어 코드를 만들지 않았습니다. 위 목록을 봅니다."
+      },
+      "threads": {
+        "title": "스레드",
+        "empty": "아직 병렬 맵을 실행하지 않았습니다.",
+        "mode": {
+          "thread": "작업자 스레드",
+          "concurrent": "동시 실행"
+        },
+        "progress": "{{done}} / {{total}}",
+        "worker": "작업자 {{n}}",
+        "lane": "줄 {{n}}",
+        "idle": "쉼",
+        "item": "요소 {{n}}"
+      },
+      "parallel": {
+        "title": "병렬 실행",
+        "host": "호스트가 작업자 스레드를 만들 수 있음",
+        "function": "함수를 작업자 스레드로 보낼 수 있음",
+        "debug": "중단점 · 조사식 없음",
+        "workers": "작업자 스레드 {{count}}개로 나눠 실행합니다.",
+        "concurrent": "한 스레드에서 {{count}}개씩 번갈아 실행합니다.",
+        "fallback": "조건이 맞지 않으면 동시 실행으로 바꾸고 실행 로그에 까닭을 남깁니다."
       }
     }
   },

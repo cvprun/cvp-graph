@@ -147,6 +147,17 @@ export class DebugSession implements DebugController {
   }
 
   /** 도는 중이면 다음 실행 노드에서 멈춘다. */
+  /** 중단점 · 조사식이 없고 한 단계 · 멈춤 중이 아니면 작업자 스레드로 보내도 된다. */
+  allowsThreads(): boolean {
+    return (
+      this.breakpointKeys.size === 0 &&
+      this.watchList.size === 0 &&
+      this.mode === 'run' &&
+      !this.pauseRequested &&
+      !this.stopped
+    );
+  }
+
   pause(): void {
     if (!this.pausedState) this.pauseRequested = true;
   }

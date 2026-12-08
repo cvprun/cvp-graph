@@ -8,6 +8,7 @@ import type {
 } from '@/core/document';
 import type {RuntimeHost, WorkerLike} from '@/core/host';
 import {baseNodes} from '@/nodes';
+import {DebugSession} from '@/runtime/debug';
 import {createRuntime, type RunOptions} from '@/runtime/engine';
 import {startGraphWorker, type WorkerPort} from '@/runtime/worker';
 import {WorkerPool} from '@/runtime/worker-pool';
@@ -218,6 +219,43 @@ describe('parallel map on worker threads', () => {
     // 걸음 수가 더해진다.
     const concurrent = await run(mapDoc('concurrent'));
     expect(r.stepCount).toBe(concurrent.stepCount);
+  });
+
+  it('reports the progress of each worker', async () => {
+    const events: string[] = [];
+    const r = await run(mapDoc('thread'), {
+      onParallel: e => {
+        expect(e).toMatchObject({mode: 'thread', lanes: 2, total: 3});
+        events.push(`${e.item}:${e.state}`);
+      },
+    });
+    expect(r.error).toBeUndefined();
+    expect(events.filter(e => e.endsWith('start')).sort()).toEqual([
+      '0:start',
+      '1:start',
+      '2:start',
+    ]);
+    expect(events.filter(e => e.endsWith('done')).sort()).toEqual([
+      '0:done',
+      '1:done',
+      '2:done',
+    ]);
+  });
+
+  it('uses threads under an idle debug session but not with breakpoints', async () => {
+    const idle = await run(mapDoc('thread'), {debug: new DebugSession()});
+    expect(idle.messages.at(-1)).toBe('[1,4,9]');
+    expect(FakeWorker.spawned.length).toBeGreaterThan(0);
+
+    const watched = await run(mapDoc('thread'), {
+      debug: new DebugSession({
+        watches: [{id: 'w', kind: 'variable', variableId: 'x'}],
+      }),
+    });
+    expect(FakeWorker.spawned).toHaveLength(0);
+    expect(watched.logs.find(l => l.level === 'warn')?.message).toBe(
+      'Running concurrently instead of on threads: debugging runs on the main thread'
+    );
   });
 
   it('falls back to running concurrently and says why', async () => {

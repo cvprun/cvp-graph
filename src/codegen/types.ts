@@ -12,6 +12,8 @@ export interface GenerateOptions {
   nodes: readonly NodeDef[];
   /** 머리 주석에 쓰는 이름. */
   name?: string;
+  /** 주석(주석 노드 · 함수 설명 · 원래 이름)을 넣는다. 기본 true. 머리 주석은 늘 넣는다. */
+  comments?: boolean;
 }
 
 export type CodegenIssueCode =

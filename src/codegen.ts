@@ -6,6 +6,7 @@ import {Generator} from '@/codegen/generate';
 import {jsBackend} from '@/codegen/js/backend';
 import {pythonBackend} from '@/codegen/python/backend';
 import type {Backend} from '@/codegen/backend';
+import {stripComments} from '@/codegen/strip';
 import type {CodeLanguage, GenerateOptions, GenerateResult} from '@/codegen/types';
 import {normalizeDocument} from '@/core/serialization';
 import type {GraphDocument, GraphDocumentV1} from '@/core/document';
@@ -45,7 +46,8 @@ export function generateCode(
     backend
   );
   const name = options.name ?? 'graph';
-  const module = generator.generate(name);
+  const generated = generator.generate(name);
+  const module = options.comments === false ? stripComments(generated) : generated;
   const issues = generator.issues;
   if (issues.some(issue => issue.severity === 'error')) {
     return {language: options.language, code: '', map: [], issues};

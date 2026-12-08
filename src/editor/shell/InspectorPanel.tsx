@@ -1,10 +1,15 @@
+import {useMemo} from 'react';
+
+import {Check, X} from 'lucide-react';
 import {useStore} from 'zustand';
 
 import InlineBoolInput from '@/components/inputs/InlineBoolInput';
 import InlineFloatInput from '@/components/inputs/InlineFloatInput';
 import InlineSelectInput from '@/components/inputs/InlineSelectInput';
 import InlineStringInput from '@/components/inputs/InlineStringInput';
-import type {SerializedNode} from '@/core/document';
+import type {GraphDocument, SerializedNode} from '@/core/document';
+import {calledFunctionId} from '@/core/functions';
+import type {RuntimeHost} from '@/core/host';
 import {
   resolveCategoryLabel,
   resolveChoiceLabel,
@@ -13,11 +18,13 @@ import {
   resolveOptionLabel,
   resolvePortLabel,
 } from '@/core/i18n';
-import type {PortDef} from '@/core/schema';
+import type {NodeDef, PortDef} from '@/core/schema';
 import {functionOfGraph, graphOf, patchNodeData} from '@/editor/document-ops';
+import {analyzeFunction} from '@/editor/function-info';
 import type {EditorStore} from '@/editor/store';
 import {useGraphI18n} from '@/i18n/useGraphI18n';
 import {Input} from '@/ui/input';
+import {parallelLimit} from '@/runtime/interpreter';
 import {Label} from '@/ui/label';
 
 /**
@@ -90,7 +97,96 @@ function PortValue({
   );
 }
 
-export default function InspectorPanel({store}: {store: EditorStore}) {
+/**
+ * 병렬 맵의 실행 방식 안내: 한 번에 도는 수, 스레드 방식이면 작업자 스레드로 보낼 조건(호스트 · 함수 · 디버그)을
+ * 하나씩 보인다. 조건이 맞지 않으면 실행은 동시 방식으로 바뀐다.
+ */
+function ParallelConditions({
+  document,
+  node,
+  nodes,
+  host,
+  debugging,
+}: {
+  document: GraphDocument;
+  node: SerializedNode;
+  nodes: readonly NodeDef[];
+  host?: RuntimeHost;
+  debugging: boolean;
+}) {
+  const {t} = useGraphI18n();
+  const functionId = calledFunctionId(node);
+  const info = useMemo(
+    () => (functionId ? analyzeFunction(document, functionId, nodes) : null),
+    [document, functionId, nodes]
+  );
+  const count = parallelLimit(node.data.values.concurrency);
+  const thread = node.data.values.mode === 'thread';
+  const conditions = [
+    {id: 'host', ok: Boolean(host?.spawnWorker), label: t('graph.shell.parallel.host')},
+    {
+      id: 'function',
+      ok: info?.isolation.ok ?? false,
+      label:
+        info && !info.isolation.ok
+          ? t('graph.shell.function.threadNo', {
+              reason: t(`graph.shell.function.isolation.${info.isolation.reason}`),
+            })
+          : t('graph.shell.parallel.function'),
+    },
+    {id: 'debug', ok: !debugging, label: t('graph.shell.parallel.debug')},
+  ];
+  return (
+    <div data-testid="parallel-conditions" className="space-y-1 text-xs">
+      <p className={HEADING}>{t('graph.shell.parallel.title')}</p>
+      <p data-parallel-workers>
+        {t(
+          thread ? 'graph.shell.parallel.workers' : 'graph.shell.parallel.concurrent',
+          {
+            count,
+          }
+        )}
+      </p>
+      {thread && (
+        <ul className="space-y-0.5">
+          {conditions.map(c => (
+            <li
+              key={c.id}
+              data-condition={c.id}
+              data-ok={c.ok}
+              className="flex items-start gap-1.5"
+            >
+              {c.ok ? (
+                <Check className="mt-0.5 size-3.5 shrink-0 text-(--graph-log-info)" />
+              ) : (
+                <X className="mt-0.5 size-3.5 shrink-0 text-(--graph-log-error)" />
+              )}
+              <span>{c.label}</span>
+            </li>
+          ))}
+          <li className="text-muted-foreground">
+            {t('graph.shell.parallel.fallback')}
+          </li>
+        </ul>
+      )}
+    </div>
+  );
+}
+
+export interface InspectorPanelProps {
+  store: EditorStore;
+  nodes?: readonly NodeDef[];
+  host?: RuntimeHost;
+  /** 중단점 · 조사식이 있다(병렬 맵이 주 스레드에서 돈다). */
+  debugging?: boolean;
+}
+
+export default function InspectorPanel({
+  store,
+  nodes = [],
+  host,
+  debugging = false,
+}: InspectorPanelProps) {
   const {t} = useGraphI18n();
   const selected = useStore(store, s => s.selectedNodes);
   const graphId = useStore(store, s => s.graphId);
@@ -132,6 +228,7 @@ export default function InspectorPanel({store}: {store: EditorStore}) {
     const ports = def?.inputs.filter(p => p.type !== 'exec') ?? [];
     const description = def ? resolveNodeDescription(def, t) : '';
     const usesVariable = node.kind === 'var/get' || node.kind === 'var/set';
+    const callsFunction = node.kind === 'fn/call' || node.kind === 'parallel/map';
     const runs = def?.inputs.some(p => p.type === 'exec') ?? false;
     content = (
       <>
@@ -177,6 +274,20 @@ export default function InspectorPanel({store}: {store: EditorStore}) {
             />
           </div>
         )}
+        {callsFunction && (
+          <div className="space-y-1">
+            <p className={HEADING}>{t('graph.shell.inspector.function')}</p>
+            <InlineSelectInput
+              value={calledFunctionId(node)}
+              onChange={next => patch(() => ({values: {functionId: next}}))}
+              options={document.functions.map(f => ({value: f.id, label: f.name}))}
+              placeholder={t('graph.shell.inspector.pickFunction')}
+              ariaLabel={t('graph.shell.inspector.function')}
+              disabled={readOnly}
+              className="w-full max-w-none"
+            />
+          </div>
+        )}
         {(def?.options ?? []).map(option => {
           const value = node.data.values[option.id];
           const label = resolveOptionLabel(option, t);
@@ -197,6 +308,15 @@ export default function InspectorPanel({store}: {store: EditorStore}) {
             </div>
           );
         })}
+        {node.kind === 'parallel/map' && (
+          <ParallelConditions
+            document={document}
+            node={node}
+            nodes={nodes}
+            host={host}
+            debugging={debugging}
+          />
+        )}
         {ports.length > 0 && (
           <div className="space-y-1.5">
             <p className={HEADING}>{t('graph.inspector.inputValues')}</p>

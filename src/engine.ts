@@ -22,6 +22,7 @@ export {
   type EngineResult,
   type FunctionModel,
   type GraphRuntime,
+  type ParallelProgress,
   type RunnableGraph,
   type RunnableModel,
   type RunOptions,

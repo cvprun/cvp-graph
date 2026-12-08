@@ -1,0 +1,245 @@
+import {act, fireEvent, render, screen, waitFor, within} from '@testing-library/react';
+import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
+
+import type {GraphDocument} from '@/core/document';
+import {defineNode, t} from '@/core/define-node';
+import type {NodeDef} from '@/core/schema';
+import GraphEditorNext from '@/editor/GraphEditorNext';
+import {baseNodes} from '@/nodes';
+
+// 화면 = 세계 + (100, 100).
+const wire = (
+  id: string,
+  source: string,
+  sourceHandle: string,
+  target: string,
+  targetHandle: string,
+  portType = 'exec'
+) => ({
+  id,
+  source,
+  sourceHandle,
+  target,
+  targetHandle,
+  portType: portType as 'exec',
+});
+
+const DOC: GraphDocument = {
+  version: 2,
+  graphs: [
+    {
+      id: 'main',
+      viewport: {x: 100, y: 100, zoom: 1},
+      nodes: [
+        {
+          id: 'start',
+          kind: 'event/on-start',
+          position: {x: 0, y: 0},
+          data: {values: {}},
+        },
+        {
+          id: 'print',
+          kind: 'debug/print',
+          position: {x: 400, y: 0},
+          data: {values: {message: 'hello'}},
+        },
+      ],
+      edges: [wire('e1', 'start', 'exec', 'print', 'exec')],
+    },
+  ],
+  functions: [],
+  variables: [],
+};
+
+// 병렬 맵: [1, 2, 3] 을 두 줄로 나눠 함수(그대로 돌려줌)에 넘긴다.
+const MAP_DOC: GraphDocument = {
+  version: 2,
+  graphs: [
+    {
+      id: 'main',
+      viewport: {x: 100, y: 100, zoom: 1},
+      nodes: [
+        {
+          id: 'start',
+          kind: 'event/on-start',
+          position: {x: 0, y: 0},
+          data: {values: {}},
+        },
+        {
+          id: 'arr',
+          kind: 'array/create',
+          position: {x: 0, y: 300},
+          data: {values: {item0: 1, item1: 2, item2: 3}},
+        },
+        {
+          id: 'map',
+          kind: 'parallel/map',
+          position: {x: 400, y: 0},
+          data: {values: {functionId: 'fn_1', concurrency: 2}},
+        },
+      ],
+      edges: [
+        wire('e1', 'start', 'exec', 'map', 'exec'),
+        wire('e2', 'arr', 'array', 'map', 'array', 'array'),
+      ],
+    },
+    {
+      id: 'body',
+      viewport: {x: 0, y: 0, zoom: 1},
+      nodes: [
+        {id: 'in', kind: 'fn/entry', position: {x: 0, y: 0}, data: {values: {}}},
+        {id: 'ret', kind: 'fn/return', position: {x: 400, y: 0}, data: {values: {}}},
+      ],
+      edges: [
+        wire('b1', 'in', 'exec', 'ret', 'exec'),
+        wire('b2', 'in', 'in0', 'ret', 'out0', 'float'),
+      ],
+    },
+  ],
+  functions: [
+    {
+      id: 'fn_1',
+      name: 'same',
+      description: '',
+      inputs: [{id: 'in0', name: 'item', type: 'float'}],
+      outputs: [{id: 'out0', name: 'out', type: 'float'}],
+      pure: false,
+      graph: 'body',
+      variables: [],
+    },
+  ],
+  variables: [],
+};
+
+const at = (x: number, y: number) => ({clientX: x + 100, clientY: y + 100});
+
+beforeEach(() => {
+  vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({
+    x: 0,
+    y: 0,
+    left: 0,
+    top: 0,
+    width: 1000,
+    height: 600,
+    right: 1000,
+    bottom: 600,
+    toJSON: () => ({}),
+  });
+});
+afterEach(() => vi.restoreAllMocks());
+
+async function setup(doc: GraphDocument, nodes?: readonly NodeDef[]) {
+  render(<GraphEditorNext graphKey="g" initialDocument={doc} nodes={nodes} />);
+  await act(async () => {
+    await new Promise(resolve => setTimeout(resolve, 20));
+  });
+  const canvas = screen.getByTestId('graph-canvas-next');
+  const click = (p: {clientX: number; clientY: number}, extra = {}) => {
+    fireEvent.pointerDown(canvas, {button: 0, pointerId: 1, ...p, ...extra});
+    fireEvent.pointerUp(canvas, {pointerId: 1, ...p});
+  };
+  return {canvas, click};
+}
+
+describe('export screen', () => {
+  it('shows highlighted code for the selected node, both languages and the comment switch', async () => {
+    const {click} = await setup(DOC);
+    click(at(450, 10));
+    fireEvent.click(screen.getByRole('button', {name: '코드 내보내기'}));
+    const js = await screen.findByTestId('export-code-js');
+    const lit = js.querySelectorAll('[data-lit]');
+    expect(lit.length).toBeGreaterThan(0);
+    expect([...lit].map(l => l.textContent).join('\n')).toContain('"hello"');
+    // 예약어에 색을 칠한다.
+    expect(within(js).getAllByText('async')[0]).toHaveClass(
+      'text-(--graph-code-keyword)'
+    );
+
+    fireEvent.click(screen.getByRole('button', {name: '나란히'}));
+    expect(screen.getByTestId('export-code-js')).toBeInTheDocument();
+    const py = screen.getByTestId('export-code-python');
+    expect(py).toHaveTextContent('async def on_start');
+    expect(py.querySelectorAll('[data-lit]').length).toBeGreaterThan(0);
+
+    fireEvent.click(screen.getByRole('button', {name: 'Python'}));
+    expect(screen.queryByTestId('export-code-js')).toBeNull();
+    fireEvent.click(screen.getByRole('checkbox', {name: '주석 넣기'}));
+    expect(screen.getByTestId('export-code-python')).toHaveTextContent('Generated by');
+
+    const writeText = vi.fn(() => Promise.resolve());
+    Object.defineProperty(navigator, 'clipboard', {
+      value: {writeText},
+      configurable: true,
+    });
+    fireEvent.click(screen.getByRole('button', {name: 'Python 코드 복사'}));
+    expect(writeText).toHaveBeenCalledWith(expect.stringContaining('async def main'));
+    await screen.findByText('복사했습니다.');
+
+    fireEvent.keyDown(screen.getByRole('dialog'), {key: 'Escape'});
+    expect(screen.queryByTestId('export-dialog')).toBeNull();
+  });
+
+  it('lists nodes that cannot be exported and goes to them', async () => {
+    const custom = defineNode({
+      kind: 'my/thing',
+      label: 'Thing',
+      category: 'Utility',
+      inputs: {exec: t.exec()},
+      outputs: {exec: t.exec()},
+      run: () => ({exec: true}),
+    });
+    const doc = structuredClone(DOC);
+    doc.graphs[0].nodes.push({
+      id: 'thing',
+      kind: 'my/thing',
+      position: {x: 400, y: 300},
+      data: {values: {}},
+    });
+    doc.graphs[0].edges.push(wire('e2', 'print', 'exec', 'thing', 'exec'));
+    await setup(doc, [...baseNodes, custom]);
+    fireEvent.click(screen.getByRole('button', {name: '코드 내보내기'}));
+    const issues = await screen.findByTestId('export-issues-js');
+    expect(issues).toHaveTextContent('my/thing');
+    expect(screen.getByTestId('export-code-js')).toHaveTextContent(
+      '오류가 있어 코드를 만들지 않았습니다'
+    );
+    fireEvent.click(within(issues).getByRole('button'));
+    expect(screen.queryByTestId('export-dialog')).toBeNull();
+    expect(screen.getByTestId('status-bar')).toHaveTextContent('고름 1');
+  });
+});
+
+describe('parallel screens', () => {
+  it('shows how a parallel map runs and the thread conditions', async () => {
+    const doc = structuredClone(MAP_DOC);
+    doc.graphs[0].nodes[2].data.values.mode = 'thread';
+    const {canvas, click} = await setup(doc);
+    click(at(450, 10));
+    const box = screen.getByTestId('parallel-conditions');
+    expect(box).toHaveTextContent('작업자 스레드 2개로 나눠 실행합니다.');
+    const cond = (id: string) => box.querySelector(`[data-condition="${id}"]`);
+    expect(cond('host')).toHaveAttribute('data-ok', 'false');
+    expect(cond('function')).toHaveAttribute('data-ok', 'true');
+    expect(cond('debug')).toHaveAttribute('data-ok', 'true');
+    fireEvent.keyDown(canvas, {key: 'F9'});
+    expect(cond('debug')).toHaveAttribute('data-ok', 'false');
+    expect(screen.getByRole('combobox', {name: '함수'})).toHaveValue('fn_1');
+  });
+
+  it('shows the progress of each lane in the thread panel', async () => {
+    await setup(MAP_DOC);
+    fireEvent.click(screen.getByRole('button', {name: '그래프 실행'}));
+    await waitFor(() =>
+      expect(screen.getByRole('button', {name: '그래프 실행'})).toBeEnabled()
+    );
+    fireEvent.click(screen.getByRole('tab', {name: /스레드/}));
+    const map = document.querySelector('[data-parallel="map"]') as HTMLElement;
+    expect(map).toHaveTextContent('동시 실행');
+    expect(map.querySelector('[data-progress]')).toHaveTextContent('3 / 3');
+    expect(map.querySelectorAll('[data-lane]')).toHaveLength(2);
+    expect(within(map).getByRole('progressbar')).toHaveAttribute(
+      'aria-valuenow',
+      '100'
+    );
+  });
+});
