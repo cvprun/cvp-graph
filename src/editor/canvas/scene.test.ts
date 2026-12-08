@@ -175,3 +175,44 @@ describe('scene', () => {
     expect(pickDomNodes(big, area, 0.3)).toEqual([]);
   });
 });
+
+describe('scene sync', () => {
+  const start = node('s', 'event/on-start', 0, 0);
+  const print = node('p', 'debug/print', 400, 0);
+  const edge = {
+    id: 'e',
+    source: 's',
+    sourceHandle: 'exec',
+    target: 'p',
+    targetHandle: 'exec',
+    portType: 'exec' as const,
+  };
+
+  it('follows moved, changed, added and removed nodes and edges', () => {
+    const scene = buildScene(
+      {id: 'main', nodes: [start, print], edges: [edge]},
+      resolver
+    );
+    const v0 = scene.version;
+    expect(scene.sync({nodes: [start, print], edges: [edge]})).toBe(false);
+    expect(scene.version).toBe(v0);
+
+    const moved = {...print, position: {x: 500, y: 100}};
+    expect(scene.sync({nodes: [start, moved], edges: [edge]})).toBe(true);
+    expect(scene.nodes.get('p')?.rect.x).toBe(500);
+    expect(scene.edges.get('e')?.curve.to.x).toBe(500);
+    expect(scene.nodeIndex.queryPoint({x: 510, y: 110})).toEqual(['p']);
+    expect(scene.nodeIndex.queryPoint({x: 410, y: 10})).toEqual([]);
+
+    const skipped = {...moved, data: {values: {}, skipped: true}};
+    scene.sync({nodes: [start, skipped], edges: [edge]});
+    expect(scene.nodes.get('p')?.skipped).toBe(true);
+    expect(scene.edges.get('e')?.skipped).toBe(true);
+
+    scene.sync({nodes: [start], edges: [edge]});
+    expect(scene.nodes.has('p')).toBe(false);
+    expect(scene.edges.size).toBe(0);
+    expect(scene.isLinked('s', 'exec', 'out')).toBe(false);
+    expect(scene.version).toBeGreaterThan(v0);
+  });
+});

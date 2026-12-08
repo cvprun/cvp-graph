@@ -14,6 +14,11 @@ import {
   pickDomNodes,
   type CanvasDecor,
 } from '@/editor/canvas/renderer';
+import {
+  isEditableTarget,
+  type CanvasInteraction,
+  type PointerInfo,
+} from '@/editor/canvas/interaction';
 import type {Scene, SceneNode} from '@/editor/canvas/scene';
 import {
   FALLBACK_THEME,
@@ -24,6 +29,7 @@ import {
 import {
   fitRect,
   panBy,
+  toWorld,
   visibleRect,
   zoomAt,
   type Viewport,
@@ -39,6 +45,11 @@ import {cn} from '@/ui/cn';
 
 export interface GraphCanvasNextProps {
   scene: Scene;
+  /** 장면을 고칠 때마다 바뀌는 수(`Scene.version`). 바뀌면 다시 그린다. */
+  version?: number;
+  interaction?: CanvasInteraction;
+  /** DOM 층(세계 좌표) 위에 더 그릴 것(상자 고르기 등). */
+  layerOverlay?: ReactNode;
   /** 처음 뷰포트. 없으면 전체 보기. */
   initialViewport?: Viewport;
   onViewportChange?(viewport: Viewport): void;
@@ -77,6 +88,9 @@ function sameList(a: readonly string[], b: readonly string[]): boolean {
 
 export default function GraphCanvasNext({
   scene,
+  version = 0,
+  interaction,
+  layerOverlay,
   initialViewport,
   onViewportChange,
   selection,
@@ -239,7 +253,7 @@ export default function GraphCanvasNext({
     };
     id = raf(tick);
     return () => cancelRaf(id);
-  }, [decor, invalidate]);
+  }, [decor, version, invalidate]);
   useEffect(() => {
     invalidate();
     return () => {
@@ -298,12 +312,32 @@ export default function GraphCanvasNext({
   const panRef = useRef<{pointerId: number; x: number; y: number} | null>(null);
   const [cursor, setCursor] = useState<'default' | 'grab' | 'grabbing'>('default');
 
+  /** 편집 입력이 붙잡은 포인터. */
+  const capturedRef = useRef<number | null>(null);
+  const pointerInfo = (e: {clientX: number; clientY: number}): PointerInfo | null => {
+    const v = viewportRef.current;
+    const container = containerRef.current;
+    if (!v || !container) return null;
+    const box = container.getBoundingClientRect();
+    const screen = {x: e.clientX - box.left, y: e.clientY - box.top};
+    return {screen, world: toWorld(v, screen), zoom: v.zoom};
+  };
+
   const onPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (isEditableTarget(e.target)) return;
     const startPan =
       e.button === 1 || (e.button === 0 && (spaceRef.current || panOnDrag));
-    if (!startPan) return;
-    e.preventDefault();
     containerRef.current?.focus({preventScroll: true});
+    if (!startPan) {
+      const at = pointerInfo(e);
+      if (at && interaction?.pointerDown?.(e, at)) {
+        e.preventDefault();
+        e.currentTarget.setPointerCapture(e.pointerId);
+        capturedRef.current = e.pointerId;
+      }
+      return;
+    }
+    e.preventDefault();
     e.currentTarget.setPointerCapture(e.pointerId);
     panRef.current = {pointerId: e.pointerId, x: e.clientX, y: e.clientY};
     setCursor('grabbing');
@@ -311,17 +345,31 @@ export default function GraphCanvasNext({
   const onPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
     const pan = panRef.current;
     const v = viewportRef.current;
-    if (!pan || pan.pointerId !== e.pointerId || !v) return;
+    if (!pan || pan.pointerId !== e.pointerId || !v) {
+      const at = pointerInfo(e);
+      if (at) interaction?.pointerMove?.(e, at);
+      return;
+    }
     setViewport(panBy(v, e.clientX - pan.x, e.clientY - pan.y));
     panRef.current = {...pan, x: e.clientX, y: e.clientY};
   };
   const endPan = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (capturedRef.current === e.pointerId) {
+      capturedRef.current = null;
+      const at = pointerInfo(e);
+      if (at) interaction?.pointerUp?.(e, at);
+      return;
+    }
     if (panRef.current?.pointerId !== e.pointerId) return;
     panRef.current = null;
     setCursor(spaceRef.current ? 'grab' : 'default');
   };
   const onKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
-    if (e.target !== e.currentTarget) return;
+    if (isEditableTarget(e.target)) return;
+    if (interaction?.keyDown?.(e)) {
+      e.preventDefault();
+      return;
+    }
     if (e.key === ' ') {
       e.preventDefault();
       if (!spaceRef.current) {
@@ -363,6 +411,15 @@ export default function GraphCanvasNext({
       onPointerCancel={endPan}
       onKeyDown={onKeyDown}
       onKeyUp={onKeyUp}
+      onDragOver={e => {
+        if (interaction?.dragOver?.(e)) e.preventDefault();
+      }}
+      onDrop={e => {
+        const at = pointerInfo(e);
+        if (!at || !interaction?.drop) return;
+        e.preventDefault();
+        interaction.drop(e, at);
+      }}
       onBlur={() => {
         spaceRef.current = false;
         if (!panRef.current) setCursor('default');
@@ -390,9 +447,11 @@ export default function GraphCanvasNext({
                 error: decor.errorNodes?.get(id),
                 breakpoint: decor.breakpoints?.has(id),
               }}
+              pinState={decor.pinState}
             />
           );
         })}
+        {layerOverlay}
       </div>
     </div>
   );

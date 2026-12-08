@@ -95,9 +95,23 @@ function SaveButton({onSave}: {onSave: (document: GraphDocumentBody) => void}) {
 
 ### 새 편집기(만드는 중)
 
-`GraphEditorNext` 는 React Flow 없이 캔버스로 그리는 새 편집기다(docs/plans/blueprint-editor.md). 지금은 문서
-(`graphKey` · `initialDocument` · `graphId` · `nodes`)를 읽기 전용으로 그린다. 임시 이름이다: phase 22 에서
-`GraphEditor` 가 이것으로 바뀌고 이 이름은 없어진다. 캔버스 색은 CSS 변수 `--graph-canvas-background` ·
+`GraphEditorNext` 는 React Flow 없이 캔버스로 그리는 새 편집기다(docs/plans/blueprint-editor.md). 임시 이름이다:
+phase 22 에서 `GraphEditor` 가 이것으로 바뀌고 이 이름은 없어진다.
+
+| prop               | 뜻                                                                                 |
+| ------------------ | ---------------------------------------------------------------------------------- |
+| `graphKey`         | 그래프를 가리키는 키. 바뀌면 `initialDocument` 를 다시 읽고 되돌리기 기록을 비운다 |
+| `initialDocument`  | 처음 문서(버전 1 이면 올린다)                                                      |
+| `graphId`          | 처음 열 그래프(기본 `main`)                                                        |
+| `readOnly`         | 고르기 · 복사 · 화면 옮기기만 된다                                                 |
+| `onDocumentChange` | 문서가 바뀔 때마다 문서 전체(v2)를 넘긴다. 고르기 · 화면 옮기기는 바뀜이 아니다    |
+| `nodes`            | 노드 정의(기본 `baseNodes`)                                                        |
+
+편집기마다 스토어가 하나라 한 페이지에 여럿을 둘 수 있다(지금의 `GraphEditor` 와 다르다). 클립보드는 편집기 사이에
+함께 쓴다. 편집: 누르기 · Shift 누르기 · 빈 곳 끌기(상자) · Ctrl A 로 고르고, 끌어 옮기고(프레임은 머리를 잡으면 안의
+노드와 함께), 핀을 끌어 잇는다(맞는 핀은 밝아지고 타입이 다르면 변환 노드를 끼운다). Ctrl + 핀 끌기는 연결 옮기기,
+Alt + 핀 클릭은 끊기다. Delete · Ctrl C/V/D/Z/Y 와 팔레트 · 변수 끌어 놓기(`application/cvp-node-kind` ·
+`application/cvp-graph-variable`, Alt 를 누르고 놓으면 변수 쓰기)가 된다. 캔버스 색은 CSS 변수 `--graph-canvas-background` ·
 `--graph-grid-minor` · `--graph-grid-major` · `--graph-pin-<타입>` · `--graph-memo-*` 과 노드 · 프레임 변수에서 읽고,
 `<html>` 의 클래스나 OS 설정이 바뀌면 다시 읽는다. 노드는 형태(이벤트 · 실행 · 순수 · 간략 · 변수 알약 · 함수 호출 ·
 리라우트 · 프레임 · 메모)마다 다르게 그리고, 핀은 타입마다 모양(실행 오각형 · 배열 둥근 사각형 · 객체 육각형 · 그 밖은

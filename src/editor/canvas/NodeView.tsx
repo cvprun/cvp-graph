@@ -11,6 +11,7 @@ import {
   type NodeBadge,
 } from '@/editor/canvas/node-style';
 import PinIcon from '@/editor/canvas/PinIcon';
+import type {CanvasDecor} from '@/editor/canvas/renderer';
 import {
   COMPACT_PADDING,
   HEADER_HEIGHT,
@@ -39,6 +40,8 @@ export interface NodeViewState {
 export interface NodeViewProps {
   node: SceneNode;
   scene: Scene;
+  /** 잇는 중에 핀마다 받을 수 있는지. */
+  pinState?: CanvasDecor['pinState'];
   state?: NodeViewState;
   onValueChange?(nodeId: string, key: string, value: unknown): void;
 }
@@ -141,7 +144,43 @@ function Breakpoint({on}: {on?: boolean}) {
   );
 }
 
-export default function NodeView({node, scene, state, onValueChange}: NodeViewProps) {
+function Pin({
+  node,
+  port,
+  side,
+  linked,
+  pinState,
+}: {
+  node: string;
+  port: ScenePort;
+  side: 'in' | 'out';
+  linked: boolean;
+  pinState?: CanvasDecor['pinState'];
+}) {
+  const state = pinState?.(node, port.id, side, port.type);
+  return (
+    <span
+      data-pin={`${port.id}:${side}`}
+      data-pin-state={state}
+      className={cn(
+        'flex rounded-full',
+        state === 'no' && 'opacity-25',
+        (state === 'ok' || state === 'convert') &&
+          'ring-2 ring-(--graph-node-border-selected)'
+      )}
+    >
+      <PinIcon type={port.type} linked={linked} />
+    </span>
+  );
+}
+
+export default function NodeView({
+  node,
+  scene,
+  state,
+  pinState,
+  onValueChange,
+}: NodeViewProps) {
   const {t} = useGraphI18n();
   const {rect, form} = node;
   const common = {
@@ -173,7 +212,13 @@ export default function NodeView({node, scene, state, onValueChange}: NodeViewPr
         <span className="truncate">{node.label}</span>
         {out && (
           <span className="mr-[-6px] ml-auto">
-            <PinIcon type={out.type} linked={linked(out, 'out')} />
+            <Pin
+              node={node.id}
+              port={out}
+              side="out"
+              linked={linked(out, 'out')}
+              pinState={pinState}
+            />
           </span>
         )}
         <Breakpoint on={state?.breakpoint} />
@@ -281,7 +326,13 @@ export default function NodeView({node, scene, state, onValueChange}: NodeViewPr
               const isLinked = linked(port, 'in');
               return (
                 <Row key={port.id} style={{paddingLeft: 1}}>
-                  <PinIcon type={port.type} linked={isLinked} />
+                  <Pin
+                    node={node.id}
+                    port={port}
+                    side="in"
+                    linked={isLinked}
+                    pinState={pinState}
+                  />
                   {!compact && port.label && (
                     <span className="truncate">{port.label}</span>
                   )}
@@ -311,7 +362,13 @@ export default function NodeView({node, scene, state, onValueChange}: NodeViewPr
                 {!compact && port.label && (
                   <span className="truncate">{port.label}</span>
                 )}
-                <PinIcon type={port.type} linked={linked(port, 'out')} />
+                <Pin
+                  node={node.id}
+                  port={port}
+                  side="out"
+                  linked={linked(port, 'out')}
+                  pinState={pinState}
+                />
               </Row>
             ))}
           </div>

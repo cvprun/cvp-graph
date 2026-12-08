@@ -60,7 +60,16 @@ export interface CanvasDecor {
   errorNodes?: ReadonlyMap<string, string>;
   errorEdges?: ReadonlySet<string>;
   breakpoints?: ReadonlySet<string>;
+  /** 잇는 중에 핀마다 받을 수 있는지(`ok` · `convert` 는 밝게, `no` 는 흐리게). */
+  pinState?(
+    node: string,
+    handle: string,
+    side: 'in' | 'out',
+    type: GraphPortType
+  ): PinState | undefined;
 }
+
+export type PinState = 'ok' | 'convert' | 'no';
 
 export const NO_DECOR: CanvasDecor = {};
 
@@ -216,7 +225,8 @@ function drawNodeBody(
   node: SceneNode,
   scene: Scene,
   theme: CanvasTheme,
-  zoom: number
+  zoom: number,
+  decor: CanvasDecor
 ) {
   const r = node.rect;
   const header = node.form !== 'compact' && node.form !== 'pill';
@@ -265,30 +275,35 @@ function drawNodeBody(
     ctx.textAlign = 'start';
   }
   if (node.collapsed) return;
-  for (const port of node.inputs) {
-    const point = scene.portPoint(node.id, port.id, 'in');
-    if (point)
+  const alpha = ctx.globalAlpha;
+  for (const [side, list] of [
+    ['in', node.inputs],
+    ['out', node.outputs],
+  ] as const) {
+    for (const port of list) {
+      const point = scene.portPoint(node.id, port.id, side);
+      if (!point) continue;
+      const state = decor.pinState?.(node.id, port.id, side, port.type);
+      const x = side === 'in' ? point.x + 8 : point.x - 8;
+      ctx.globalAlpha = state === 'no' ? alpha * 0.25 : alpha;
       drawPin(
         ctx,
-        point.x + 8,
+        x,
         point.y,
         port.type,
-        scene.isLinked(node.id, port.id, 'in'),
+        scene.isLinked(node.id, port.id, side),
         theme
       );
+      if (state === 'ok' || state === 'convert') {
+        ctx.beginPath();
+        ctx.arc(x, point.y, 8, 0, Math.PI * 2);
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = theme.nodeSelected;
+        ctx.stroke();
+      }
+    }
   }
-  for (const port of node.outputs) {
-    const point = scene.portPoint(node.id, port.id, 'out');
-    if (point)
-      drawPin(
-        ctx,
-        point.x - 8,
-        point.y,
-        port.type,
-        scene.isLinked(node.id, port.id, 'out'),
-        theme
-      );
-  }
+  ctx.globalAlpha = alpha;
 }
 
 function drawNode(
@@ -296,7 +311,8 @@ function drawNode(
   node: SceneNode,
   scene: Scene,
   theme: CanvasTheme,
-  zoom: number
+  zoom: number,
+  decor: CanvasDecor
 ) {
   const r = node.rect;
   if (zoom < BLOCK_ZOOM && node.form !== 'memo') {
@@ -322,7 +338,7 @@ function drawNode(
     return;
   }
   ctx.globalAlpha = node.skipped ? 0.45 : 1;
-  drawNodeBody(ctx, node, scene, theme, zoom);
+  drawNodeBody(ctx, node, scene, theme, zoom, decor);
   ctx.globalAlpha = 1;
 }
 
@@ -468,7 +484,7 @@ export function drawScene(ctx: Ctx, p: DrawParams): DrawStats {
     if (edge) edges.push(edge);
   }
   drawEdges(ctx, p, edges, level);
-  for (const node of nodes) drawNode(ctx, node, scene, theme, v.zoom);
+  for (const node of nodes) drawNode(ctx, node, scene, theme, v.zoom, decor);
   for (const node of nodes) drawNodeDecor(ctx, node, decor, theme, v.zoom);
   return {
     nodes: nodes.length + frames.length,
