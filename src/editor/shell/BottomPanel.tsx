@@ -12,12 +12,17 @@ import {cn} from '@/ui/cn';
 /** 아래 패널: 실행 로그 · 문제 · 중단점 · 조사식 · 호출 스택 탭. 기록 · 문제를 누르면 그 노드로 간다. */
 export type BottomTab = 'log' | 'problems' | 'breakpoints' | 'watches' | 'stack';
 
+/** 문제 패널의 항목: 검증 결과와 편집기가 더한 것(서명을 고쳐 끊긴 선). */
+export type ShellIssue = Omit<GraphIssue, 'code'> & {
+  code: GraphIssue['code'] | 'edge-detached';
+};
+
 export interface BottomPanelProps {
   run: RunStore;
   store: EditorStore;
   tab: BottomTab;
   onTab(tab: BottomTab): void;
-  issues: readonly GraphIssue[];
+  issues: readonly ShellIssue[];
   /** 노드로 간다(그래프를 열고 고르고 가운데로). */
   onGoTo(graphId: string | undefined, nodeId: string): void;
   graphName(graphId: string): string;

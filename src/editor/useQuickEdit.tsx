@@ -1,8 +1,16 @@
-import {useMemo, useState, type ReactNode, type RefObject} from 'react';
+import {
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+  type RefObject,
+} from 'react';
 
 import {useStore} from 'zustand';
 
 import type {GraphPortType} from '@/core/document';
+import {calledFunctionId, FUNCTION_CALL} from '@/core/functions';
 import {resolveCategoryLabel, resolveNodeLabel} from '@/core/i18n';
 import type {NodeDef} from '@/core/schema';
 import CanvasMenu, {type MenuItem} from '@/editor/CanvasMenu';
@@ -112,9 +120,15 @@ export function useQuickEdit(
   scene: Scene,
   nodes: readonly NodeDef[],
   canvas: RefObject<CanvasHandle | null>,
-  pointer: () => Point | null
+  pointer: () => Point | null,
+  /** 고른 노드를 함수로 묶는다(메뉴). 없으면 메뉴에 넣지 않는다. */
+  onExtract?: () => void
 ): QuickEdit {
   const {t} = useGraphI18n();
+  const extractRef = useRef(onExtract);
+  useLayoutEffect(() => {
+    extractRef.current = onExtract;
+  });
   const readOnly = useStore(store, s => s.readOnly);
   const document = useStore(store, s => s.document);
   const [finder, setFinder] = useState<FinderState | null>(null);
@@ -316,6 +330,17 @@ export function useQuickEdit(
           disabled: none || s.readOnly,
           run: wrapInFrame,
         },
+        ...(extractRef.current
+          ? [
+              {
+                kind: 'action' as const,
+                id: 'extract-function',
+                label: t('graph.shell.function.extract'),
+                disabled: none || s.readOnly,
+                run: () => extractRef.current?.(),
+              },
+            ]
+          : []),
         {
           kind: 'action',
           id: 'collapse',
@@ -403,8 +428,24 @@ export function useQuickEdit(
 
     const doubleClick: QuickEdit['interaction']['doubleClick'] = (_e, at) => {
       const s = api();
-      if (s.readOnly) return;
       const hit = hitTest(scene, at.world, at.zoom);
+      // 함수 호출 · 병렬 맵 노드는 부르는 함수의 본문으로 들어간다(읽기 전용에서도).
+      if (hit.kind === 'node') {
+        const kind = scene.nodes.get(hit.node)?.kind;
+        if (kind === FUNCTION_CALL || kind === 'parallel/map') {
+          const node = s.document.graphs
+            .find(g => g.id === s.graphId)
+            ?.nodes.find(n => n.id === hit.node);
+          const fn = node
+            ? s.document.functions.find(f => f.id === calledFunctionId(node))
+            : undefined;
+          if (fn) {
+            s.openGraph(fn.graph);
+            return;
+          }
+        }
+      }
+      if (s.readOnly) return;
       if (hit.kind === 'edge') {
         let created: string | null = null;
         s.edit((doc, graphId, {resolver, makeId}) => {

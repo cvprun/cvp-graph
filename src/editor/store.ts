@@ -4,9 +4,18 @@ import {
   MAIN_GRAPH_ID,
   type GraphDocument,
   type GraphVariable,
+  type SerializedEdge,
   type SerializedNode,
 } from '@/core/document';
-import {createDefResolver, type DefResolver} from '@/core/functions';
+import {
+  createDefResolver,
+  createFunction,
+  extractFunction,
+  updateFunctionSignature,
+  type DefResolver,
+  type ExtractResult,
+  type SignatureChange,
+} from '@/core/functions';
 import type {NodeDef} from '@/core/schema';
 import {defaultValueForType, nextVariableName} from '@/core/variables';
 import * as ops from '@/editor/document-ops';
@@ -71,6 +80,19 @@ export interface EditorActions {
   addVariable(variable?: Partial<Omit<GraphVariable, 'id'>>): string | null;
   updateVariable(id: string, patch: Partial<Omit<GraphVariable, 'id'>>): void;
   removeVariable(id: string): void;
+  /** 새 함수를 만들고 연다. 만든 함수 id. */
+  createFunction(name: string): string | null;
+  removeFunction(functionId: string): void;
+  /** 함수를 복제하고 연다. */
+  duplicateFunction(functionId: string): string | null;
+  /** 서명을 고친다(호출 노드 · 본문의 입력 · 반환을 함께). 끊긴 연결선을 돌려준다. */
+  updateSignature(
+    functionId: string,
+    change: SignatureChange
+  ): {graphId: string; edge: SerializedEdge}[];
+  setFunctionVariables(functionId: string, variables: GraphVariable[]): void;
+  /** 고른 노드를 함수로 묶는다. */
+  extractSelection(name: string): ExtractResult;
   /**
    * 문서를 고치는 함수로 한 번에 고친다(되돌리기 한 번). `select` 를 주면 그것을 고른다. 고쳤으면 true.
    */
@@ -114,12 +136,27 @@ export function createEditorStore(options: EditorStoreOptions): EditorStore {
   let gestureBase: GraphDocument | null = null;
 
   return createStore<EditorState & EditorActions>()((set, get) => {
+    /** 문서에 없는 그래프의 탭을 닫고, 열린 그래프가 없어졌으면 이벤트 그래프를 연다. */
+    const openable = (doc: GraphDocument): Partial<EditorState> => {
+      const {graphId, tabs} = get();
+      const exists = (id: string) => ops.graphOf(doc, id) !== undefined;
+      const kept = tabs.filter(exists);
+      if (exists(graphId) && kept.length === tabs.length) return {};
+      return exists(graphId)
+        ? {tabs: kept}
+        : {
+            tabs: kept,
+            graphId: MAIN_GRAPH_ID,
+            selectedNodes: new Set(),
+            selectedEdges: new Set(),
+          };
+    };
     /** 문서를 바꾸고 되돌리기에 쌓는다. 읽기 전용이거나 바뀌지 않았으면 아무것도 안 한다. */
     const commit = (next: GraphDocument, extra: Partial<EditorState> = {}) => {
       const state = get();
       if (state.readOnly || next === state.document) return false;
       if (gestureBase) {
-        set({document: next, ...extra});
+        set({document: next, ...extra, ...openable(next)});
         return true;
       }
       set({
@@ -127,6 +164,7 @@ export function createEditorStore(options: EditorStoreOptions): EditorStore {
         past: [...state.past, state.document].slice(-HISTORY_LIMIT),
         future: [],
         ...extra,
+        ...openable(next),
       });
       return true;
     };
@@ -360,6 +398,63 @@ export function createEditorStore(options: EditorStoreOptions): EditorStore {
         );
         return id;
       },
+      createFunction(name) {
+        if (get().readOnly) return null;
+        let created;
+        try {
+          created = createFunction(get().document, {name});
+        } catch {
+          return null;
+        }
+        commit(created.doc);
+        get().openGraph(created.functionId);
+        return created.functionId;
+      },
+      removeFunction(functionId) {
+        commit(ops.removeFunction(get().document, functionId));
+      },
+      duplicateFunction(functionId) {
+        if (get().readOnly) return null;
+        const copied = ops.duplicateFunction(get().document, functionId, makeId);
+        if (!copied) return null;
+        commit(copied.doc);
+        const fn = copied.doc.functions.find(f => f.id === copied.functionId);
+        if (fn) get().openGraph(fn.graph);
+        return copied.functionId;
+      },
+      updateSignature(functionId, change) {
+        const before = get().document;
+        let next: GraphDocument;
+        try {
+          next = updateFunctionSignature(before, functionId, change, kind =>
+            byKind.get(kind)
+          );
+        } catch {
+          return [];
+        }
+        if (!commit(next)) return [];
+        const kept = new Set(next.graphs.flatMap(g => g.edges.map(e => e.id)));
+        return before.graphs.flatMap(g =>
+          g.edges.filter(e => !kept.has(e.id)).map(edge => ({graphId: g.id, edge}))
+        );
+      },
+      setFunctionVariables(functionId, variables) {
+        commit(ops.setFunctionVariables(get().document, functionId, variables));
+      },
+      extractSelection(name) {
+        const {document, graphId, selectedNodes, readOnly} = get();
+        if (readOnly) return {ok: false, reason: 'empty'};
+        const result = extractFunction(document, graphId, [...selectedNodes], {
+          name,
+          lookup: kind => byKind.get(kind),
+        });
+        if (result.ok)
+          commit(result.doc, {
+            selectedNodes: new Set([result.callNodeId]),
+            selectedEdges: new Set(),
+          });
+        return result;
+      },
       updateVariable(id, patch) {
         commit(ops.updateVariable(get().document, id, patch));
       },
@@ -375,6 +470,7 @@ export function createEditorStore(options: EditorStoreOptions): EditorStore {
           past: past.slice(0, -1),
           future: [document, ...future].slice(0, HISTORY_LIMIT),
           ...prune(prev, graphId),
+          ...openable(prev),
         });
       },
       redo() {
@@ -386,6 +482,7 @@ export function createEditorStore(options: EditorStoreOptions): EditorStore {
           past: [...past, document].slice(-HISTORY_LIMIT),
           future: future.slice(1),
           ...prune(next, graphId),
+          ...openable(next),
         });
       },
     };

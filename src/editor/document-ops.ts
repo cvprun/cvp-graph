@@ -572,3 +572,72 @@ export function removeVariable(doc: GraphDocument, id: string): GraphDocument {
   if (!doc.variables.some(v => v.id === id)) return doc;
   return {...doc, variables: doc.variables.filter(v => v.id !== id)};
 }
+
+/** 함수와 그 본문을 지운다. 그 함수를 부르는 노드는 남고 문제 목록에 뜬다. */
+export function removeFunction(doc: GraphDocument, functionId: string): GraphDocument {
+  const fn = doc.functions.find(f => f.id === functionId);
+  if (!fn) return doc;
+  return {
+    ...doc,
+    functions: doc.functions.filter(f => f.id !== functionId),
+    graphs: doc.graphs.filter(g => g.id !== fn.graph),
+  };
+}
+
+/** 함수를 복제한다(새 id · 이름 · 본문). 본문의 노드 · 연결선 id 도 새로 만든다. */
+export function duplicateFunction(
+  doc: GraphDocument,
+  functionId: string,
+  makeId: IdMaker
+): {doc: GraphDocument; functionId: string} | null {
+  const fn = doc.functions.find(f => f.id === functionId);
+  const body = fn ? graphOf(doc, fn.graph) : undefined;
+  if (!fn || !body) return null;
+  const taken = new Set([
+    ...doc.graphs.map(g => g.id),
+    ...doc.functions.map(f => f.id),
+  ]);
+  let n = 1;
+  while (taken.has(`fn_${n}`)) n++;
+  const id = `fn_${n}`;
+  const names = new Set(doc.functions.map(f => f.name));
+  let name = `${fn.name}_copy`;
+  for (let i = 2; names.has(name); i++) name = `${fn.name}_copy${i}`;
+  const ids = new Map(body.nodes.map(node => [node.id, makeId('n')]));
+  const copy: GraphBody = {
+    ...body,
+    id,
+    nodes: body.nodes.map(node => ({
+      ...node,
+      id: ids.get(node.id) as string,
+      ...(node.parentId ? {parentId: ids.get(node.parentId) ?? node.parentId} : {}),
+    })),
+    edges: body.edges.map(edge => ({
+      ...edge,
+      id: makeId('e'),
+      source: ids.get(edge.source) ?? edge.source,
+      target: ids.get(edge.target) ?? edge.target,
+    })),
+  };
+  return {
+    doc: {
+      ...doc,
+      graphs: [...doc.graphs, copy],
+      functions: [...doc.functions, {...fn, id, name, graph: id}],
+    },
+    functionId: id,
+  };
+}
+
+/** 함수의 지역 변수를 바꾼다. */
+export function setFunctionVariables(
+  doc: GraphDocument,
+  functionId: string,
+  variables: GraphVariable[]
+): GraphDocument {
+  if (!doc.functions.some(f => f.id === functionId)) return doc;
+  return {
+    ...doc,
+    functions: doc.functions.map(f => (f.id === functionId ? {...f, variables} : f)),
+  };
+}

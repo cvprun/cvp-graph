@@ -1,4 +1,4 @@
-import {FunctionSquare, Workflow} from 'lucide-react';
+import {FunctionSquare, Plus, Workflow} from 'lucide-react';
 import {useStore} from 'zustand';
 
 import {VariablesList} from '@/components/editor/VariablesPanel';
@@ -41,9 +41,22 @@ export default function OutlinePanel({store}: {store: EditorStore}) {
           {t('graph.shell.outline.graphs')}
         </h3>
         <ul>{item(MAIN_GRAPH_ID, <Workflow className="size-3.5 shrink-0" />)}</ul>
-        <h3 className="px-2 pt-2 pb-1 text-[11px] tracking-wide text-muted-foreground uppercase">
-          {t('graph.shell.outline.functions')}
-        </h3>
+        <div className="flex items-center justify-between px-2 pt-2 pb-1">
+          <h3 className="text-[11px] tracking-wide text-muted-foreground uppercase">
+            {t('graph.shell.outline.functions')}
+          </h3>
+          <button
+            type="button"
+            disabled={readOnly}
+            aria-label={t('graph.shell.function.create')}
+            className="rounded p-0.5 text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-30"
+            onClick={() =>
+              store.getState().createFunction(t('graph.shell.function.newName'))
+            }
+          >
+            <Plus className="size-3.5" />
+          </button>
+        </div>
         {functions.length === 0 ? (
           <p className="px-3 text-xs text-muted-foreground">
             {t('graph.shell.outline.noFunctions')}

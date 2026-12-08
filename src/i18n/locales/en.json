@@ -766,6 +766,68 @@
       "notice": {
         "blocked": "Cannot run ({{count}} problems): {{first}}",
         "dismiss": "Dismiss"
+      },
+      "function": {
+        "inputs": "Inputs",
+        "outputs": "Outputs",
+        "add": {
+          "inputs": "Add input",
+          "outputs": "Add output"
+        },
+        "noPins": "None",
+        "pinName": "{{side}} {{index}} name",
+        "pinType": "{{name}} type",
+        "pinDefault": "{{name}} default",
+        "moveUp": "Move {{name}} up",
+        "moveDown": "Move {{name}} down",
+        "removePin": "Remove {{name}}",
+        "threadOk": "Can run in a worker",
+        "threadNo": "Cannot run in a worker ({{reason}})",
+        "isolation": {
+          "unknown-function": "calls a missing function",
+          "graph-variable": "uses a graph variable",
+          "runtime": "has a node that runs only in the page or on the server",
+          "host": "uses host features",
+          "event": "uses events",
+          "unknown-node": "has an unknown node"
+        },
+        "duplicate": "Duplicate function",
+        "remove": "Delete function",
+        "name": "Name",
+        "description": "Description",
+        "pure": "Pure function (no exec pins)",
+        "category": "Category",
+        "color": "Color",
+        "locals": "Local variables",
+        "async": "Async",
+        "yes": "Yes",
+        "no": "No",
+        "thread": "Worker thread",
+        "runtime": "Runs in",
+        "runtimes": {
+          "any": "Anywhere",
+          "frontend": "Page only",
+          "backend": "Server only",
+          "mixed": "Page and server (split)"
+        },
+        "usages": "Used in {{count}} places",
+        "noUsages": "Nothing calls it yet.",
+        "extract": "Collapse to function",
+        "extractName": "collapsed",
+        "extractFailed": "Cannot collapse to a function: {{reason}}",
+        "extractReasons": {
+          "empty": "No nodes are selected.",
+          "unknown-graph": "The graph was not found.",
+          "contains-event": "Event nodes cannot go into a function.",
+          "contains-function-node": "Function entry and return nodes cannot be moved.",
+          "multiple-exec-inputs": "Execution enters at more than one place.",
+          "multiple-exec-outputs": "Execution leaves at more than one place.",
+          "too-many-pins": "More than 32 inputs or outputs.",
+          "too-many-functions": "There are too many functions."
+        },
+        "create": "New function",
+        "newName": "newFunction",
+        "detached": "Signature changed; removed wire {{from}} → {{to}}."
       }
     }
   },

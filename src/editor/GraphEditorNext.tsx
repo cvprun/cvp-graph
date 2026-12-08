@@ -16,9 +16,9 @@ import {useShallow} from 'zustand/react/shallow';
 
 import NodePalette from '@/components/editor/NodePalette';
 import {GraphReadOnlyContext} from '@/components/read-only';
-import type {GraphDocument, GraphDocumentV1} from '@/core/document';
+import type {GraphDocument, GraphDocumentV1, SerializedEdge} from '@/core/document';
 import {MAIN_GRAPH_ID} from '@/core/document';
-import {FUNCTION_KINDS} from '@/core/functions';
+import {FUNCTION_KINDS, type SignatureChange} from '@/core/functions';
 import {resolveHost, type RuntimeHost} from '@/core/host';
 import {resolveCategoryLabel, resolveNodeLabel, resolvePortLabel} from '@/core/i18n';
 import {validateDocument} from '@/core/issues';
@@ -32,10 +32,11 @@ import {Scene} from '@/editor/canvas/scene';
 import {functionOfGraph, graphOf} from '@/editor/document-ops';
 import {createRunStore} from '@/editor/run-store';
 import {autoLayout} from '@/editor/shell/auto-layout';
-import BottomPanel, {type BottomTab} from '@/editor/shell/BottomPanel';
+import BottomPanel, {type BottomTab, type ShellIssue} from '@/editor/shell/BottomPanel';
 import CanvasControls, {BOOKMARK_KIND} from '@/editor/shell/CanvasControls';
 import CommandPalette, {type PaletteItem} from '@/editor/shell/CommandPalette';
 import {formatValue} from '@/editor/shell/format-value';
+import FunctionPanel from '@/editor/shell/FunctionPanel';
 import GraphTabs from '@/editor/shell/GraphTabs';
 import InspectorPanel from '@/editor/shell/InspectorPanel';
 import Minimap from '@/editor/shell/Minimap';
@@ -179,6 +180,33 @@ export default function GraphEditorNext({
   const canvasRef = useRef<CanvasHandle>(null);
   const openFinderRef = useRef<QuickEdit['openFinder'] | null>(null);
   const [bottomTab, setBottomTab] = useState<BottomTab>('log');
+  // 실행을 막는 문제 · 함수로 묶지 못한 까닭 같은 알림.
+  const [notice, setNotice] = useState<string | null>(null);
+  // 서명을 고쳐 끊긴 연결선(문제 패널에 보인다).
+  const [detached, setDetached] = useState<{graphId: string; edge: SerializedEdge}[]>(
+    []
+  );
+  const extract = useCallback(() => {
+    const result = store
+      .getState()
+      .extractSelection(t('graph.shell.function.extractName'));
+    setNotice(
+      result.ok
+        ? null
+        : t('graph.shell.function.extractFailed', {
+            reason: t(`graph.shell.function.extractReasons.${result.reason}`),
+          })
+    );
+  }, [store, t]);
+  const changeSignature = useCallback(
+    (functionId: string, change: SignatureChange) => {
+      const cut = store.getState().updateSignature(functionId, change);
+      if (cut.length === 0) return;
+      setDetached(prev => [...prev, ...cut]);
+      setBottomTab('problems');
+    },
+    [store]
+  );
   const editing = useCanvasEditing(store, scene, {
     onWireDropEmpty: (pin, side, type, at) =>
       openFinderRef.current?.(at, {pin, side, type}),
@@ -195,7 +223,7 @@ export default function GraphEditorNext({
       setBottomTab('watches');
     },
   });
-  const quick = useQuickEdit(store, scene, nodes, canvasRef, editing.pointer);
+  const quick = useQuickEdit(store, scene, nodes, canvasRef, editing.pointer, extract);
   useLayoutEffect(() => {
     openFinderRef.current = quick.openFinder;
   });
@@ -230,10 +258,39 @@ export default function GraphEditorNext({
   // 문제 목록은 입력을 막지 않게 늦게 따라간다.
   const registry = useMemo(() => createNodeRegistry(nodes), [nodes]);
   const deferred = useDeferredValue(document);
-  const issues = useMemo(
-    () => validateDocument(deferred, {nodes: registry, host}),
-    [deferred, registry, host]
-  );
+  const issues = useMemo<ShellIssue[]>(() => {
+    const found: ShellIssue[] = validateDocument(deferred, {nodes: registry, host});
+    // 끊긴 선: 되돌려 다시 있거나, 끝 노드가 없어졌거나, 같은 입력에 새로 이었으면 뺀다.
+    for (const {graphId, edge} of detached) {
+      const body = graphOf(deferred, graphId);
+      if (!body || body.edges.some(e => e.id === edge.id)) continue;
+      const source = body.nodes.find(n => n.id === edge.source);
+      const target = body.nodes.find(n => n.id === edge.target);
+      if (!source || !target) continue;
+      if (
+        body.edges.some(
+          e => e.target === edge.target && e.targetHandle === edge.targetHandle
+        )
+      )
+        continue;
+      const name = (n: typeof source) => n.data.label || n.kind;
+      const params = {
+        from: `${name(source)}.${edge.sourceHandle}`,
+        to: `${name(target)}.${edge.targetHandle}`,
+      };
+      found.push({
+        code: 'edge-detached',
+        severity: 'warning',
+        graphId,
+        nodeId: edge.target,
+        edgeId: edge.id,
+        message: `Wire ${params.from} -> ${params.to} was removed by a signature change`,
+        messageKey: 'graph.shell.function.detached',
+        params,
+      });
+    }
+    return found;
+  }, [deferred, registry, host, detached]);
   const issueText = useCallback(
     (issue: (typeof issues)[number]) =>
       t(issue.messageKey, {...issue.params, defaultValue: issue.message}),
@@ -287,6 +344,7 @@ export default function GraphEditorNext({
     editing.decor,
   ]);
   const selection = useMemo(() => [...selectedNodes], [selectedNodes]);
+  const currentFunction = document.functions.find(f => f.graph === openGraphId);
   const fresh =
     !viewport || (viewport.x === 0 && viewport.y === 0 && viewport.zoom === 1);
   const graphName = useGraphName(store);
@@ -304,7 +362,6 @@ export default function GraphEditorNext({
   const [entryChoice, setEntry] = useState('');
   const entry = entries.some(e => e.id === entryChoice) ? entryChoice : '';
   // 실행 전에 막는 문제(서버 연결 없음 · 없는 함수 등)가 있으면 알리고 실행하지 않는다.
-  const [notice, setNotice] = useState<string | null>(null);
   const runGraph = useCallback(() => {
     const doc = store.getState().document;
     const blocking = validateDocument(doc, {nodes: registry, host}).filter(
@@ -454,6 +511,20 @@ export default function GraphEditorNext({
         () => s.redo(),
         'Ctrl Y',
         readOnly || s.future.length === 0
+      ),
+      command(
+        'extract-function',
+        t('graph.shell.function.extract'),
+        extract,
+        undefined,
+        readOnly || s.selectedNodes.size === 0
+      ),
+      command(
+        'new-function',
+        t('graph.shell.function.create'),
+        () => s.createFunction(t('graph.shell.function.newName')),
+        undefined,
+        readOnly
       ),
       command(
         'toggle-breakpoint',
@@ -671,7 +742,20 @@ export default function GraphEditorNext({
           </Panel>
           <Separator className={cn('w-px', SEPARATOR_CLASS)} />
           <Panel id="inspector" defaultSize={20} minSize={12}>
-            <InspectorPanel store={store} />
+            {currentFunction && selectedNodes.size === 0 ? (
+              <div className="h-full overflow-y-auto bg-card p-3">
+                <FunctionPanel
+                  key={currentFunction.id}
+                  store={store}
+                  fn={currentFunction}
+                  nodes={nodes}
+                  onSignature={change => changeSignature(currentFunction.id, change)}
+                  onGoTo={goTo}
+                />
+              </div>
+            ) : (
+              <InspectorPanel store={store} />
+            )}
           </Panel>
         </Group>
         <StatusBar store={store} view={view} scene={scene} />
