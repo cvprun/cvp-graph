@@ -1,0 +1,239 @@
+{
+  "version": 2,
+  "graphs": [
+    {
+      "id": "main",
+      "nodes": [
+        {
+          "id": "start",
+          "kind": "event/on-start",
+          "position": {
+            "x": 0,
+            "y": 172
+          },
+          "data": {
+            "values": {}
+          }
+        },
+        {
+          "id": "user",
+          "kind": "net/http",
+          "position": {
+            "x": 300,
+            "y": 98
+          },
+          "data": {
+            "values": {
+              "url": "/samples/http/user.json",
+              "method": "GET"
+            }
+          }
+        },
+        {
+          "id": "name",
+          "kind": "object/get",
+          "position": {
+            "x": 600,
+            "y": 0
+          },
+          "data": {
+            "values": {
+              "key": "name"
+            }
+          }
+        },
+        {
+          "id": "hello",
+          "kind": "string/format",
+          "position": {
+            "x": 900,
+            "y": 84
+          },
+          "data": {
+            "values": {
+              "template": "user: {0}"
+            }
+          }
+        },
+        {
+          "id": "printUser",
+          "kind": "debug/print",
+          "position": {
+            "x": 1182,
+            "y": 163
+          },
+          "data": {
+            "values": {}
+          }
+        },
+        {
+          "id": "todos",
+          "kind": "net/http",
+          "position": {
+            "x": 1482,
+            "y": 101
+          },
+          "data": {
+            "values": {
+              "url": "/samples/http/todos.json",
+              "method": "GET"
+            }
+          }
+        },
+        {
+          "id": "count",
+          "kind": "array/length",
+          "position": {
+            "x": 1782,
+            "y": 92
+          },
+          "data": {
+            "values": {}
+          }
+        },
+        {
+          "id": "summary",
+          "kind": "string/format",
+          "position": {
+            "x": 2030,
+            "y": 56
+          },
+          "data": {
+            "values": {
+              "template": "todos: {0}"
+            }
+          }
+        },
+        {
+          "id": "printTodos",
+          "kind": "debug/print",
+          "position": {
+            "x": 2312,
+            "y": 136
+          },
+          "data": {
+            "values": {}
+          }
+        },
+        {
+          "id": "failed",
+          "kind": "debug/log",
+          "position": {
+            "x": 600,
+            "y": 126
+          },
+          "data": {
+            "values": {
+              "level": "error"
+            }
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "e1",
+          "source": "start",
+          "sourceHandle": "exec",
+          "target": "user",
+          "targetHandle": "exec",
+          "portType": "exec"
+        },
+        {
+          "id": "e2",
+          "source": "user",
+          "sourceHandle": "exec-success",
+          "target": "printUser",
+          "targetHandle": "exec",
+          "portType": "exec"
+        },
+        {
+          "id": "e3",
+          "source": "user",
+          "sourceHandle": "data",
+          "target": "name",
+          "targetHandle": "object",
+          "portType": "any"
+        },
+        {
+          "id": "e4",
+          "source": "name",
+          "sourceHandle": "value",
+          "target": "hello",
+          "targetHandle": "arg0",
+          "portType": "any"
+        },
+        {
+          "id": "e5",
+          "source": "hello",
+          "sourceHandle": "result",
+          "target": "printUser",
+          "targetHandle": "message",
+          "portType": "string"
+        },
+        {
+          "id": "e6",
+          "source": "user",
+          "sourceHandle": "exec-failure",
+          "target": "failed",
+          "targetHandle": "exec",
+          "portType": "exec"
+        },
+        {
+          "id": "e7",
+          "source": "user",
+          "sourceHandle": "error",
+          "target": "failed",
+          "targetHandle": "message",
+          "portType": "string"
+        },
+        {
+          "id": "e8",
+          "source": "printUser",
+          "sourceHandle": "exec",
+          "target": "todos",
+          "targetHandle": "exec",
+          "portType": "exec"
+        },
+        {
+          "id": "e9",
+          "source": "todos",
+          "sourceHandle": "exec-success",
+          "target": "printTodos",
+          "targetHandle": "exec",
+          "portType": "exec"
+        },
+        {
+          "id": "e10",
+          "source": "todos",
+          "sourceHandle": "data",
+          "target": "count",
+          "targetHandle": "array",
+          "portType": "any"
+        },
+        {
+          "id": "e11",
+          "source": "count",
+          "sourceHandle": "result",
+          "target": "summary",
+          "targetHandle": "arg0",
+          "portType": "integer"
+        },
+        {
+          "id": "e12",
+          "source": "summary",
+          "sourceHandle": "result",
+          "target": "printTodos",
+          "targetHandle": "message",
+          "portType": "string"
+        }
+      ],
+      "viewport": {
+        "x": 0,
+        "y": 0,
+        "zoom": 1
+      }
+    }
+  ],
+  "functions": [],
+  "variables": []
+}

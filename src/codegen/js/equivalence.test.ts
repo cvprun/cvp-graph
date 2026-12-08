@@ -4,7 +4,14 @@ import {join} from 'node:path';
 import {describe, expect, it} from 'vitest';
 
 import {generateCode, GENERATOR_KINDS} from '@/codegen';
-import {fakeFetch, FLOW_CASES, mapDoc, valueDoc} from '@/codegen/equivalence.testing';
+import {
+  fakeFetch,
+  FLOW_CASES,
+  mapDoc,
+  normalizeSampleLogs,
+  usesHttp,
+  valueDoc,
+} from '@/codegen/equivalence.testing';
 import type {GraphDocument} from '@/core/document';
 import type {HostFetch, RuntimeHost} from '@/core/host';
 import {baseNodes} from '@/nodes';
@@ -46,15 +53,19 @@ function testHost(fetch?: HostFetch) {
 
 type Entry = [string, string];
 
-async function expectSame(doc: GraphDocument, http = false) {
+async function expectSame(
+  doc: GraphDocument,
+  http = false,
+  normalize: (logs: Entry[]) => Entry[] = logs => logs
+) {
   const sent: unknown[] = [];
   const fetch = http ? fakeFetch(sent) : undefined;
   const runtime = createRuntime({
     nodes: baseNodes,
     host: {environment: 'server', ...testHost(fetch)} as RuntimeHost,
   });
-  const expected = (await runtime.run(doc)).logs.map(
-    l => [l.message, l.level] as Entry
+  const expected = normalize(
+    (await runtime.run(doc)).logs.map(l => [l.message, l.level] as Entry)
   );
   const result = generateCode(doc, {language: 'js'});
   expect(result.issues.filter(i => i.severity === 'error')).toEqual([]);
@@ -64,7 +75,7 @@ async function expectSame(doc: GraphDocument, http = false) {
     ...testHost(fetch),
     log: (message: string, level: string) => actual.push([message, level]),
   });
-  expect(actual, result.code).toEqual(expected);
+  expect(normalize(actual), result.code).toEqual(expected);
   if (http) expect(sent.slice(0, sent.length / 2)).toEqual(sent.slice(sent.length / 2));
   return expected;
 }
@@ -74,7 +85,7 @@ describe('samples', () => {
   const files = readdirSync(dir).filter(f => f.endsWith('.graph.json'));
   it.each(files)('%s', async file => {
     const sample = JSON.parse(readFileSync(join(dir, file), 'utf8')) as GraphDocument;
-    const logs = await expectSame(sample);
+    const logs = await expectSame(sample, usesHttp(sample), normalizeSampleLogs);
     expect(logs.length).toBeGreaterThan(0);
   });
 });

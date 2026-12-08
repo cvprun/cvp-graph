@@ -20,6 +20,18 @@ const LAST_LOG: Record<string, string> = {
   loopAndVariables: 'sum of even numbers = 6',
   arrays: 'second item x 2 = 40',
   commentsAndLayout: 'called greet 2 times',
+  functions: '5² + 12² = 169',
+  httpRequest: 'todos: 3',
+  parallel: 'sum of squares = 50',
+  debug: 'checked 3 steps',
+};
+
+/** HTTP 요청 노드가 데모에서 받는 같은 출처의 견본 응답을 파일에서 읽는다(`demo/host.ts`). */
+const host = {
+  fetch: async (url: string) =>
+    new Response(
+      readFileSync(join(SAMPLES_DIR, '..', new URL(url, 'https://demo.test').pathname))
+    ),
 };
 
 function read(file: string): unknown {
@@ -27,8 +39,10 @@ function read(file: string): unknown {
 }
 
 describe('demo samples', () => {
-  it.each(DEMO_SAMPLES)('$id passes the document schema', sample => {
-    expect(graphDocumentSchema.safeParse(read(sample.file)).success).toBe(true);
+  it.each(DEMO_SAMPLES)('$id passes the document schema as version 2', sample => {
+    const parsed = graphDocumentSchema.safeParse(read(sample.file));
+    expect(parsed.success).toBe(true);
+    expect(parsed.data?.version).toBe(2);
   });
 
   it.each(DEMO_SAMPLES)('$id lists its real node count, size and thumbnail', sample => {
@@ -40,7 +54,7 @@ describe('demo samples', () => {
 
   it.each(DEMO_SAMPLES)('$id runs to the expected last log line', async sample => {
     // 편집기가 실행 단추로 하는 것과 같다: 시작 이벤트마다 실행한다.
-    const result = await createRuntime({nodes: baseNodes}).run(
+    const result = await createRuntime({nodes: baseNodes, host}).run(
       normalizeDocument(read(sample.file))
     );
     expect(result.error).toBeUndefined();

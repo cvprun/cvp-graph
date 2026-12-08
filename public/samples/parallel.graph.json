@@ -1,0 +1,246 @@
+{
+  "version": 2,
+  "graphs": [
+    {
+      "id": "main",
+      "nodes": [
+        {
+          "id": "start",
+          "kind": "event/on-start",
+          "position": {
+            "x": 0,
+            "y": 56
+          },
+          "data": {
+            "values": {}
+          }
+        },
+        {
+          "id": "items",
+          "kind": "array/create",
+          "position": {
+            "x": 0,
+            "y": 158
+          },
+          "data": {
+            "values": {
+              "item0": 3,
+              "item1": 4,
+              "item2": 5
+            }
+          }
+        },
+        {
+          "id": "map",
+          "kind": "parallel/map",
+          "position": {
+            "x": 300,
+            "y": 81
+          },
+          "data": {
+            "values": {
+              "functionId": "fn_square",
+              "concurrency": 2,
+              "mode": "thread"
+            }
+          }
+        },
+        {
+          "id": "sum",
+          "kind": "array/reduce",
+          "position": {
+            "x": 600,
+            "y": 10
+          },
+          "data": {
+            "values": {
+              "op": "sum",
+              "initial": 0
+            }
+          }
+        },
+        {
+          "id": "text",
+          "kind": "string/format",
+          "position": {
+            "x": 848,
+            "y": 0
+          },
+          "data": {
+            "values": {
+              "template": "sum of squares = {0}"
+            }
+          }
+        },
+        {
+          "id": "print",
+          "kind": "debug/print",
+          "position": {
+            "x": 1130,
+            "y": 80
+          },
+          "data": {
+            "values": {}
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "e1",
+          "source": "start",
+          "sourceHandle": "exec",
+          "target": "map",
+          "targetHandle": "exec",
+          "portType": "exec"
+        },
+        {
+          "id": "e2",
+          "source": "items",
+          "sourceHandle": "array",
+          "target": "map",
+          "targetHandle": "array",
+          "portType": "array"
+        },
+        {
+          "id": "e3",
+          "source": "map",
+          "sourceHandle": "exec",
+          "target": "print",
+          "targetHandle": "exec",
+          "portType": "exec"
+        },
+        {
+          "id": "e4",
+          "source": "map",
+          "sourceHandle": "results",
+          "target": "sum",
+          "targetHandle": "array",
+          "portType": "array"
+        },
+        {
+          "id": "e5",
+          "source": "sum",
+          "sourceHandle": "result",
+          "target": "text",
+          "targetHandle": "arg0",
+          "portType": "any"
+        },
+        {
+          "id": "e6",
+          "source": "text",
+          "sourceHandle": "result",
+          "target": "print",
+          "targetHandle": "message",
+          "portType": "string"
+        }
+      ],
+      "viewport": {
+        "x": 0,
+        "y": 0,
+        "zoom": 1
+      }
+    },
+    {
+      "id": "fn_square",
+      "nodes": [
+        {
+          "id": "entry",
+          "kind": "fn/entry",
+          "position": {
+            "x": 0,
+            "y": 0
+          },
+          "data": {
+            "values": {}
+          }
+        },
+        {
+          "id": "mul",
+          "kind": "math/multiply",
+          "position": {
+            "x": 240,
+            "y": 120
+          },
+          "data": {
+            "values": {}
+          }
+        },
+        {
+          "id": "ret",
+          "kind": "fn/return",
+          "position": {
+            "x": 480,
+            "y": 0
+          },
+          "data": {
+            "values": {}
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "e1",
+          "source": "entry",
+          "sourceHandle": "exec",
+          "target": "ret",
+          "targetHandle": "exec",
+          "portType": "exec"
+        },
+        {
+          "id": "e2",
+          "source": "entry",
+          "sourceHandle": "item",
+          "target": "mul",
+          "targetHandle": "a",
+          "portType": "float"
+        },
+        {
+          "id": "e3",
+          "source": "entry",
+          "sourceHandle": "item",
+          "target": "mul",
+          "targetHandle": "b",
+          "portType": "float"
+        },
+        {
+          "id": "e4",
+          "source": "mul",
+          "sourceHandle": "result",
+          "target": "ret",
+          "targetHandle": "result",
+          "portType": "float"
+        }
+      ],
+      "viewport": {
+        "x": 0,
+        "y": 0,
+        "zoom": 1
+      }
+    }
+  ],
+  "functions": [
+    {
+      "id": "fn_square",
+      "name": "square",
+      "description": "item × item",
+      "inputs": [
+        {
+          "id": "item",
+          "name": "item",
+          "type": "float"
+        }
+      ],
+      "outputs": [
+        {
+          "id": "result",
+          "name": "result",
+          "type": "float"
+        }
+      ],
+      "pure": false,
+      "graph": "fn_square",
+      "variables": []
+    }
+  ],
+  "variables": []
+}

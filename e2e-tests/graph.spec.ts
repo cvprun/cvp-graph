@@ -55,7 +55,16 @@ test('shows the drop hint and the sample cards', async ({page}) => {
   await page.goto('/');
   await expect(page.getByText(/끌어다 놓거나/)).toBeVisible();
   await expect(page.getByRole('heading', {name: '견본으로 해 보기'})).toBeVisible();
-  for (const name of ['Hello', '반복과 변수', '배열 다루기', '주석과 정리']) {
+  for (const name of [
+    'Hello',
+    '반복과 변수',
+    '배열 다루기',
+    '주석과 정리',
+    '함수',
+    'HTTP 요청',
+    '병렬',
+    '디버그',
+  ]) {
     await expect(
       page.getByRole('button', {name: new RegExp(`^${name}`)})
     ).toBeVisible();
@@ -192,13 +201,23 @@ test('runs every sample to its expected last log line', async ({page}) => {
     ['반복과 변수', 'sum of even numbers = 6'],
     ['배열 다루기', 'second item x 2 = 40'],
     ['주석과 정리', 'called greet 2 times'],
+    ['함수', '5² + 12² = 169'],
+    ['HTTP 요청', 'todos: 3'],
+    ['병렬', 'sum of squares = 50'],
+    ['디버그', 'checked 3 steps'],
   ];
   await page.goto('/');
   await page.getByRole('button', {name: /^Hello/}).click();
-  await expect(page.getByTestId('graph-editor')).toBeVisible();
+  const editor = page.getByTestId('graph-editor');
+  await expect(editor).toBeVisible();
 
-  for (const [name, last] of samples) {
-    await page.getByRole('combobox', {name: '견본 열기'}).selectOption({label: name});
+  for (const [i, [name, last]] of samples.entries()) {
+    if (i > 0) {
+      // 새 견본은 새 편집기(graphKey)로 연다. 바뀐 뒤에 실행해야 옛 편집기에서 돌지 않는다.
+      const before = await editor.getAttribute('data-graph-key');
+      await page.getByRole('combobox', {name: '견본 열기'}).selectOption({label: name});
+      await expect(editor).not.toHaveAttribute('data-graph-key', before ?? '');
+    }
     await expect(page.getByRole('textbox', {name: '그래프 이름'})).toHaveValue(name);
     await page.getByRole('button', {name: '그래프 실행'}).click();
     await expect(log(page).getByText(last, {exact: true})).toBeVisible();

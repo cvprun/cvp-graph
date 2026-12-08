@@ -1,0 +1,242 @@
+{
+  "version": 2,
+  "graphs": [
+    {
+      "id": "main",
+      "nodes": [
+        {
+          "id": "start",
+          "kind": "event/on-start",
+          "position": {
+            "x": 0,
+            "y": 115
+          },
+          "data": {
+            "values": {}
+          }
+        },
+        {
+          "id": "timer",
+          "kind": "debug/timer",
+          "position": {
+            "x": 300,
+            "y": 91
+          },
+          "data": {
+            "values": {
+              "label": "loop"
+            }
+          }
+        },
+        {
+          "id": "loop",
+          "kind": "flow/for-loop",
+          "position": {
+            "x": 600,
+            "y": 160
+          },
+          "data": {
+            "values": {
+              "first": 1,
+              "last": 3
+            }
+          }
+        },
+        {
+          "id": "peek",
+          "kind": "debug/preview",
+          "position": {
+            "x": 900,
+            "y": 0
+          },
+          "data": {
+            "values": {}
+          }
+        },
+        {
+          "id": "watch",
+          "kind": "debug/watch",
+          "position": {
+            "x": 1148,
+            "y": 14
+          },
+          "data": {
+            "values": {
+              "label": "i"
+            }
+          }
+        },
+        {
+          "id": "positive",
+          "kind": "compare/greater",
+          "position": {
+            "x": 1148,
+            "y": 164
+          },
+          "data": {
+            "values": {
+              "b": 0
+            }
+          }
+        },
+        {
+          "id": "check",
+          "kind": "debug/assert",
+          "position": {
+            "x": 1448,
+            "y": 76
+          },
+          "data": {
+            "values": {
+              "message": "index must be positive"
+            }
+          }
+        },
+        {
+          "id": "text",
+          "kind": "string/format",
+          "position": {
+            "x": 1448,
+            "y": 226
+          },
+          "data": {
+            "values": {
+              "template": "step {0}"
+            }
+          }
+        },
+        {
+          "id": "log",
+          "kind": "debug/log",
+          "position": {
+            "x": 1748,
+            "y": 155
+          },
+          "data": {
+            "values": {
+              "level": "info"
+            }
+          }
+        },
+        {
+          "id": "done",
+          "kind": "debug/print",
+          "position": {
+            "x": 600,
+            "y": 34
+          },
+          "data": {
+            "values": {
+              "message": "checked 3 steps"
+            }
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "e1",
+          "source": "start",
+          "sourceHandle": "exec",
+          "target": "timer",
+          "targetHandle": "exec",
+          "portType": "exec"
+        },
+        {
+          "id": "e2",
+          "source": "timer",
+          "sourceHandle": "exec-body",
+          "target": "loop",
+          "targetHandle": "exec",
+          "portType": "exec"
+        },
+        {
+          "id": "e3",
+          "source": "loop",
+          "sourceHandle": "exec-body",
+          "target": "watch",
+          "targetHandle": "exec",
+          "portType": "exec"
+        },
+        {
+          "id": "e4",
+          "source": "loop",
+          "sourceHandle": "index",
+          "target": "peek",
+          "targetHandle": "value",
+          "portType": "integer"
+        },
+        {
+          "id": "e5",
+          "source": "peek",
+          "sourceHandle": "value",
+          "target": "watch",
+          "targetHandle": "value",
+          "portType": "any"
+        },
+        {
+          "id": "e6",
+          "source": "watch",
+          "sourceHandle": "exec",
+          "target": "check",
+          "targetHandle": "exec",
+          "portType": "exec"
+        },
+        {
+          "id": "e7",
+          "source": "loop",
+          "sourceHandle": "index",
+          "target": "positive",
+          "targetHandle": "a",
+          "portType": "integer"
+        },
+        {
+          "id": "e8",
+          "source": "positive",
+          "sourceHandle": "result",
+          "target": "check",
+          "targetHandle": "condition",
+          "portType": "boolean"
+        },
+        {
+          "id": "e9",
+          "source": "check",
+          "sourceHandle": "exec",
+          "target": "log",
+          "targetHandle": "exec",
+          "portType": "exec"
+        },
+        {
+          "id": "e10",
+          "source": "loop",
+          "sourceHandle": "index",
+          "target": "text",
+          "targetHandle": "arg0",
+          "portType": "integer"
+        },
+        {
+          "id": "e11",
+          "source": "text",
+          "sourceHandle": "result",
+          "target": "log",
+          "targetHandle": "message",
+          "portType": "string"
+        },
+        {
+          "id": "e12",
+          "source": "timer",
+          "sourceHandle": "exec-completed",
+          "target": "done",
+          "targetHandle": "exec",
+          "portType": "exec"
+        }
+      ],
+      "viewport": {
+        "x": 0,
+        "y": 0,
+        "zoom": 1
+      }
+    }
+  ],
+  "functions": [],
+  "variables": []
+}

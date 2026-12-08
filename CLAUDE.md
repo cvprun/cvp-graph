@@ -49,6 +49,8 @@ cvp-graph: Blueprint 그래프 편집기 · 실행 엔진 npm 라이브러리(`@
 - 라이브러리 시험은 `src/**/*.test.{ts,tsx}`, 데모 시험은 `demo/**/*.test.{ts,tsx}` 다(vitest 프로젝트 `lib` · `demo`)
 - E2E(`e2e-tests/`)는 `dist/` 를 `wrangler pages dev` 로 띄워 돈다. 모든 시험이 콘솔 오류 · 경고 · CSP 위반 0 을 본다
 - 견본(`public/samples/`)을 고치면 `demo/intake/samples.ts` 의 `nodes` · `bytes` 와 `samples.test.ts` 의 마지막 줄을 함께 고친다
+- 성능 시험(`perf-tests/`, `npm run perf`)은 `./check-all.sh` 에 들지 않는다. 캔버스 · 편집기의 그리기를 고치면 돌린다
+  ([docs/guides/canvas.md](docs/guides/canvas.md))
 - 포트: dev 48942 · preview/E2E 48952 · Storybook 6032
 
 ## 글

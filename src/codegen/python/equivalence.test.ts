@@ -6,7 +6,14 @@ import {join} from 'node:path';
 import {afterAll, beforeAll, describe, expect, it} from 'vitest';
 
 import {generateCode, GENERATOR_KINDS} from '@/codegen';
-import {fakeFetch, FLOW_CASES, VALUES, valueDoc} from '@/codegen/equivalence.testing';
+import {
+  fakeFetch,
+  FLOW_CASES,
+  normalizeSampleLogs,
+  usesHttp,
+  VALUES,
+  valueDoc,
+} from '@/codegen/equivalence.testing';
 import type {GraphDocument} from '@/core/document';
 import type {RuntimeHost} from '@/core/host';
 import type {PortType} from '@/core/schema';
@@ -37,15 +44,22 @@ interface Case {
   name: string;
   doc: GraphDocument;
   http?: boolean;
+  /** 두 쪽이 다르게 남기는 기록을 맞춘다(견본). */
+  normalize?: (logs: Entry[]) => Entry[];
 }
 
 const samplesDir = join(__dirname, '../../../public/samples');
 const samples: Case[] = readdirSync(samplesDir)
   .filter(f => f.endsWith('.graph.json'))
-  .map(f => ({
-    name: `sample ${f}`,
-    doc: JSON.parse(readFileSync(join(samplesDir, f), 'utf8')) as GraphDocument,
-  }));
+  .map(f => {
+    const doc = JSON.parse(readFileSync(join(samplesDir, f), 'utf8')) as GraphDocument;
+    return {
+      name: `sample ${f}`,
+      doc,
+      http: usesHttp(doc),
+      normalize: normalizeSampleLogs<Entry>,
+    };
+  });
 const valueDefs = baseNodes.filter(
   def => def.isPure && !GENERATOR_KINDS.has(def.kind) && def.kind !== 'util/comment'
 );
@@ -184,11 +198,14 @@ function closeNumbers(got: Entry[] | undefined, want: Entry[] | undefined) {
 }
 
 describe.skipIf(!HAS_PYTHON)('python3 runs the generated code', () => {
-  it.each(ALL.map(c => [c.name] as const))('%s', name => {
-    expect(closeNumbers(actual[name], expected.get(name)), codes.get(name)).toEqual(
-      expected.get(name)
-    );
-  });
+  it.each(ALL.map(c => [c.name, c.normalize ?? ((logs: Entry[]) => logs)] as const))(
+    '%s',
+    (name, normalize) => {
+      const want = expected.get(name);
+      const got = closeNumbers(actual[name], want);
+      expect(got && normalize(got), codes.get(name)).toEqual(want && normalize(want));
+    }
+  );
 });
 
 describe('generated Python', () => {

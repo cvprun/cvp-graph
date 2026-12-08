@@ -6,13 +6,18 @@ A Blueprint-style visual programming graph editor and engine for React, publishe
 [`@cvprun/graph`](https://www.npmjs.com/package/@cvprun/graph), and a server-less demo app built on
 it. Draw a graph, run it in your browser and export it as JSON. Files never leave your device.
 
-- **Editor**: node palette with search, canvas with typed pins (exec and data), variables, an
-  inspector, undo and redo, copy and paste, comments, reroutes, read-only mode and auto layout
-  (a built-in layered layout)
+- **Editor**: a canvas drawn without a diagram library that stays under 16 ms a frame at 5,000 nodes,
+  typed pins (exec and data), graph tabs, functions, variables, an inspector, a command palette, quick
+  editing (node search on Tab, snapping, wire insert, frames, comments), a minimap, undo and redo,
+  read-only mode and auto layout (a built-in layered layout)
+- **Debugger**: breakpoints, stepping, watches, a call stack, values on nodes and a view of parallel
+  map threads
 - **Engine**: 100 nodes in events, flow control, variables, math, comparison, logic, strings,
-  arrays, objects, functions, casts, debug, HTTP requests and parallel runs. It runs anywhere JavaScript runs and needs only `zod`
-- **Document**: a versioned JSON body (`GraphDocumentBody`) with a zod schema, version 1 upgrade and
-  an 8 MiB limit
+  arrays, objects, functions, casts, debug, HTTP requests and parallel runs. It runs anywhere
+  JavaScript runs (also on Web Workers) and needs only `zod`
+- **Code export**: turn a graph into a standalone JavaScript or Python file
+- **Document**: a versioned JSON body (`GraphDocumentBody`, version 2 with several graphs and
+  functions) with a zod schema, version 1 upgrade and an 8 MiB limit
 
 ## Install
 
@@ -40,15 +45,17 @@ for details:
 | ------------------------------------------------- | ----------------------------------------------------------- |
 | [Public API](docs/guides/api.md)                  | Entry points, `GraphEditor` props, strings, CSS, strict CSP |
 | [Document format](docs/guides/document-format.md) | `GraphDocumentBody`, limits, adding a node                  |
+| [Custom nodes](docs/guides/custom-nodes.md)       | Your own nodes, the runtime host, where a node may run      |
 | [Code export](docs/guides/codegen.md)             | `generateCode`: turn a document into JavaScript or Python   |
+| [Canvas](docs/guides/canvas.md)                   | How the canvas draws, the performance test and its numbers  |
 | [Demo app](docs/guides/demo-app.md)               | How the demo app is built, samples, chunks, headers         |
-| [Publishing](docs/guides/publishing.md)           | Library build, package checks, the inlined layout worker    |
+| [Publishing](docs/guides/publishing.md)           | Library build, package checks, publishing                   |
 | [Origin](docs/guides/origin.md)                   | Where the code came from and what changed on the way        |
 
 ## Demo app
 
-`npm run dev` starts it. Start an empty graph, open a `.graph.json` file or pick one of the four
-samples, edit and run it, then export it. Work lives only in the tab's memory.
+`npm run dev` starts it. Start an empty graph, open a `.graph.json` file or pick one of the eight
+samples (functions, HTTP requests, parallel runs and debugging among them), edit and run it, then export it. Work lives only in the tab's memory.
 
 ## Scripts
 

@@ -1,319 +1,330 @@
 {
-  "version": 1,
-  "nodes": [
+  "version": 2,
+  "graphs": [
     {
-      "id": "note-main",
-      "kind": "util/comment",
-      "position": {
-        "x": -20,
-        "y": -150
-      },
-      "data": {
-        "values": {},
-        "label": "On Start calls the greet event twice with different payloads."
-      },
-      "size": {
-        "width": 360,
-        "height": 90
-      }
-    },
-    {
-      "id": "start",
-      "kind": "event/on-start",
-      "position": {
+      "id": "main",
+      "nodes": [
+        {
+          "id": "note-main",
+          "kind": "util/comment",
+          "position": {
+            "x": -20,
+            "y": -150
+          },
+          "data": {
+            "values": {},
+            "label": "On Start calls the greet event twice with different payloads."
+          },
+          "size": {
+            "width": 360,
+            "height": 90
+          }
+        },
+        {
+          "id": "start",
+          "kind": "event/on-start",
+          "position": {
+            "x": 0,
+            "y": 0
+          },
+          "data": {
+            "values": {}
+          }
+        },
+        {
+          "id": "callA",
+          "kind": "event/call",
+          "position": {
+            "x": 300,
+            "y": 60
+          },
+          "data": {
+            "values": {
+              "eventName": "greet",
+              "payload": "world"
+            }
+          }
+        },
+        {
+          "id": "callB",
+          "kind": "event/call",
+          "position": {
+            "x": 240,
+            "y": 220
+          },
+          "data": {
+            "values": {
+              "eventName": "greet",
+              "payload": "graph"
+            }
+          }
+        },
+        {
+          "id": "fmtDone",
+          "kind": "string/format",
+          "position": {
+            "x": 620,
+            "y": -60
+          },
+          "data": {
+            "values": {
+              "template": "called greet {0} times"
+            }
+          }
+        },
+        {
+          "id": "getCount",
+          "kind": "var/get",
+          "position": {
+            "x": 420,
+            "y": -120
+          },
+          "data": {
+            "values": {
+              "variableId": "count"
+            }
+          }
+        },
+        {
+          "id": "printDone",
+          "kind": "debug/print",
+          "position": {
+            "x": 700,
+            "y": 200
+          },
+          "data": {
+            "values": {}
+          }
+        },
+        {
+          "id": "note-event",
+          "kind": "util/comment",
+          "position": {
+            "x": -20,
+            "y": 380
+          },
+          "data": {
+            "values": {},
+            "label": "The custom event counts calls and prints a greeting. Reroute nodes tidy long wires."
+          },
+          "size": {
+            "width": 360,
+            "height": 90
+          }
+        },
+        {
+          "id": "greet",
+          "kind": "event/custom",
+          "position": {
+            "x": 0,
+            "y": 520
+          },
+          "data": {
+            "values": {
+              "eventName": "greet"
+            }
+          }
+        },
+        {
+          "id": "reroute1",
+          "kind": "util/reroute",
+          "position": {
+            "x": 260,
+            "y": 640
+          },
+          "data": {
+            "values": {}
+          }
+        },
+        {
+          "id": "reroute2",
+          "kind": "util/reroute",
+          "position": {
+            "x": 520,
+            "y": 600
+          },
+          "data": {
+            "values": {}
+          }
+        },
+        {
+          "id": "fmtHello",
+          "kind": "string/format",
+          "position": {
+            "x": 700,
+            "y": 700
+          },
+          "data": {
+            "values": {
+              "template": "Hello, {0}!"
+            }
+          }
+        },
+        {
+          "id": "getCount2",
+          "kind": "var/get",
+          "position": {
+            "x": 160,
+            "y": 800
+          },
+          "data": {
+            "values": {
+              "variableId": "count"
+            }
+          }
+        },
+        {
+          "id": "inc",
+          "kind": "math/add",
+          "position": {
+            "x": 360,
+            "y": 820
+          },
+          "data": {
+            "values": {
+              "b": 1
+            }
+          }
+        },
+        {
+          "id": "setCount",
+          "kind": "var/set",
+          "position": {
+            "x": 560,
+            "y": 470
+          },
+          "data": {
+            "values": {
+              "variableId": "count"
+            }
+          }
+        },
+        {
+          "id": "printHello",
+          "kind": "debug/print",
+          "position": {
+            "x": 960,
+            "y": 520
+          },
+          "data": {
+            "values": {}
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "e1",
+          "source": "start",
+          "sourceHandle": "exec",
+          "target": "callA",
+          "targetHandle": "exec",
+          "portType": "exec"
+        },
+        {
+          "id": "e2",
+          "source": "callA",
+          "sourceHandle": "exec",
+          "target": "callB",
+          "targetHandle": "exec",
+          "portType": "exec"
+        },
+        {
+          "id": "e3",
+          "source": "callB",
+          "sourceHandle": "exec",
+          "target": "printDone",
+          "targetHandle": "exec",
+          "portType": "exec"
+        },
+        {
+          "id": "e4",
+          "source": "getCount",
+          "sourceHandle": "value",
+          "target": "fmtDone",
+          "targetHandle": "arg0",
+          "portType": "any"
+        },
+        {
+          "id": "e5",
+          "source": "fmtDone",
+          "sourceHandle": "result",
+          "target": "printDone",
+          "targetHandle": "message",
+          "portType": "string"
+        },
+        {
+          "id": "e6",
+          "source": "greet",
+          "sourceHandle": "exec",
+          "target": "setCount",
+          "targetHandle": "exec",
+          "portType": "exec"
+        },
+        {
+          "id": "e7",
+          "source": "getCount2",
+          "sourceHandle": "value",
+          "target": "inc",
+          "targetHandle": "a",
+          "portType": "any"
+        },
+        {
+          "id": "e8",
+          "source": "inc",
+          "sourceHandle": "result",
+          "target": "setCount",
+          "targetHandle": "value",
+          "portType": "float"
+        },
+        {
+          "id": "e9",
+          "source": "setCount",
+          "sourceHandle": "exec",
+          "target": "printHello",
+          "targetHandle": "exec",
+          "portType": "exec"
+        },
+        {
+          "id": "e10",
+          "source": "greet",
+          "sourceHandle": "payload",
+          "target": "reroute1",
+          "targetHandle": "value",
+          "portType": "any"
+        },
+        {
+          "id": "e11",
+          "source": "reroute1",
+          "sourceHandle": "value",
+          "target": "reroute2",
+          "targetHandle": "value",
+          "portType": "any"
+        },
+        {
+          "id": "e12",
+          "source": "reroute2",
+          "sourceHandle": "value",
+          "target": "fmtHello",
+          "targetHandle": "arg0",
+          "portType": "any"
+        },
+        {
+          "id": "e13",
+          "source": "fmtHello",
+          "sourceHandle": "result",
+          "target": "printHello",
+          "targetHandle": "message",
+          "portType": "string"
+        }
+      ],
+      "viewport": {
         "x": 0,
-        "y": 0
-      },
-      "data": {
-        "values": {}
-      }
-    },
-    {
-      "id": "callA",
-      "kind": "event/call",
-      "position": {
-        "x": 300,
-        "y": 60
-      },
-      "data": {
-        "values": {
-          "eventName": "greet",
-          "payload": "world"
-        }
-      }
-    },
-    {
-      "id": "callB",
-      "kind": "event/call",
-      "position": {
-        "x": 240,
-        "y": 220
-      },
-      "data": {
-        "values": {
-          "eventName": "greet",
-          "payload": "graph"
-        }
-      }
-    },
-    {
-      "id": "fmtDone",
-      "kind": "string/format",
-      "position": {
-        "x": 620,
-        "y": -60
-      },
-      "data": {
-        "values": {
-          "template": "called greet {0} times"
-        }
-      }
-    },
-    {
-      "id": "getCount",
-      "kind": "var/get",
-      "position": {
-        "x": 420,
-        "y": -120
-      },
-      "data": {
-        "values": {
-          "variableId": "count"
-        }
-      }
-    },
-    {
-      "id": "printDone",
-      "kind": "debug/print",
-      "position": {
-        "x": 700,
-        "y": 200
-      },
-      "data": {
-        "values": {}
-      }
-    },
-    {
-      "id": "note-event",
-      "kind": "util/comment",
-      "position": {
-        "x": -20,
-        "y": 380
-      },
-      "data": {
-        "values": {},
-        "label": "The custom event counts calls and prints a greeting. Reroute nodes tidy long wires."
-      },
-      "size": {
-        "width": 360,
-        "height": 90
-      }
-    },
-    {
-      "id": "greet",
-      "kind": "event/custom",
-      "position": {
-        "x": 0,
-        "y": 520
-      },
-      "data": {
-        "values": {
-          "eventName": "greet"
-        }
-      }
-    },
-    {
-      "id": "reroute1",
-      "kind": "util/reroute",
-      "position": {
-        "x": 260,
-        "y": 640
-      },
-      "data": {
-        "values": {}
-      }
-    },
-    {
-      "id": "reroute2",
-      "kind": "util/reroute",
-      "position": {
-        "x": 520,
-        "y": 600
-      },
-      "data": {
-        "values": {}
-      }
-    },
-    {
-      "id": "fmtHello",
-      "kind": "string/format",
-      "position": {
-        "x": 700,
-        "y": 700
-      },
-      "data": {
-        "values": {
-          "template": "Hello, {0}!"
-        }
-      }
-    },
-    {
-      "id": "getCount2",
-      "kind": "var/get",
-      "position": {
-        "x": 160,
-        "y": 800
-      },
-      "data": {
-        "values": {
-          "variableId": "count"
-        }
-      }
-    },
-    {
-      "id": "inc",
-      "kind": "math/add",
-      "position": {
-        "x": 360,
-        "y": 820
-      },
-      "data": {
-        "values": {
-          "b": 1
-        }
-      }
-    },
-    {
-      "id": "setCount",
-      "kind": "var/set",
-      "position": {
-        "x": 560,
-        "y": 470
-      },
-      "data": {
-        "values": {
-          "variableId": "count"
-        }
-      }
-    },
-    {
-      "id": "printHello",
-      "kind": "debug/print",
-      "position": {
-        "x": 960,
-        "y": 520
-      },
-      "data": {
-        "values": {}
+        "y": 0,
+        "zoom": 1
       }
     }
   ],
-  "edges": [
-    {
-      "id": "e1",
-      "source": "start",
-      "sourceHandle": "exec",
-      "target": "callA",
-      "targetHandle": "exec",
-      "portType": "exec"
-    },
-    {
-      "id": "e2",
-      "source": "callA",
-      "sourceHandle": "exec",
-      "target": "callB",
-      "targetHandle": "exec",
-      "portType": "exec"
-    },
-    {
-      "id": "e3",
-      "source": "callB",
-      "sourceHandle": "exec",
-      "target": "printDone",
-      "targetHandle": "exec",
-      "portType": "exec"
-    },
-    {
-      "id": "e4",
-      "source": "getCount",
-      "sourceHandle": "value",
-      "target": "fmtDone",
-      "targetHandle": "arg0",
-      "portType": "any"
-    },
-    {
-      "id": "e5",
-      "source": "fmtDone",
-      "sourceHandle": "result",
-      "target": "printDone",
-      "targetHandle": "message",
-      "portType": "string"
-    },
-    {
-      "id": "e6",
-      "source": "greet",
-      "sourceHandle": "exec",
-      "target": "setCount",
-      "targetHandle": "exec",
-      "portType": "exec"
-    },
-    {
-      "id": "e7",
-      "source": "getCount2",
-      "sourceHandle": "value",
-      "target": "inc",
-      "targetHandle": "a",
-      "portType": "any"
-    },
-    {
-      "id": "e8",
-      "source": "inc",
-      "sourceHandle": "result",
-      "target": "setCount",
-      "targetHandle": "value",
-      "portType": "float"
-    },
-    {
-      "id": "e9",
-      "source": "setCount",
-      "sourceHandle": "exec",
-      "target": "printHello",
-      "targetHandle": "exec",
-      "portType": "exec"
-    },
-    {
-      "id": "e10",
-      "source": "greet",
-      "sourceHandle": "payload",
-      "target": "reroute1",
-      "targetHandle": "value",
-      "portType": "any"
-    },
-    {
-      "id": "e11",
-      "source": "reroute1",
-      "sourceHandle": "value",
-      "target": "reroute2",
-      "targetHandle": "value",
-      "portType": "any"
-    },
-    {
-      "id": "e12",
-      "source": "reroute2",
-      "sourceHandle": "value",
-      "target": "fmtHello",
-      "targetHandle": "arg0",
-      "portType": "any"
-    },
-    {
-      "id": "e13",
-      "source": "fmtHello",
-      "sourceHandle": "result",
-      "target": "printHello",
-      "targetHandle": "message",
-      "portType": "string"
-    }
-  ],
+  "functions": [],
   "variables": [
     {
       "id": "count",
@@ -321,10 +332,5 @@
       "type": "integer",
       "value": 0
     }
-  ],
-  "viewport": {
-    "x": 0,
-    "y": 0,
-    "zoom": 1
-  }
+  ]
 }

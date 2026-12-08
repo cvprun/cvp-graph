@@ -62,7 +62,7 @@ phase 하나를 아래 순서로 끝낸 다음에 다음 phase 로 간다.
 - [x] 21. 내보내기 화면과 병렬 화면
 - [x] 22. 교체: React Flow 제거
 - [x] 23. 성능 기준
-- [ ] 24. 견본 · 문서 · 버전
+- [x] 24. 견본 · 문서 · 버전
 
 ## 범위
 
@@ -131,6 +131,16 @@ phase 하나를 아래 순서로 끝낸 다음에 다음 phase 로 간다.
   비교에 걸린다. 지금의 편집기는 읽은 문서를 쥐고 `serializeGraph(model, base)` 로 `main` 만 바꿔 내보낸다
 - (phase 4) 스키마는 `version` 으로 가르는 합(버전 1 · 2)이다. 문서 타입의 이름은 `GraphDocument` 이고
   `GraphDocumentBody` 는 그 다른 이름으로 남긴다
+- (phase 24) 새 견본은 함수(`sum_of_squares` 두 번 부르기) · HTTP 요청(`/samples/http/` 의 응답 둘) · 병렬(작업자 스레드로
+  제곱해 더하기) · 디버그(시간 재기 · 조사식 · 확인 · 기록)다. 디버그 견본에는 중단점 노드를 넣지 않는다. 데모는 늘 디버그
+  세션으로 실행해 중단점 노드에서 멈추므로, 견본을 한 번에 끝까지 돌리는 시험과 처음 쓰는 사람이 헷갈린다. 설명에서 F9 를
+  알린다
+- (phase 24) 견본 여덟은 데모로 열어 자동 정렬하고(주석과 정리는 빼고) 내보낸 v2 문서다. 미리보기는 글자가 보이는 배율
+  (60% 이상)이 되게 큰 창에서 찍어 832 × 422 로 줄이고 128 색 팔레트 PNG 로 줄였다(여덟 장에 약 100 kB)
+- (phase 24) 운영 의존성(`npm ls --omit=dev`)은 MIT · ISC(`lucide-react`) · Apache-2.0(`class-variance-authority`)뿐이다.
+  MPL-2.0(`lightningcss` · `axe-core`) · LGPL-3.0(`@img/sharp-libvips`) · CC-BY-4.0(`caniuse-lite`)은 개발 도구에만 있고
+  배포물에 들지 않는다
+- (phase 24) 버전은 0.2.0 이다. 게시(태그)는 하지 않았다
 - (phase 23) 프레임 시간은 추적에서 렌더러 주 스레드가 일한 시간(`RunTask` 합에서 그리기 파이프라인을 기다린 `Commit`
   을 뺀다)을 그린 프레임 수로 나눈 값으로 잰다. 헤드리스 Chromium 은 GPU 없이 합성해 이 기다림이 프레임마다 20 ms 쯤이라,
   빼지 않으면 GPU 가 있는 브라우저와 다른 것을 잰다(`docs/guides/canvas.md`)
@@ -795,12 +805,12 @@ export const kvGet = defineNode({
 
 ## Phase 24. 견본 · 문서 · 버전
 
-- [ ] 견본을 v2 로 바꾸고 새 견본(함수 · HTTP 요청 · 병렬 · 디버그)을 더한다
-- [ ] 견본의 미리보기 그림을 다시 만들고 `demo/intake/samples.ts` 의 `nodes` · `bytes` 와 `samples.test.ts` 의 마지막
+- [x] 견본을 v2 로 바꾸고 새 견본(함수 · HTTP 요청 · 병렬 · 디버그)을 더한다
+- [x] 견본의 미리보기 그림을 다시 만들고 `demo/intake/samples.ts` 의 `nodes` · `bytes` 와 `samples.test.ts` 의 마지막
       줄을 고친다
-- [ ] README.md(영어) · README.ko.md · CLAUDE.md · 안내서를 처음부터 끝까지 맞춘다
-- [ ] 의존성에 허용 라이선스만 남았는지 본다
-- [ ] 버전을 0.2.0 으로 올린다(게시는 하지 않는다)
-- [ ] 이 파일의 체크리스트를 닫는다
+- [x] README.md(영어) · README.ko.md · CLAUDE.md · 안내서를 처음부터 끝까지 맞춘다
+- [x] 의존성에 허용 라이선스만 남았는지 본다
+- [x] 버전을 0.2.0 으로 올린다(게시는 하지 않는다)
+- [x] 이 파일의 체크리스트를 닫는다
 
 추가 점검: `./check-all.sh`

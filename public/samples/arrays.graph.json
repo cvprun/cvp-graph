@@ -1,288 +1,294 @@
 {
-  "version": 1,
-  "nodes": [
+  "version": 2,
+  "graphs": [
     {
-      "id": "start",
-      "kind": "event/on-start",
-      "position": {
-        "x": 351,
-        "y": 208
-      },
-      "data": {
-        "values": {}
-      }
-    },
-    {
-      "id": "seq",
-      "kind": "flow/sequence",
-      "position": {
-        "x": 695.25,
-        "y": 181
-      },
-      "data": {
-        "values": {}
-      }
-    },
-    {
-      "id": "create",
-      "kind": "array/create",
-      "position": {
-        "x": 12,
-        "y": 266
-      },
-      "data": {
-        "values": {
-          "item0": "10",
-          "item1": "20",
-          "item2": "30"
+      "id": "main",
+      "nodes": [
+        {
+          "id": "start",
+          "kind": "event/on-start",
+          "position": {
+            "x": 0,
+            "y": 148
+          },
+          "data": {
+            "values": {}
+          }
+        },
+        {
+          "id": "seq",
+          "kind": "flow/sequence",
+          "position": {
+            "x": 300,
+            "y": 143
+          },
+          "data": {
+            "values": {}
+          }
+        },
+        {
+          "id": "create",
+          "kind": "array/create",
+          "position": {
+            "x": 0,
+            "y": 250
+          },
+          "data": {
+            "values": {
+              "item0": "10",
+              "item1": "20",
+              "item2": "30"
+            }
+          }
+        },
+        {
+          "id": "len",
+          "kind": "array/length",
+          "position": {
+            "x": 300,
+            "y": 41
+          },
+          "data": {
+            "values": {}
+          }
+        },
+        {
+          "id": "fmtLen",
+          "kind": "string/format",
+          "position": {
+            "x": 600,
+            "y": 25
+          },
+          "data": {
+            "values": {
+              "template": "{0} items"
+            }
+          }
+        },
+        {
+          "id": "printLen",
+          "kind": "debug/print",
+          "position": {
+            "x": 900,
+            "y": 0
+          },
+          "data": {
+            "values": {}
+          }
+        },
+        {
+          "id": "each",
+          "kind": "flow/for-each",
+          "position": {
+            "x": 600,
+            "y": 383
+          },
+          "data": {
+            "values": {}
+          }
+        },
+        {
+          "id": "printEach",
+          "kind": "debug/print",
+          "position": {
+            "x": 900,
+            "y": 407
+          },
+          "data": {
+            "values": {}
+          }
+        },
+        {
+          "id": "get",
+          "kind": "array/get",
+          "position": {
+            "x": 300,
+            "y": 293
+          },
+          "data": {
+            "values": {
+              "index": 1
+            }
+          }
+        },
+        {
+          "id": "toInt",
+          "kind": "cast/string-to-int",
+          "position": {
+            "x": 600,
+            "y": 272
+          },
+          "data": {
+            "values": {}
+          }
+        },
+        {
+          "id": "double",
+          "kind": "math/multiply",
+          "position": {
+            "x": 900,
+            "y": 273
+          },
+          "data": {
+            "values": {
+              "b": 2
+            }
+          }
+        },
+        {
+          "id": "fmtDouble",
+          "kind": "string/format",
+          "position": {
+            "x": 1200,
+            "y": 235
+          },
+          "data": {
+            "values": {
+              "template": "second item x 2 = {0}"
+            }
+          }
+        },
+        {
+          "id": "printDouble",
+          "kind": "debug/print",
+          "position": {
+            "x": 1482,
+            "y": 204
+          },
+          "data": {
+            "values": {}
+          }
         }
-      }
-    },
-    {
-      "id": "len",
-      "kind": "array/length",
-      "position": {
-        "x": 301.5,
-        "y": 48
-      },
-      "data": {
-        "values": {}
-      }
-    },
-    {
-      "id": "fmtLen",
-      "kind": "string/format",
-      "position": {
-        "x": 591,
-        "y": 12
-      },
-      "data": {
-        "values": {
-          "template": "{0} items"
+      ],
+      "edges": [
+        {
+          "id": "e1",
+          "source": "start",
+          "sourceHandle": "exec",
+          "target": "seq",
+          "targetHandle": "exec",
+          "portType": "exec"
+        },
+        {
+          "id": "e2",
+          "source": "seq",
+          "sourceHandle": "exec-0",
+          "target": "printLen",
+          "targetHandle": "exec",
+          "portType": "exec"
+        },
+        {
+          "id": "e3",
+          "source": "create",
+          "sourceHandle": "array",
+          "target": "len",
+          "targetHandle": "array",
+          "portType": "array"
+        },
+        {
+          "id": "e4",
+          "source": "len",
+          "sourceHandle": "result",
+          "target": "fmtLen",
+          "targetHandle": "arg0",
+          "portType": "integer"
+        },
+        {
+          "id": "e5",
+          "source": "fmtLen",
+          "sourceHandle": "result",
+          "target": "printLen",
+          "targetHandle": "message",
+          "portType": "string"
+        },
+        {
+          "id": "e6",
+          "source": "seq",
+          "sourceHandle": "exec-1",
+          "target": "each",
+          "targetHandle": "exec",
+          "portType": "exec"
+        },
+        {
+          "id": "e7",
+          "source": "create",
+          "sourceHandle": "array",
+          "target": "each",
+          "targetHandle": "array",
+          "portType": "array"
+        },
+        {
+          "id": "e8",
+          "source": "each",
+          "sourceHandle": "exec-body",
+          "target": "printEach",
+          "targetHandle": "exec",
+          "portType": "exec"
+        },
+        {
+          "id": "e9",
+          "source": "each",
+          "sourceHandle": "element",
+          "target": "printEach",
+          "targetHandle": "message",
+          "portType": "any"
+        },
+        {
+          "id": "e10",
+          "source": "seq",
+          "sourceHandle": "exec-2",
+          "target": "printDouble",
+          "targetHandle": "exec",
+          "portType": "exec"
+        },
+        {
+          "id": "e11",
+          "source": "create",
+          "sourceHandle": "array",
+          "target": "get",
+          "targetHandle": "array",
+          "portType": "array"
+        },
+        {
+          "id": "e12",
+          "source": "get",
+          "sourceHandle": "element",
+          "target": "toInt",
+          "targetHandle": "value",
+          "portType": "any"
+        },
+        {
+          "id": "e13",
+          "source": "toInt",
+          "sourceHandle": "result",
+          "target": "double",
+          "targetHandle": "a",
+          "portType": "integer"
+        },
+        {
+          "id": "e14",
+          "source": "double",
+          "sourceHandle": "result",
+          "target": "fmtDouble",
+          "targetHandle": "arg0",
+          "portType": "float"
+        },
+        {
+          "id": "e15",
+          "source": "fmtDouble",
+          "sourceHandle": "result",
+          "target": "printDouble",
+          "targetHandle": "message",
+          "portType": "string"
         }
-      }
-    },
-    {
-      "id": "printLen",
-      "kind": "debug/print",
-      "position": {
-        "x": 990,
-        "y": 44
-      },
-      "data": {
-        "values": {}
-      }
-    },
-    {
-      "id": "each",
-      "kind": "flow/for-each",
-      "position": {
-        "x": 1005,
-        "y": 215
-      },
-      "data": {
-        "values": {}
-      }
-    },
-    {
-      "id": "printEach",
-      "kind": "debug/print",
-      "position": {
-        "x": 1280,
-        "y": 247
-      },
-      "data": {
-        "values": {}
-      }
-    },
-    {
-      "id": "get",
-      "kind": "array/get",
-      "position": {
-        "x": 252,
-        "y": 411
-      },
-      "data": {
-        "values": {
-          "index": 1
-        }
-      }
-    },
-    {
-      "id": "toInt",
-      "kind": "cast/string-to-int",
-      "position": {
-        "x": 670.5,
-        "y": 423
-      },
-      "data": {
-        "values": {}
-      }
-    },
-    {
-      "id": "double",
-      "kind": "math/multiply",
-      "position": {
-        "x": 990,
-        "y": 411
-      },
-      "data": {
-        "values": {
-          "b": 2
-        }
-      }
-    },
-    {
-      "id": "fmtDouble",
-      "kind": "string/format",
-      "position": {
-        "x": 1280,
-        "y": 387
-      },
-      "data": {
-        "values": {
-          "template": "second item x 2 = {0}"
-        }
-      }
-    },
-    {
-      "id": "printDouble",
-      "kind": "debug/print",
-      "position": {
-        "x": 1679,
-        "y": 385
-      },
-      "data": {
-        "values": {}
+      ],
+      "viewport": {
+        "x": 0,
+        "y": 0,
+        "zoom": 1
       }
     }
   ],
-  "edges": [
-    {
-      "id": "e1",
-      "source": "start",
-      "sourceHandle": "exec",
-      "target": "seq",
-      "targetHandle": "exec",
-      "portType": "exec"
-    },
-    {
-      "id": "e2",
-      "source": "seq",
-      "sourceHandle": "exec-0",
-      "target": "printLen",
-      "targetHandle": "exec",
-      "portType": "exec"
-    },
-    {
-      "id": "e3",
-      "source": "create",
-      "sourceHandle": "array",
-      "target": "len",
-      "targetHandle": "array",
-      "portType": "array"
-    },
-    {
-      "id": "e4",
-      "source": "len",
-      "sourceHandle": "result",
-      "target": "fmtLen",
-      "targetHandle": "arg0",
-      "portType": "integer"
-    },
-    {
-      "id": "e5",
-      "source": "fmtLen",
-      "sourceHandle": "result",
-      "target": "printLen",
-      "targetHandle": "message",
-      "portType": "string"
-    },
-    {
-      "id": "e6",
-      "source": "seq",
-      "sourceHandle": "exec-1",
-      "target": "each",
-      "targetHandle": "exec",
-      "portType": "exec"
-    },
-    {
-      "id": "e7",
-      "source": "create",
-      "sourceHandle": "array",
-      "target": "each",
-      "targetHandle": "array",
-      "portType": "array"
-    },
-    {
-      "id": "e8",
-      "source": "each",
-      "sourceHandle": "exec-body",
-      "target": "printEach",
-      "targetHandle": "exec",
-      "portType": "exec"
-    },
-    {
-      "id": "e9",
-      "source": "each",
-      "sourceHandle": "element",
-      "target": "printEach",
-      "targetHandle": "message",
-      "portType": "any"
-    },
-    {
-      "id": "e10",
-      "source": "seq",
-      "sourceHandle": "exec-2",
-      "target": "printDouble",
-      "targetHandle": "exec",
-      "portType": "exec"
-    },
-    {
-      "id": "e11",
-      "source": "create",
-      "sourceHandle": "array",
-      "target": "get",
-      "targetHandle": "array",
-      "portType": "array"
-    },
-    {
-      "id": "e12",
-      "source": "get",
-      "sourceHandle": "element",
-      "target": "toInt",
-      "targetHandle": "value",
-      "portType": "any"
-    },
-    {
-      "id": "e13",
-      "source": "toInt",
-      "sourceHandle": "result",
-      "target": "double",
-      "targetHandle": "a",
-      "portType": "integer"
-    },
-    {
-      "id": "e14",
-      "source": "double",
-      "sourceHandle": "result",
-      "target": "fmtDouble",
-      "targetHandle": "arg0",
-      "portType": "float"
-    },
-    {
-      "id": "e15",
-      "source": "fmtDouble",
-      "sourceHandle": "result",
-      "target": "printDouble",
-      "targetHandle": "message",
-      "portType": "string"
-    }
-  ],
-  "variables": [],
-  "viewport": {
-    "x": 0,
-    "y": 0,
-    "zoom": 1
-  }
+  "functions": [],
+  "variables": []
 }

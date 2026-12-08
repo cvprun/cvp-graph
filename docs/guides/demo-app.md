@@ -50,10 +50,14 @@
 | 반복과 변수                | `loop-and-variables.graph.json`  | `sum of even numbers = 6` |
 | 배열 다루기                | `arrays.graph.json`              | `second item x 2 = 40`    |
 | 주석과 정리(흐트러진 배치) | `comments-and-layout.graph.json` | `called greet 2 times`    |
+| 함수                       | `functions.graph.json`           | `5² + 12² = 169`          |
+| HTTP 요청                  | `http-request.graph.json`        | `todos: 3`                |
+| 병렬                       | `parallel.graph.json`            | `sum of squares = 50`     |
+| 디버그                     | `debug.graph.json`               | `checked 3 steps`         |
 
-견본은 이 저장소에서 데모로 열어 내보낸 것이고 미리보기 그림은 데모의 캔버스를 찍은 것이다(CC0 1.0,
-`public/samples/LICENSES.md`). `demo/intake/samples.test.ts` 가 견본마다 스키마 통과 · 노드 수 · 파일 크기 · 실행
-결과를 보고, E2E 가 데모에서 넷을 차례로 열어 실행한다. 견본을 고치면 `samples.ts` 의 `nodes` · `bytes` 와 시험의
+견본은 이 저장소에서 데모로 열어 내보낸 것(문서 형식 v2)이고 미리보기 그림은 데모의 캔버스를 찍어 832 × 422 로 줄인
+것이다(CC0 1.0, `public/samples/LICENSES.md`). `demo/intake/samples.test.ts` 가 견본마다 스키마 통과 · 노드 수 · 파일 크기 · 실행
+결과를 보고, E2E 가 데모에서 여덟을 차례로 열어 실행한다. 견본을 고치면 `samples.ts` 의 `nodes` · `bytes` 와 시험의
 마지막 줄을 함께 고친다. 라이브러리 빌드는 `public/` 을 옮기지 않으므로(`copyPublicDir: false`) npm 패키지에는
 들어가지 않는다.
 

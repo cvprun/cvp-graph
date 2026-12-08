@@ -78,6 +78,22 @@
       "commentsAndLayout": {
         "name": "Comments and tidying",
         "description": "A messy graph with comments, reroutes and a custom event. Tidy it with the layout button."
+      },
+      "functions": {
+        "name": "Functions",
+        "description": "Builds one function (a² + b²) and calls it twice. Double-click a call to open the function graph."
+      },
+      "httpRequest": {
+        "name": "HTTP request",
+        "description": "Fetches two same-origin sample JSON files and prints a name and a todo count."
+      },
+      "parallel": {
+        "name": "Parallel",
+        "description": "A parallel map squares three items on worker threads and prints their sum."
+      },
+      "debug": {
+        "name": "Debugging",
+        "description": "Uses the timer, watch, assert and log nodes. Set a breakpoint with F9 and run it."
       }
     }
   }

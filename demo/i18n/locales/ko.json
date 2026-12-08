@@ -78,6 +78,22 @@
       "commentsAndLayout": {
         "name": "주석과 정리",
         "description": "코멘트 · 리라우트 · 커스텀 이벤트가 있는 흐트러진 그래프입니다. 레이아웃 단추가 정리합니다."
+      },
+      "functions": {
+        "name": "함수",
+        "description": "함수 하나(a² + b²)를 만들어 두 번 부릅니다. 호출 노드를 두 번 누르면 함수 그래프가 열립니다."
+      },
+      "httpRequest": {
+        "name": "HTTP 요청",
+        "description": "같은 출처의 견본 JSON 두 개를 받아 이름과 할 일 수를 출력합니다."
+      },
+      "parallel": {
+        "name": "병렬",
+        "description": "병렬 맵이 작업자 스레드에서 세 요소를 제곱하고, 그 합을 출력합니다."
+      },
+      "debug": {
+        "name": "디버그",
+        "description": "걸린 시간 재기 · 조사식 · 확인 · 기록 노드를 씁니다. F9 로 중단점을 걸고 실행할 수 있습니다."
       }
     }
   }

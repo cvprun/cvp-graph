@@ -643,3 +643,25 @@ export function fakeFetch(sent: unknown[] = []): HostFetch {
     return response(200, '{"name":"Ada"}');
   };
 }
+
+/** 견본이 HTTP 요청 노드를 쓰는가. 쓰면 두 쪽에 `fakeFetch` 를 준다. */
+export function usesHttp(doc: GraphDocument): boolean {
+  return doc.graphs.some(g => g.nodes.some(n => n.kind === 'net/http'));
+}
+
+/**
+ * 견본의 기록에서 두 쪽이 다르게 남기는 것을 맞춘다. 인터프리터만 남기는 "스레드 대신 동시 실행" 알림은
+ * 빼고(docs/guides/codegen.md), 걸린 시간(`… 12 ms`)은 시계를 부르는 횟수가 달라(인터프리터는 기록마다 시각을
+ * 찍는다) 수를 지운다.
+ */
+export function normalizeSampleLogs<T extends readonly [string, string]>(
+  logs: T[]
+): T[] {
+  return logs
+    .filter(
+      ([message]) => !message.startsWith('Running concurrently instead of on threads')
+    )
+    .map(
+      entry => [entry[0].replace(/\b\d+(\.\d+)? ms$/, 'N ms'), entry[1]] as unknown as T
+    );
+}
