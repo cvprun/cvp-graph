@@ -25,7 +25,9 @@ export type ControlRole =
   /** 함수 호출 · 함수 입력 · 반환. */
   | 'function'
   /** 본문이 걸린 시간을 잰다. */
-  | 'measure';
+  | 'measure'
+  /** 가지 · 요소를 함께 돌린다. */
+  | 'parallel';
 
 export interface ControlSpec {
   kind: string;
@@ -100,6 +102,21 @@ export const CONTROL_FLOW: readonly ControlSpec[] = [
     completed: 'exec-completed',
     skipTo: 'exec-completed',
   },
+  {
+    kind: 'parallel/branches',
+    role: 'parallel',
+    structural: true,
+    completed: 'exec-completed',
+    skipTo: 'exec-completed',
+  },
+  {
+    kind: 'parallel/race',
+    role: 'parallel',
+    structural: true,
+    completed: 'exec-completed',
+    skipTo: 'exec-completed',
+  },
+  {kind: 'parallel/map', role: 'parallel', structural: true, skipTo: 'exec'},
   {kind: 'fn/call', role: 'function', structural: true},
   {kind: 'fn/entry', role: 'function', structural: true},
   {kind: 'fn/return', role: 'function', structural: true},

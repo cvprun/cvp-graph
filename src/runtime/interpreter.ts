@@ -74,14 +74,19 @@ export class GraphRuntimeError extends Error {
 
 export const DEFAULT_MAX_STEPS = 10000;
 
+/** 함수 호출 하나. 병렬 가지가 프레임을 나눠 가져도 반환은 이것 하나에 담긴다. */
+export interface CallRecord {
+  returned?: Record<string, unknown>;
+}
+
 /** 반환 노드가 자기 함수 호출에 보내는 신호. */
 export class ReturnSignal extends Error {
-  readonly frame: Frame;
+  readonly call: CallRecord;
 
-  constructor(frame: Frame) {
+  constructor(call: CallRecord) {
     super('Return');
     this.name = 'ReturnSignal';
-    this.frame = frame;
+    this.call = call;
   }
 }
 
@@ -163,8 +168,12 @@ export interface Frame {
   /** 이 프레임이 도는 함수와 받은 입력. */
   functionId?: string;
   args?: Record<string, unknown>;
-  /** 반환 노드가 넘긴 출력. */
-  returned?: Record<string, unknown>;
+  /** 이 프레임의 함수 호출(반환이 담긴다). */
+  call?: CallRecord;
+  /** 이 가지의 멈춤 신호(병렬 가지). 비우면 실행 전체의 신호다. */
+  signal?: AbortSignal;
+  /** 계산 중인 순수 노드(순환 찾기). 가지 · 호출마다 따로다. */
+  pure?: Set<string>;
 }
 
 /** 함수의 실행 모델. */
@@ -241,7 +250,6 @@ export class Interpreter {
   /** 지금 도는 프레임. 기록에 그래프를 붙인다. */
   current?: Frame;
   stepCount = 0;
-  private readonly pureStack = new Set<string>();
   private readonly baseContext: ExecutionContext;
 
   constructor(options: InterpreterOptions) {
@@ -293,8 +301,18 @@ export class Interpreter {
     this.hooks.onLog?.(entry);
   }
 
-  checkAbort(): void {
-    if (this.signal?.aborted) throw new Error('aborted');
+  checkAbort(frame?: Frame): void {
+    if (this.signal?.aborted || frame?.signal?.aborted) throw new Error('aborted');
+  }
+
+  /** 프레임이 따르는 멈춤 신호. */
+  signalOf(frame?: Frame): AbortSignal | undefined {
+    return frame?.signal ?? this.signal;
+  }
+
+  /** 실행 출력에 연결선이 있는가. */
+  isWired(frame: Frame, nodeId: string, handle: string): boolean {
+    return frame.index.execOut.has(key(nodeId, handle));
   }
 
   countStep(nodeId = ''): void {
@@ -310,7 +328,7 @@ export class Interpreter {
 
   /** 실행선을 따라 `nodeId` 부터 돈다. `via` 는 들어온 실행 입력이다. */
   async runFrom(nodeId: string, frame: Frame, via = 'exec'): Promise<void> {
-    this.checkAbort();
+    this.checkAbort(frame);
     this.countStep(nodeId);
     const node = frame.index.nodes.get(nodeId);
     if (!node) return;
@@ -397,14 +415,15 @@ export class Interpreter {
     def: NodeDef,
     frame: Frame
   ): Promise<Record<string, unknown>> {
-    if (this.pureStack.has(node.id)) {
+    const pureStack = (frame.pure ??= new Set());
+    if (pureStack.has(node.id)) {
       throw new GraphRuntimeError(
         `Cycle detected in pure evaluation at ${node.id}`,
         node.id,
         'pure-cycle'
       );
     }
-    this.pureStack.add(node.id);
+    pureStack.add(node.id);
     try {
       const inputs = await this.resolveInputs(node, def, frame);
       let outputs: Record<string, unknown>;
@@ -417,7 +436,7 @@ export class Interpreter {
       this.debug?.afterNode(this, node, frame);
       return outputs;
     } finally {
-      this.pureStack.delete(node.id);
+      pureStack.delete(node.id);
     }
   }
 
@@ -449,7 +468,7 @@ export class Interpreter {
         kind: def.kind,
         nodeId: node.id,
         inputs,
-        signal: this.signal,
+        signal: this.signalOf(frame),
       });
     }
     if (where === 'frontend' && this.host.environment !== 'browser') {
@@ -467,6 +486,7 @@ export class Interpreter {
           this.log(nodeId, message, level, frame?.graphId),
         variables: frame?.scope ?? this.variables,
         nodeId: node.id,
+        signal: this.signalOf(frame),
       });
     } catch (err) {
       if (err instanceof GraphRuntimeError) throw err;
@@ -490,18 +510,36 @@ export class Interpreter {
     frame: Frame
   ): Promise<Record<string, unknown>> {
     const functionId = calledFunctionId(node);
+    const fn = this.functionModels.get(functionId)?.fn;
+    const args: Record<string, unknown> = {};
+    for (const pin of fn?.inputs ?? []) args[pin.id] = inputs[pin.id];
+    return this.invokeFunction(functionId, args, frame, node.id);
+  }
+
+  /** 부를 수 있는 함수. */
+  functionModel(functionId: string): FunctionModel | undefined {
+    return this.functionModels.get(functionId);
+  }
+
+  /** 함수 id 와 입력(핀 id → 값)으로 함수를 부른다. 출력은 핀 id → 값이다. */
+  async invokeFunction(
+    functionId: string,
+    args: Record<string, unknown>,
+    frame: Frame,
+    callSite: string
+  ): Promise<Record<string, unknown>> {
     const model = this.functionModels.get(functionId);
     if (!model) {
       throw new GraphRuntimeError(
         `Unknown function "${functionId}"`,
-        node.id,
+        callSite,
         'unknown-function'
       );
     }
     if (frame.depth + 1 > this.maxCallDepth) {
       throw new GraphRuntimeError(
         `Function calls nested deeper than ${this.maxCallDepth}`,
-        node.id,
+        callSite,
         'call-depth'
       );
     }
@@ -511,9 +549,8 @@ export class Interpreter {
       index = indexGraph(model.nodes, model.edges);
       this.functionIndexes.set(functionId, index);
     }
-    const args: Record<string, unknown> = {};
-    for (const pin of fn.inputs) args[pin.id] = inputs[pin.id];
     const locals = new Map(fn.variables.map(v => [v.id, v.value]));
+    const call: CallRecord = {};
     const child: Frame = {
       index,
       outputs: new Map(),
@@ -522,27 +559,29 @@ export class Interpreter {
       locals,
       graphId: fn.graph,
       parent: frame,
-      callSite: node.id,
+      callSite,
       depth: frame.depth + 1,
       functionId,
       args,
+      call,
     };
+    if (frame.signal) child.signal = frame.signal;
     if (fn.pure) {
       const ret = index.list.find(n => n.data.kind === FUNCTION_RETURN);
       const retDef = ret ? this.defOf(ret, child) : undefined;
-      if (ret && retDef) child.returned = await this.resolveInputs(ret, retDef, child);
+      if (ret && retDef) call.returned = await this.resolveInputs(ret, retDef, child);
     } else {
       const entry = index.list.find(n => n.data.kind === FUNCTION_ENTRY);
       try {
         if (entry) await this.runFrom(entry.id, child);
       } catch (err) {
         if (err instanceof LoopSignal) throw jumpError(err);
-        if (!(err instanceof ReturnSignal && err.frame === child)) throw err;
+        if (!(err instanceof ReturnSignal && err.call === call)) throw err;
       }
     }
     const outputs: Record<string, unknown> = {};
     for (const pin of fn.outputs) {
-      const value = child.returned?.[pin.id];
+      const value = call.returned?.[pin.id];
       outputs[pin.id] =
         value !== undefined ? value : (pin.default ?? emptyValue(pin.type));
     }
@@ -613,7 +652,7 @@ async function iterate(
   node: GraphNode,
   frame: Frame
 ): Promise<boolean> {
-  run.checkAbort();
+  run.checkAbort(frame);
   run.countStep(node.id);
   try {
     await run.followExec(node.id, 'exec-body', frame);
@@ -761,10 +800,10 @@ async function runTick(run: Interpreter, node: GraphNode, def: NodeDef, frame: F
   const ms = Number.isFinite(seconds) ? Math.max(0, seconds) * 1000 : 0;
   for (let i = 0; i < count; i++) {
     if (i > 0) {
-      await run.host.sleep(ms, run.signal);
+      await run.host.sleep(ms, run.signalOf(frame));
       run.countStep(node.id);
     }
-    run.checkAbort();
+    run.checkAbort(frame);
     mergeOutputs(frame, node.id, {exec: true, tick: i});
     await run.followExec(node.id, 'exec', frame);
   }
@@ -778,7 +817,7 @@ async function runSequence(
 ) {
   for (const port of def.outputs) {
     if (port.type !== 'exec') continue;
-    run.checkAbort();
+    run.checkAbort(frame);
     await run.followExec(node.id, port.id, frame);
   }
 }
@@ -869,8 +908,166 @@ async function runFunctionReturn(
       'return-outside-function'
     );
   }
-  frame.returned = await run.resolveInputs(node, def, frame);
-  throw new ReturnSignal(frame);
+  const call = frame.call ?? {};
+  call.returned = await run.resolveInputs(node, def, frame);
+  throw new ReturnSignal(call);
+}
+
+/** 병렬 맵이 한 번에 돌리는 수의 상한. */
+export const PARALLEL_MAX_CONCURRENCY = 64;
+
+/**
+ * 가지들을 함께 돌린다. 가지마다 바깥 신호를 따르는 멈춤 신호와 따로 쓰는 순수 계산 자리를 준다. 한 가지가 실패하면
+ * 나머지를 멈추고, 모두 끝난 뒤 그 오류를 올린다. `settle` 이 참을 돌려주면(먼저 끝난 것) 나머지를 멈추고 끝난 것으로
+ * 본다. 걸음 수 상한은 실행 전체에 하나다.
+ */
+export async function runTogether(
+  run: Interpreter,
+  frame: Frame,
+  tasks: readonly ((branch: Frame) => Promise<void>)[],
+  settle?: (index: number) => boolean
+): Promise<void> {
+  const controller = new AbortController();
+  const outer = run.signalOf(frame);
+  const onAbort = () => controller.abort();
+  if (outer?.aborted) controller.abort();
+  outer?.addEventListener('abort', onAbort, {once: true});
+  let failure: unknown;
+  let failed = false;
+  let settled = false;
+  try {
+    await Promise.all(
+      tasks.map((task, index) =>
+        task({...frame, signal: controller.signal, pure: new Set()}).then(
+          () => {
+            if (!settled && !failed && settle?.(index)) {
+              settled = true;
+              controller.abort();
+            }
+          },
+          (err: unknown) => {
+            // 멈춘 가지의 'aborted' 는 오류가 아니다(실패 · 먼저 끝난 것 · 바깥 멈춤 때문이다).
+            if (settled || failed || outer?.aborted) return;
+            failed = true;
+            failure = err;
+            controller.abort();
+          }
+        )
+      )
+    );
+  } finally {
+    outer?.removeEventListener('abort', onAbort);
+  }
+  if (failed) throw failure;
+  if (outer?.aborted) throw new Error('aborted');
+}
+
+/** 이어진 가지 출력(`exec-branch0` …). */
+function branchPorts(
+  run: Interpreter,
+  node: GraphNode,
+  def: NodeDef,
+  frame: Frame
+): string[] {
+  return def.outputs
+    .filter(p => p.type === 'exec' && p.id.startsWith('exec-branch'))
+    .map(p => p.id)
+    .filter(id => run.isWired(frame, node.id, id));
+}
+
+/** 병렬 분기: 이어진 가지를 모두 함께 돌리고 모두 끝나면 Completed 로 간다. */
+async function runParallelBranches(
+  run: Interpreter,
+  node: GraphNode,
+  def: NodeDef,
+  frame: Frame
+) {
+  const ports = branchPorts(run, node, def, frame);
+  await runTogether(
+    run,
+    frame,
+    ports.map(port => branch => run.followExec(node.id, port, branch))
+  );
+  await run.followExec(node.id, 'exec-completed', frame);
+}
+
+/** 먼저 끝난 것: 가장 먼저 끝난 가지의 번호를 `winner` 로 내고 나머지를 멈춘 뒤 Completed 로 간다. */
+async function runParallelRace(
+  run: Interpreter,
+  node: GraphNode,
+  def: NodeDef,
+  frame: Frame
+) {
+  const ports = branchPorts(run, node, def, frame);
+  let winner = -1;
+  await runTogether(
+    run,
+    frame,
+    ports.map(port => branch => run.followExec(node.id, port, branch)),
+    index => {
+      winner = Number(ports[index].replace('exec-branch', ''));
+      return true;
+    }
+  );
+  mergeOutputs(frame, node.id, {winner});
+  await run.followExec(node.id, 'exec-completed', frame);
+}
+
+/**
+ * 병렬 맵: 배열의 요소마다 함수를 부른다. 함수의 첫 입력에 요소, 둘째 입력에 차례를 준다. 결과는 처음 순서대로
+ * 모은다(출력이 하나면 그 값, 여럿이면 핀 이름 → 값). 한 번에 `concurrency` 개까지 돈다.
+ */
+async function runParallelMap(
+  run: Interpreter,
+  node: GraphNode,
+  def: NodeDef,
+  frame: Frame
+) {
+  const inputs = await run.resolveInputs(node, def, frame);
+  const functionId = calledFunctionId(node);
+  const model = run.functionModel(functionId);
+  if (!model) {
+    throw new GraphRuntimeError(
+      `Unknown function "${functionId}"`,
+      node.id,
+      'unknown-function'
+    );
+  }
+  const items = Array.isArray(inputs.array) ? inputs.array : [];
+  const limit = parallelLimit(inputs.concurrency);
+  const {fn} = model;
+  const results: unknown[] = new Array<unknown>(items.length);
+  let next = 0;
+  const worker = async (branch: Frame) => {
+    while (next < items.length) {
+      run.checkAbort(branch);
+      const i = next++;
+      const args: Record<string, unknown> = {};
+      if (fn.inputs[0]) args[fn.inputs[0].id] = items[i];
+      if (fn.inputs[1]) args[fn.inputs[1].id] = i;
+      const outputs = await run.invokeFunction(functionId, args, branch, node.id);
+      results[i] =
+        fn.outputs.length === 1
+          ? outputs[fn.outputs[0].id]
+          : Object.fromEntries(fn.outputs.map(p => [p.name, outputs[p.id]]));
+    }
+  };
+  await runTogether(
+    run,
+    frame,
+    Array.from({length: Math.min(limit, items.length)}, () => worker)
+  );
+  mergeOutputs(frame, node.id, {results});
+  run.debug?.afterNode(run, node, frame);
+  await run.followExec(node.id, 'exec', frame);
+}
+
+/** 병렬 맵의 동시 수: 1 ~ `PARALLEL_MAX_CONCURRENCY`, 기본 4. */
+export function parallelLimit(value: unknown): number {
+  const wanted = Math.trunc(Number(value ?? 4));
+  return Number.isFinite(wanted)
+    ? Math.max(1, Math.min(PARALLEL_MAX_CONCURRENCY, wanted))
+    : 4;
 }
 
 /** 실행을 엔진이 맡는 구조 노드. 목록은 `core/control.ts` 의 표(`STRUCTURAL_KINDS`)와 같다. */
@@ -888,6 +1085,9 @@ export const STRUCTURAL = new Map<string, StructuralHandler>([
   ['flow/flip-flop', runFlipFlop],
   ['event/call', runCall],
   ['debug/timer', runMeasure],
+  ['parallel/branches', runParallelBranches],
+  ['parallel/race', runParallelRace],
+  ['parallel/map', runParallelMap],
   [FUNCTION_CALL, runFunctionCall],
   [FUNCTION_ENTRY, runFunctionEntry],
   [FUNCTION_RETURN, runFunctionReturn],

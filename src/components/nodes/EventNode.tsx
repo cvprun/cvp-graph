@@ -14,7 +14,7 @@ import type {NodeProps} from '@xyflow/react';
 function EventNode({id, data, selected}: NodeProps<BlueprintNodeType>) {
   const {t} = useGraphI18n();
   const def = getNodeDef(data.kind);
-  const isExecuting = useGraphEditor(s => s.executingNodeId === id);
+  const isExecuting = useGraphEditor(s => s.executingNodes[id] !== undefined);
   if (!def) {
     return (
       <div className="rounded-lg bg-destructive/10 text-destructive border border-destructive/40 px-3 py-2 text-xs">

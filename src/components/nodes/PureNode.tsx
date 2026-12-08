@@ -69,7 +69,7 @@ function PureNode({id, data, selected}: NodeProps<BlueprintNodeType>) {
   );
   const connectedSet = new Set(connectedHandles);
   const updateNodeData = useGraphEditor(s => s.updateNodeData);
-  const isExecuting = useGraphEditor(s => s.executingNodeId === id);
+  const isExecuting = useGraphEditor(s => s.executingNodes[id] !== undefined);
   const runtimeOutputs = useGraphEditor(s => s.runtimeOutputs[id]);
 
   const commitValue = useCallback(

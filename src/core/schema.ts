@@ -147,5 +147,6 @@ export const CATEGORY_COLORS: Record<string, string> = {
   Object: '#0E7490',
   Debug: '#2563EB',
   Network: '#0F766E',
+  Parallel: '#7C3AED',
   Utility: '#6B7280',
 };

@@ -42,7 +42,8 @@ interface GraphEditorState {
   clipboard: GraphClipboard | null;
 
   isExecuting: boolean;
-  executingNodeId: string | null;
+  /** 실행 중인 노드(id → 겹쳐 실행 중인 수). 병렬 가지가 있으면 여럿이다. */
+  executingNodes: Readonly<Record<string, number>>;
   activeExecEdgeIds: string[];
   executionLog: ExecutionLogEntry[];
   runtimeOutputs: Record<string, Record<string, unknown>>;
@@ -161,7 +162,7 @@ export const useGraphEditor = create<GraphEditorState>()(
       clipboard: null,
 
       isExecuting: false,
-      executingNodeId: null,
+      executingNodes: {},
       activeExecEdgeIds: [],
       executionLog: [],
       runtimeOutputs: {},
@@ -494,7 +495,7 @@ export const useGraphEditor = create<GraphEditorState>()(
         set({
           isExecuting: true,
           executionLog: [],
-          executingNodeId: null,
+          executingNodes: {},
           activeExecEdgeIds: [],
           runtimeOutputs: {},
           executionError: null,
@@ -504,9 +505,13 @@ export const useGraphEditor = create<GraphEditorState>()(
         const result = await engine.execute(nodes, edges, variables, entryIds, {
           signal: executionController.signal,
           onLog: entry => set({executionLog: [...get().executionLog, entry]}),
-          onNodeStart: id => set({executingNodeId: id}),
+          onNodeStart: id => {
+            const executing = get().executingNodes;
+            set({executingNodes: {...executing, [id]: (executing[id] ?? 0) + 1}});
+          },
           onNodeEnd: id => {
-            if (get().executingNodeId === id) set({executingNodeId: null});
+            const {[id]: count = 0, ...rest} = get().executingNodes;
+            set({executingNodes: count > 1 ? {...rest, [id]: count - 1} : rest});
           },
           onEdgeActive: id => {
             const existing = activeEdgeTimers.get(id);
@@ -528,7 +533,7 @@ export const useGraphEditor = create<GraphEditorState>()(
 
         set({
           isExecuting: false,
-          executingNodeId: null,
+          executingNodes: {},
           runtimeOutputs,
           executionError: result.error?.message ?? null,
         });
@@ -584,7 +589,7 @@ export const useGraphEditor = create<GraphEditorState>()(
           executionLog: [],
           runtimeOutputs: {},
           executionError: null,
-          executingNodeId: null,
+          executingNodes: {},
           activeExecEdgeIds: [],
           isExecuting: false,
         });
@@ -600,7 +605,7 @@ export const useGraphEditor = create<GraphEditorState>()(
           executionLog: [],
           runtimeOutputs: {},
           executionError: null,
-          executingNodeId: null,
+          executingNodes: {},
           activeExecEdgeIds: [],
           isExecuting: false,
         });

@@ -99,6 +99,8 @@ export class DebugSession implements DebugController {
   /** 다음 실행 노드에서 멈추라는 요청(`pause` · `pauseOnStart`). */
   private pauseRequested = false;
   private resumeWaiting?: {resolve: () => void; reject: (err: Error) => void};
+  /** 멈춰 있는 동안의 약속. 병렬 가지는 이것이 풀릴 때까지 기다린다(한 번에 한 곳에서만 멈춘다). */
+  private pending?: Promise<void>;
   private pausedState: PausedState | null = null;
   readonly watchLog: WatchEntry[] = [];
 
@@ -157,6 +159,7 @@ export class DebugSession implements DebugController {
     this.mode = command === 'continue' ? 'run' : command;
     this.pausedState = null;
     this.resumeWaiting = undefined;
+    this.pending = undefined;
     this.options.onResume?.();
     waiting.resolve();
   }
@@ -179,10 +182,13 @@ export class DebugSession implements DebugController {
     const waiting = this.resumeWaiting;
     this.resumeWaiting = undefined;
     this.pausedState = null;
+    this.pending = undefined;
     waiting?.reject(new Error('aborted'));
   }
 
   async beforeNode(run: Interpreter, node: GraphNode, frame: Frame): Promise<void> {
+    // 다른 가지가 멈춰 있으면 풀릴 때까지 기다린다.
+    while (this.pending) await this.pending.catch(() => undefined);
     if (this.stopped) throw new Error('aborted');
     const reason = this.pauseReason(node, frame);
     if (!reason) return;
@@ -200,6 +206,7 @@ export class DebugSession implements DebugController {
       this.resumeWaiting = {resolve, reject};
     });
     this.pausedState = state;
+    this.pending = waiting;
     this.options.onPause?.(state);
     await waiting;
   }

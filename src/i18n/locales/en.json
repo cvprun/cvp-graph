@@ -13,7 +13,8 @@
       "utility": "Utility",
       "object": "Object",
       "functions": "Functions",
-      "network": "Network"
+      "network": "Network",
+      "parallel": "Parallel"
     },
     "ports": {
       "a": "A",
@@ -105,7 +106,14 @@
       "data": "Body",
       "responseHeaders": "Headers",
       "exec_success": "Success",
-      "exec_failure": "Failure"
+      "exec_failure": "Failure",
+      "exec_branch0": "Branch 0",
+      "exec_branch1": "Branch 1",
+      "exec_branch2": "Branch 2",
+      "exec_branch3": "Branch 3",
+      "winner": "Winner",
+      "concurrency": "Concurrency",
+      "results": "Results"
     },
     "nodes": {
       "event_on_start": {
@@ -487,6 +495,18 @@
       "net_http": {
         "label": "HTTP Request",
         "description": "Sends an HTTP request. A 2xx response goes to Success; any other response, a network error, a policy refusal or a timeout goes to Failure."
+      },
+      "parallel_branches": {
+        "label": "Parallel",
+        "description": "Runs the wired branches together and goes to Completed when all of them finish. If one branch fails, the others stop."
+      },
+      "parallel_race": {
+        "label": "Race",
+        "description": "Runs the wired branches together; when one finishes first, it stops the others and goes to Completed."
+      },
+      "parallel_map": {
+        "label": "Parallel Map",
+        "description": "Calls a function for every array item and collects the results in the original order. The function gets the item as its first input and the index as its second."
       }
     },
     "palette": {

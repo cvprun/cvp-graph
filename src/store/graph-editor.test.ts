@@ -63,7 +63,7 @@ describe('graph editor store — execution', () => {
 
     const state = useGraphEditor.getState();
     expect(state.isExecuting).toBe(false);
-    expect(state.executingNodeId).toBeNull();
+    expect(state.executingNodes).toEqual({});
   });
 
   it('clearExecutionLog resets log and error', () => {

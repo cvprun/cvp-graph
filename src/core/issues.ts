@@ -93,6 +93,9 @@ function issue(
   return {code, severity, message, messageKey: `graph.issues.${code}`, params, ...ids};
 }
 
+/** 함수를 부르는 병렬 노드. */
+const PARALLEL_MAP = 'parallel/map';
+
 const kindOf = kindOfNode;
 
 export function validateGraph(
@@ -110,7 +113,7 @@ export function validateGraph(
     const kind = kindOf(node);
     const def = getDef(node);
     if (
-      kind === FUNCTION_CALL &&
+      (kind === FUNCTION_CALL || kind === PARALLEL_MAP) &&
       options.functions &&
       !resolver.functions.has(calledFunctionId(node))
     ) {

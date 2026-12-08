@@ -8,6 +8,7 @@ import {functionNodes} from '@/nodes/functions';
 import {logicNodes} from '@/nodes/logic';
 import {mathNodes} from '@/nodes/math';
 import {networkNodes} from '@/nodes/network';
+import {parallelNodes} from '@/nodes/parallel';
 import {objectNodes} from '@/nodes/object';
 import {stringNodes} from '@/nodes/string';
 import {utilNodes} from '@/nodes/util';
@@ -30,6 +31,7 @@ export const baseNodes: readonly NodeDef[] = [
   ...castNodes,
   ...debugNodes,
   ...networkNodes,
+  ...parallelNodes,
   ...utilNodes,
 ];
 
