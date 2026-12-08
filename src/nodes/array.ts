@@ -1,91 +1,56 @@
+import {defineNode, t} from '@/core/define-node';
 import type {NodeDef} from '@/core/schema';
 
-const ARRAY_COLOR = '#8B5CF6';
+const ARRAY = {category: 'Array', color: '#8B5CF6'} as const;
 
-function asArray(value: unknown): unknown[] {
-  return Array.isArray(value) ? value : [];
-}
-
-const create: NodeDef = {
+const create = defineNode({
+  ...ARRAY,
   kind: 'array/create',
   label: 'Create Array',
-  category: 'Array',
-  color: ARRAY_COLOR,
   description: '여러 요소로 새 배열을 만듭니다',
-  inputs: [
-    {id: 'item0', label: 'Item 0', type: 'any'},
-    {id: 'item1', label: 'Item 1', type: 'any'},
-    {id: 'item2', label: 'Item 2', type: 'any'},
-  ],
-  outputs: [{id: 'array', label: 'Array', type: 'array'}],
-  isPure: true,
-  isEvent: false,
   shape: 'pure',
-  compute: inputs => {
-    const items = [inputs.item0, inputs.item1, inputs.item2].filter(
-      v => v !== undefined
-    );
-    return {array: items};
+  inputs: {
+    item0: t.any({label: 'Item 0'}),
+    item1: t.any({label: 'Item 1'}),
+    item2: t.any({label: 'Item 2'}),
   },
-};
+  outputs: {array: t.array()},
+  run: ({inputs}) => ({
+    array: [inputs.item0, inputs.item1, inputs.item2].filter(v => v !== undefined),
+  }),
+});
 
-const getIndex: NodeDef = {
+const getIndex = defineNode({
+  ...ARRAY,
   kind: 'array/get',
   label: 'Get Index',
-  category: 'Array',
-  color: ARRAY_COLOR,
   description: '배열에서 index 위치의 요소를 가져옵니다',
-  inputs: [
-    {id: 'array', label: 'Array', type: 'array'},
-    {id: 'index', label: 'Index', type: 'integer', default: 0},
-  ],
-  outputs: [{id: 'element', label: 'Element', type: 'any'}],
-  isPure: true,
-  isEvent: false,
   shape: 'pure',
-  compute: inputs => {
-    const arr = asArray(inputs.array);
-    const index = Math.trunc(Number(inputs.index ?? 0));
-    return {element: arr[index]};
-  },
-};
+  inputs: {array: t.array(), index: t.integer({default: 0})},
+  outputs: {element: t.any()},
+  run: ({inputs}) => ({element: inputs.array[inputs.index]}),
+});
 
-const arrayLength: NodeDef = {
+const arrayLength = defineNode({
+  ...ARRAY,
   kind: 'array/length',
   label: 'Length',
-  category: 'Array',
-  color: ARRAY_COLOR,
   description: '배열의 길이를 반환합니다',
-  inputs: [{id: 'array', label: 'Array', type: 'array'}],
-  outputs: [{id: 'result', label: 'Result', type: 'integer'}],
-  isPure: true,
-  isEvent: false,
   shape: 'pure',
-  compute: inputs => ({result: asArray(inputs.array).length}),
-};
+  inputs: {array: t.array()},
+  outputs: {result: t.integer()},
+  run: ({inputs}) => ({result: inputs.array.length}),
+});
 
-const push: NodeDef = {
+const push = defineNode({
+  ...ARRAY,
   kind: 'array/push',
   label: 'Push',
-  category: 'Array',
-  color: ARRAY_COLOR,
   description: '배열 끝에 요소를 추가한 새 배열을 반환합니다',
-  inputs: [
-    {id: 'exec', label: '', type: 'exec'},
-    {id: 'array', label: 'Array', type: 'array'},
-    {id: 'item', label: 'Item', type: 'any'},
-  ],
-  outputs: [
-    {id: 'exec', label: '', type: 'exec'},
-    {id: 'array', label: 'Array', type: 'array'},
-  ],
-  isPure: false,
-  isEvent: false,
-  compute: inputs => ({
-    exec: true,
-    array: [...asArray(inputs.array), inputs.item],
-  }),
-};
+  inputs: {exec: t.exec(), array: t.array(), item: t.any()},
+  outputs: {exec: t.exec(), array: t.array()},
+  run: ({inputs}) => ({exec: true, array: [...inputs.array, inputs.item]}),
+});
 
 /** 비교값이 없어도 되는 연산. 나머지는 `value` 포트를 함께 쓴다. */
 function testValue(op: string, item: unknown, operand: unknown): boolean {
@@ -124,20 +89,14 @@ function transformValue(op: string, item: unknown, operand: unknown): unknown {
   }
 }
 
-const filter: NodeDef = {
+const filter = defineNode({
+  ...ARRAY,
   kind: 'array/filter',
   label: 'Filter',
-  category: 'Array',
-  color: ARRAY_COLOR,
   description: '조건에 맞는 요소만 남깁니다',
-  inputs: [
-    {id: 'array', label: 'Array', type: 'array'},
-    {id: 'value', label: 'Value', type: 'any'},
-  ],
-  outputs: [{id: 'array', label: 'Array', type: 'array'}],
-  isPure: true,
-  isEvent: false,
   shape: 'pure',
+  inputs: {array: t.array(), value: t.any()},
+  outputs: {array: t.array()},
   options: [
     {
       id: 'op',
@@ -156,28 +115,20 @@ const filter: NodeDef = {
       ],
     },
   ],
-  compute: inputs => {
-    const op = String(inputs.op ?? 'truthy');
-    return {
-      array: asArray(inputs.array).filter(item => testValue(op, item, inputs.value)),
-    };
+  run: ({inputs, values}) => {
+    const op = String(values.op ?? 'truthy');
+    return {array: inputs.array.filter(item => testValue(op, item, inputs.value))};
   },
-};
+});
 
-const map: NodeDef = {
+const map = defineNode({
+  ...ARRAY,
   kind: 'array/map',
   label: 'Map',
-  category: 'Array',
-  color: ARRAY_COLOR,
   description: '각 요소를 변환합니다',
-  inputs: [
-    {id: 'array', label: 'Array', type: 'array'},
-    {id: 'value', label: 'Value', type: 'any'},
-  ],
-  outputs: [{id: 'array', label: 'Array', type: 'array'}],
-  isPure: true,
-  isEvent: false,
   shape: 'pure',
+  inputs: {array: t.array(), value: t.any()},
+  outputs: {array: t.array()},
   options: [
     {
       id: 'op',
@@ -191,12 +142,10 @@ const map: NodeDef = {
       ],
     },
   ],
-  compute: inputs => {
-    const op = String(inputs.op ?? 'to-string');
-    return {
-      array: asArray(inputs.array).map(item => transformValue(op, item, inputs.value)),
-    };
+  run: ({inputs, values}) => {
+    const op = String(values.op ?? 'to-string');
+    return {array: inputs.array.map(item => transformValue(op, item, inputs.value))};
   },
-};
+});
 
 export const arrayNodes: NodeDef[] = [create, getIndex, arrayLength, push, filter, map];

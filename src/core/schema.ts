@@ -1,4 +1,5 @@
 import type {GraphPortType} from '@/core/document';
+import type {NodeRuntime, ResolvedHost} from '@/core/host';
 
 /**
  * 포트 · 변수의 값 타입. 목록은 `src/shared/types/graphs.ts` 의 `GRAPH_PORT_TYPES` 다(app.cvp.run 에서 CVP 노드만
@@ -27,15 +28,48 @@ export interface NodeOptionDef {
   default: string;
 }
 
+export type LogLevel = 'info' | 'warn' | 'error';
+
 /**
- * 노드 compute 가 받는 실행 문맥. 그래프는 브라우저에서만 실행되고 플랫폼에 접근하는 노드가 없으므로
- * app.cvp.run 의 런타임 통로(`runtime` · 접근 토큰)와 로그 미리보기를 뺐다.
+ * 노드 compute 가 받는 실행 문맥. 바깥 세상(시각 · 난수 · 기다림 · 요청 · 서버)은 `host` 로만 만진다.
  */
 export interface ExecutionContext {
   variables: Map<string, unknown>;
-  log: (nodeId: string, message: string) => void;
+  /** 실행 기록에 한 줄을 남긴다. `nodeId` 를 비우면 지금 도는 노드다. */
+  log: (nodeId: string, message: string, level?: LogLevel) => void;
   setExecutingNode: (nodeId: string | null) => void;
   signal?: AbortSignal;
+  /** 기본값을 채운 호스트. */
+  host: ResolvedHost;
+  /** 지금 도는 노드. 엔진 밖에서 compute 를 부르면 빈 문자열이다. */
+  nodeId?: string;
+}
+
+/**
+ * 코드 내보내기에서 노드 하나를 코드로 쓰는 함수. `inputs` 는 입력 핀마다 이미 만든 식이다. 돌려준 글자는 값 노드면
+ * 식, 실행 노드면 문장이다(docs/guides/codegen.md).
+ */
+export type NodeEmitFn = (
+  inputs: Record<string, string>,
+  context: NodeEmitContext
+) => string;
+
+export interface NodeEmitContext {
+  /** 노드에 붙은 고정 값(선택지 · 변수 id 등). */
+  values: Record<string, unknown>;
+  /** 출력 핀마다 값을 담을 변수 이름. 실행 노드가 값을 내면 여기에 넣는다. */
+  outputs: Record<string, string>;
+  /** 이름으로 도우미를 파일에 넣고 그 이름을 돌려준다. */
+  helper: (name: string) => string;
+  /** 값을 그 언어의 글자로 쓴다. */
+  literal: (value: unknown) => string;
+  nodeId: string;
+}
+
+export interface NodeEmit {
+  /** 없거나 null 이면 그 언어로 내보낼 수 없다. */
+  js?: NodeEmitFn | null;
+  python?: NodeEmitFn | null;
 }
 
 export interface NodeDef {
@@ -50,6 +84,12 @@ export interface NodeDef {
   isEvent: boolean;
   shape?: NodeShape;
   options?: NodeOptionDef[];
+  /** 돌 수 있는 곳. 기본 `any`. */
+  runtime?: NodeRuntime;
+  /** 한 번 실행할 때 `host.meter` 에 넘기는 계량 단위. 기본 1. */
+  cost?: number;
+  /** 코드 내보내기. 없으면 그 노드는 내보낼 수 없다. */
+  emit?: NodeEmit;
   compute: (
     inputs: Record<string, unknown>,
     context: ExecutionContext

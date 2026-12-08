@@ -47,6 +47,8 @@ function Editor({id, saved}: {id: string; saved: GraphDocumentBody | null}) {
 | `toolbarEnd`       | `ReactNode`                             | 도구 줄 오른쪽 끝에 그릴 것(저장 단추 · 저장 상태 등)                                                  |
 | `colorMode`        | `'light' \| 'dark' \| 'system'`         | 캔버스(xyflow)의 색 모드. 기본 `'system'`. 나머지 색은 CSS 의 `.dark` 를 따른다(아래 "CSS")            |
 | `layoutStorage`    | `Pick<Storage, 'getItem' \| 'setItem'>` | 패널 크기를 기억할 저장소(`localStorage` 등). 주지 않으면 기억하지 않는다                              |
+| `nodes`            | `readonly NodeDef[]`                    | 쓸 노드. 기본 `baseNodes`. 커스텀 노드는 `[...baseNodes, myNode]`([커스텀 노드](custom-nodes.md))      |
+| `host`             | `RuntimeHost`                           | 실행에 쓸 호스트(계량 · 서버 호출 · 요청 등). 기본은 이 브라우저다                                     |
 | `className`        | `string`                                | 바깥 상자의 클래스                                                                                     |
 
 편집기는 부모를 꽉 채운다(`flex-1`). 부모가 높이를 정해야 한다(위 예처럼 세로 flex).
@@ -150,37 +152,33 @@ void i18n.use(initReactI18next).init({
 ## 엔진만 쓰기
 
 ```ts
-import {
-  deserializeGraph,
-  findDefaultEntries,
-  getNodeDef,
-  GraphEngine,
-  graphDocumentSchema,
-  normalizeDocument,
-} from '@cvprun/graph/engine';
+import {baseNodes, createRuntime, graphDocumentSchema} from '@cvprun/graph/engine';
 
 const parsed = graphDocumentSchema.safeParse(JSON.parse(text));
 if (!parsed.success) throw new Error('not a graph document');
-const {nodes, edges, variables} = deserializeGraph(
-  normalizeDocument(parsed.data),
-  getNodeDef
-);
-const entries = findDefaultEntries(nodes).map(n => n.id); // 시작 이벤트
-const result = await new GraphEngine(getNodeDef).execute(
-  nodes,
-  edges,
-  variables,
-  entries,
-  {
-    maxSteps: 10_000,
-    onLog: entry => console.log(entry.message),
-  }
-);
+
+const runtime = createRuntime({
+  nodes: baseNodes,
+  host: {meter: (kind, cost) => usage.add(kind, cost)},
+});
+const result = await runtime.run(parsed.data, {
+  maxSteps: 10_000,
+  onLog: entry => console.log(entry.message),
+});
 ```
 
-`execute` 는 `{logs, variables, nodeOutputs, stepCount, error?}` 를 돌려준다. 걸음 수 상한(`maxSteps`, 기본 10,000)을
-넘거나 `signal` 로 멈추면 `error` 가 있다. 진입점은 노드 id 다. 커스텀 이벤트 노드의 id 를 주면 그 이벤트부터 돈다
-(그때 `payload` 는 비어 있다. 값과 함께 부르는 것은 그래프 안의 `event/call` 노드다).
+`run` 은 문서(저장 형식)나 실행 모델(`{nodes, edges, variables}`)을 받고 `{logs, variables, nodeOutputs, stepCount,
+issues, error?}` 를 돌려준다. 진입점(`entry`)을 비우면 모든 시작 이벤트를 차례로 돈다. 노드 id 를 주면 그 노드부터 돈다
+(커스텀 이벤트 노드를 주면 `payload` 는 비어 있다. 값과 함께 부르는 것은 그래프 안의 `event/call` 노드다).
+
+- 실행 전에 `validate` 와 같은 검사를 하고 그 결과를 `issues` 에 싣는다. 실행 위치 문제(서버 전용 노드인데 서버가
+  없다 등)가 있으면 실행하지 않고 `error` 를 채운다. 문제 하나는 `{code, severity, nodeId?, edgeId?, message,
+messageKey, params}` 이고 `messageKey` 는 `graph.issues.<code>` 다
+- 걸음 수 상한(`maxSteps`, 기본 10,000)을 넘거나 `signal` 로 멈추면 `error` 가 있다. 노드가 던진 오류는
+  `GraphRuntimeError` 이고 `nodeId` 를 싣는다
+- 옛 API `new GraphEngine(getNodeDef, host).execute(nodes, edges, variables, entries, hooks)` 도 그대로 쓸 수 있다
+
+호스트(`RuntimeHost`)와 커스텀 노드는 [커스텀 노드](custom-nodes.md) 를 본다.
 
 ## 자동 정렬만 쓰기
 

@@ -1,137 +1,84 @@
+import {defineNode, t} from '@/core/define-node';
 import type {NodeDef} from '@/core/schema';
 
-const FLOW_COLOR = '#6B7280';
+const FLOW = {category: 'Flow Control', color: '#6B7280'} as const;
 
-const branch: NodeDef = {
+const branch = defineNode({
+  ...FLOW,
   kind: 'flow/branch',
   label: 'Branch',
-  category: 'Flow Control',
-  color: FLOW_COLOR,
   description: '조건에 따라 실행 흐름을 분기합니다 (if/else)',
-  inputs: [
-    {id: 'exec', label: '', type: 'exec'},
-    {id: 'condition', label: 'Condition', type: 'boolean', default: false},
-  ],
-  outputs: [
-    {id: 'exec-true', label: 'True', type: 'exec'},
-    {id: 'exec-false', label: 'False', type: 'exec'},
-  ],
-  isPure: false,
-  isEvent: false,
-  compute: inputs => {
-    const cond = Boolean(inputs.condition);
-    return {'exec-true': cond, 'exec-false': !cond};
-  },
-};
+  inputs: {exec: t.exec(), condition: t.boolean({default: false})},
+  outputs: {'exec-true': t.exec(), 'exec-false': t.exec()},
+  run: ({inputs}) => ({'exec-true': inputs.condition, 'exec-false': !inputs.condition}),
+});
 
-const forLoop: NodeDef = {
+/** 반복 노드의 실행은 엔진이 맡는다(구조 노드). run 은 입력을 정리해 돌려줄 뿐이다. */
+const forLoop = defineNode({
+  ...FLOW,
   kind: 'flow/for-loop',
   label: 'For Loop',
-  category: 'Flow Control',
-  color: FLOW_COLOR,
   description: '정수 범위를 반복합니다 (first..last)',
-  inputs: [
-    {id: 'exec', label: '', type: 'exec'},
-    {id: 'first', label: 'First', type: 'integer', default: 0},
-    {id: 'last', label: 'Last', type: 'integer', default: 0},
-  ],
-  outputs: [
-    {id: 'exec-body', label: 'Body', type: 'exec'},
-    {id: 'index', label: 'Index', type: 'integer'},
-    {id: 'exec-completed', label: 'Completed', type: 'exec'},
-  ],
-  isPure: false,
-  isEvent: false,
-  compute: inputs => ({
-    first: Math.trunc(Number(inputs.first ?? 0)),
-    last: Math.trunc(Number(inputs.last ?? 0)),
-  }),
-};
+  inputs: {
+    exec: t.exec(),
+    first: t.integer({default: 0}),
+    last: t.integer({default: 0}),
+  },
+  outputs: {'exec-body': t.exec(), index: t.integer(), 'exec-completed': t.exec()},
+  run: ({inputs}) => ({first: inputs.first, last: inputs.last}),
+});
 
-const forEach: NodeDef = {
+const forEach = defineNode({
+  ...FLOW,
   kind: 'flow/for-each',
   label: 'For Each',
-  category: 'Flow Control',
-  color: FLOW_COLOR,
   description: '배열의 각 요소를 순회합니다',
-  inputs: [
-    {id: 'exec', label: '', type: 'exec'},
-    {id: 'array', label: 'Array', type: 'array', default: []},
-  ],
-  outputs: [
-    {id: 'exec-body', label: 'Body', type: 'exec'},
-    {id: 'element', label: 'Element', type: 'any'},
-    {id: 'index', label: 'Index', type: 'integer'},
-    {id: 'exec-completed', label: 'Completed', type: 'exec'},
-  ],
-  isPure: false,
-  isEvent: false,
-  compute: inputs => ({
-    array: Array.isArray(inputs.array) ? inputs.array : [],
-  }),
-};
+  inputs: {exec: t.exec(), array: t.array({default: []})},
+  outputs: {
+    'exec-body': t.exec(),
+    element: t.any(),
+    index: t.integer(),
+    'exec-completed': t.exec(),
+  },
+  run: ({inputs}) => ({array: inputs.array}),
+});
 
-const whileLoop: NodeDef = {
+const whileLoop = defineNode({
+  ...FLOW,
   kind: 'flow/while',
   label: 'While Loop',
-  category: 'Flow Control',
-  color: FLOW_COLOR,
   description: '조건이 참인 동안 반복합니다',
-  inputs: [
-    {id: 'exec', label: '', type: 'exec'},
-    {id: 'condition', label: 'Condition', type: 'boolean', default: false},
-  ],
-  outputs: [
-    {id: 'exec-body', label: 'Body', type: 'exec'},
-    {id: 'exec-completed', label: 'Completed', type: 'exec'},
-  ],
-  isPure: false,
-  isEvent: false,
-  compute: inputs => ({condition: Boolean(inputs.condition)}),
-};
+  inputs: {exec: t.exec(), condition: t.boolean({default: false})},
+  outputs: {'exec-body': t.exec(), 'exec-completed': t.exec()},
+  run: ({inputs}) => ({condition: inputs.condition}),
+});
 
-const sequence: NodeDef = {
+const sequence = defineNode({
+  ...FLOW,
   kind: 'flow/sequence',
   label: 'Sequence',
-  category: 'Flow Control',
-  color: FLOW_COLOR,
   description: '여러 실행 경로를 순차적으로 실행합니다',
-  inputs: [{id: 'exec', label: '', type: 'exec'}],
-  outputs: [
-    {id: 'exec-0', label: 'Then 0', type: 'exec'},
-    {id: 'exec-1', label: 'Then 1', type: 'exec'},
-    {id: 'exec-2', label: 'Then 2', type: 'exec'},
-  ],
-  isPure: false,
-  isEvent: false,
-  compute: () => ({'exec-0': true, 'exec-1': true, 'exec-2': true}),
-};
+  inputs: {exec: t.exec()},
+  outputs: {
+    'exec-0': t.exec({label: 'Then 0'}),
+    'exec-1': t.exec({label: 'Then 1'}),
+    'exec-2': t.exec({label: 'Then 2'}),
+  },
+  run: () => ({'exec-0': true, 'exec-1': true, 'exec-2': true}),
+});
 
-const delay: NodeDef = {
+const delay = defineNode({
+  ...FLOW,
   kind: 'flow/delay',
   label: 'Delay',
-  category: 'Flow Control',
-  color: FLOW_COLOR,
   description: 'N초 대기 후 실행을 계속합니다',
-  inputs: [
-    {id: 'exec', label: '', type: 'exec'},
-    {id: 'duration', label: 'Duration', type: 'float', default: 1},
-  ],
-  outputs: [{id: 'exec-completed', label: 'Completed', type: 'exec'}],
-  isPure: false,
-  isEvent: false,
-  compute: async (inputs, context) => {
-    const duration = Math.max(0, Number(inputs.duration ?? 0)) * 1000;
-    await new Promise<void>((resolve, reject) => {
-      const timer = setTimeout(resolve, duration);
-      context.signal?.addEventListener('abort', () => {
-        clearTimeout(timer);
-        reject(new Error('aborted'));
-      });
-    });
+  inputs: {exec: t.exec(), duration: t.float({default: 1})},
+  outputs: {'exec-completed': t.exec()},
+  run: async ({inputs, host, signal}) => {
+    await host.sleep(Math.max(0, inputs.duration) * 1000, signal);
     return {'exec-completed': true};
   },
-};
+});
 
 export const flowControlNodes: NodeDef[] = [
   branch,

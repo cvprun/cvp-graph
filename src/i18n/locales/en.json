@@ -331,6 +331,13 @@
       "add": "add",
       "multiply": "multiply",
       "get_property": "property"
+    },
+    "issues": {
+      "unknown-node": "Unknown node \"{{kind}}\"",
+      "missing-node": "A wire points to a node that does not exist.",
+      "unknown-port": "A wire is attached to a pin that does not exist ({{pin}}).",
+      "backend-unavailable": "{{label}} runs only on a server, and no server is connected.",
+      "frontend-only": "{{label}} runs only in a browser."
     }
   },
   "graphs": {

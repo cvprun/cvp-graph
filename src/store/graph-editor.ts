@@ -11,7 +11,8 @@ import {create} from 'zustand';
 
 import {findDefaultEntries, GraphEngine} from '@/runtime/engine';
 import {findConversion} from '@/nodes/cast';
-import {getNodeDef} from '@/nodes/registry';
+import {getActiveRegistry, getNodeDef} from '@/nodes/registry';
+import type {RuntimeHost} from '@/core/host';
 import {portTypeToEdgeType, shapeToNodeType, type PortType} from '@/core/schema';
 import {isValidConnection} from '@/core/validation';
 import type {
@@ -88,6 +89,12 @@ interface GraphEditorState {
 }
 
 let executionController: AbortController | null = null;
+
+/** 실행에 쓰는 호스트. `GraphEditor` 의 `host` prop 이 바꾼다(편집기는 한 페이지에 하나다). */
+let editorHost: RuntimeHost = {};
+export function setEditorHost(host: RuntimeHost | undefined): void {
+  editorHost = host ?? {};
+}
 const activeEdgeTimers = new Map<string, ReturnType<typeof setTimeout>>();
 const EDGE_ACTIVE_MS = 500;
 
@@ -493,7 +500,7 @@ export const useGraphEditor = create<GraphEditorState>()(
           executionError: null,
         });
 
-        const engine = new GraphEngine(getNodeDef);
+        const engine = new GraphEngine(getActiveRegistry(), editorHost);
         const result = await engine.execute(nodes, edges, variables, entryIds, {
           signal: executionController.signal,
           onLog: entry => set({executionLog: [...get().executionLog, entry]}),

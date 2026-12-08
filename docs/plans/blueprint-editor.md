@@ -41,7 +41,7 @@ phase 하나를 아래 순서로 끝낸 다음에 다음 phase 로 간다.
 - [x] 0. 목업 정리
 - [x] 1. 엔진 쪽을 층으로 옮긴다
 - [x] 2. 자동 정렬 자체 구현, elkjs 제거
-- [ ] 3. 노드 정의 · 등록부 · 호스트
+- [x] 3. 노드 정의 · 등록부 · 호스트
 - [ ] 4. 문서 형식 v2
 - [ ] 5. 값 노드 25개
 - [ ] 6. 제어 흐름과 건너뜀
@@ -126,6 +126,10 @@ phase 하나를 아래 순서로 끝낸 다음에 다음 phase 로 간다.
 - 함수로 묶을 수 있는 것은 들어오는 실행선이 1개 이하이고 나가는 실행선이 1개 이하인 선택이다
 - 스레드에서 도는 함수 안의 중단점에서는 멈추지 않는다
 - 문서 바이트 상한(지금 1 MiB)은 phase 4 에서 5,000 노드 견본의 크기를 재고 다시 정한다
+- (phase 3) 엔진을 색인(id · 핀으로 바로 찾기) 위의 인터프리터(`src/runtime/interpreter.ts`)로 다시 짰다. 구조
+  노드는 처리기 표(`STRUCTURAL`)가 맡는다. 실행 위치 문제는 `run` 이 실행 전에 막고, 그래도 닿으면
+  `GraphRuntimeError` 로 멈춘다. 서버에 맡긴 노드는 이쪽에서 계량하지 않는다
+- (phase 3) 지금의 편집기는 `nodes` prop 으로 모듈 수준의 등록부를 바꾼다(`setActiveNodeDefs`)
 - (phase 1) 기본 노드 레지스트리는 phase 3 에서 값으로 바뀔 때까지 `src/nodes/registry.ts` 에 둔다(`core` 가 `nodes`
   를 가져오지 않게)
 
@@ -341,19 +345,19 @@ export const kvGet = defineNode({
 
 ## Phase 3. 노드 정의 · 등록부 · 호스트
 
-- [ ] `defineNode` 와 포트 도우미 `t.*` 를 만든다(결과는 지금의 `NodeDef` 를 넓힌 형이다)
-- [ ] `NodeDef` 에 `runtime` · `cost` · `emit` 을 더한다
-- [ ] 기본 노드 50개를 `defineNode` 로 옮긴다(동작은 같다)
-- [ ] 등록부를 값으로 만든다(`createNodeRegistry(nodes)` · `baseNodes`). 지금의 편집기는 교체 때까지 기본 등록부를 쓴다
-- [ ] `RuntimeHost` 와 `createRuntime({nodes, host})` 를 만든다. `GraphEngine` 은 그 위의 얇은 층으로 남긴다
-- [ ] 노드가 실행될 때마다 `host.meter(kind, cost)` 를 부른다
-- [ ] 난수 · 시각 · 기록을 쓰는 노드가 호스트를 거치게 한다
-- [ ] 실행 위치를 본다: `backend` 노드는 `host.callBackend` 로 넘기고, `frontend` 노드는 `environment` 가
+- [x] `defineNode` 와 포트 도우미 `t.*` 를 만든다(결과는 지금의 `NodeDef` 를 넓힌 형이다)
+- [x] `NodeDef` 에 `runtime` · `cost` · `emit` 을 더한다
+- [x] 기본 노드 50개를 `defineNode` 로 옮긴다(동작은 같다)
+- [x] 등록부를 값으로 만든다(`createNodeRegistry(nodes)` · `baseNodes`). 지금의 편집기는 교체 때까지 기본 등록부를 쓴다
+- [x] `RuntimeHost` 와 `createRuntime({nodes, host})` 를 만든다. `GraphEngine` 은 그 위의 얇은 층으로 남긴다
+- [x] 노드가 실행될 때마다 `host.meter(kind, cost)` 를 부른다
+- [x] 난수 · 시각 · 기록을 쓰는 노드가 호스트를 거치게 한다(기다림도 `host.sleep` 으로 거친다)
+- [x] 실행 위치를 본다: `backend` 노드는 `host.callBackend` 로 넘기고, `frontend` 노드는 `environment` 가
       `'browser'` 일 때만 실행한다
-- [ ] `validateDocument()` 가 문제 목록(종류 · 노드 · 문구 키)을 돌려준다. 실행 위치 문제를 실행 전에 알린다
-- [ ] `GraphEditor` 에 `nodes` · `host` prop 을 더한다
-- [ ] 시험: 커스텀 노드 등록, 계량 횟수, 실행 위치 오류
-- [ ] 안내서: `custom-nodes.md` 를 새로 쓰고 `api.md` · `document-format.md` 의 "노드 더하기"를 고친다
+- [x] `validateDocument()` 가 문제 목록(종류 · 노드 · 문구 키)을 돌려준다. 실행 위치 문제를 실행 전에 알린다
+- [x] `GraphEditor` 에 `nodes` · `host` prop 을 더한다
+- [x] 시험: 커스텀 노드 등록, 계량 횟수, 실행 위치 오류
+- [x] 안내서: `custom-nodes.md` 를 새로 쓰고 `api.md` · `document-format.md` 의 "노드 더하기"를 고친다
 
 추가 점검: `./run pack:check`
 

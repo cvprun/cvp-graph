@@ -1,3 +1,4 @@
+import {resolveHost} from '@/core/host';
 import {describe, expect, it} from 'vitest';
 
 import {castNodes, findConversion} from '@/nodes/cast';
@@ -11,6 +12,7 @@ function run(kind: string, value: unknown): unknown {
       variables: new Map(),
       log: () => {},
       setExecutingNode: () => {},
+      host: resolveHost(),
     }
   );
   return (output as Record<string, unknown>).result;

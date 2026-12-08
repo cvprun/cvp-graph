@@ -1,53 +1,36 @@
+import {defineNode, t} from '@/core/define-node';
 import type {NodeDef} from '@/core/schema';
 
-const LOGIC_COLOR = '#3B7A3B';
+const LOGIC = {category: 'Logic', color: '#3B7A3B', shape: 'pure'} as const;
 
-const and: NodeDef = {
+const and = defineNode({
+  ...LOGIC,
   kind: 'logic/and',
   label: 'AND',
-  category: 'Logic',
-  color: LOGIC_COLOR,
   description: '두 불린 값의 논리곱을 계산합니다',
-  inputs: [
-    {id: 'a', label: 'A', type: 'boolean', default: false},
-    {id: 'b', label: 'B', type: 'boolean', default: false},
-  ],
-  outputs: [{id: 'result', label: 'Result', type: 'boolean'}],
-  isPure: true,
-  isEvent: false,
-  shape: 'pure',
-  compute: inputs => ({result: Boolean(inputs.a) && Boolean(inputs.b)}),
-};
+  inputs: {a: t.boolean({default: false}), b: t.boolean({default: false})},
+  outputs: {result: t.boolean()},
+  run: ({inputs}) => ({result: inputs.a && inputs.b}),
+});
 
-const or: NodeDef = {
+const or = defineNode({
+  ...LOGIC,
   kind: 'logic/or',
   label: 'OR',
-  category: 'Logic',
-  color: LOGIC_COLOR,
   description: '두 불린 값의 논리합을 계산합니다',
-  inputs: [
-    {id: 'a', label: 'A', type: 'boolean', default: false},
-    {id: 'b', label: 'B', type: 'boolean', default: false},
-  ],
-  outputs: [{id: 'result', label: 'Result', type: 'boolean'}],
-  isPure: true,
-  isEvent: false,
-  shape: 'pure',
-  compute: inputs => ({result: Boolean(inputs.a) || Boolean(inputs.b)}),
-};
+  inputs: {a: t.boolean({default: false}), b: t.boolean({default: false})},
+  outputs: {result: t.boolean()},
+  run: ({inputs}) => ({result: inputs.a || inputs.b}),
+});
 
-const not: NodeDef = {
+const not = defineNode({
+  ...LOGIC,
   kind: 'logic/not',
   label: 'NOT',
-  category: 'Logic',
-  color: LOGIC_COLOR,
   description: '불린 값을 반전합니다',
-  inputs: [{id: 'value', label: 'Value', type: 'boolean', default: false}],
-  outputs: [{id: 'result', label: 'Result', type: 'boolean'}],
-  isPure: true,
-  isEvent: false,
-  shape: 'pure',
-  compute: inputs => ({result: !inputs.value}),
-};
+  inputs: {value: t.boolean({default: false})},
+  outputs: {result: t.boolean()},
+  run: ({inputs}) => ({result: !inputs.value}),
+});
 
 export const logicNodes: NodeDef[] = [and, or, not];

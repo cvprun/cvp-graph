@@ -1,3 +1,4 @@
+import {resolveHost} from '@/core/host';
 import {describe, expect, it} from 'vitest';
 
 import {getNodeDef} from '@/nodes/registry';
@@ -12,6 +13,7 @@ function makeContext(entries: [string, unknown][] = []): {
     variables: new Map(entries),
     log: (_nodeId, message) => logs.push(message),
     setExecutingNode: () => {},
+    host: resolveHost(),
   };
   return {context, logs};
 }

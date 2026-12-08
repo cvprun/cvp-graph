@@ -6,17 +6,53 @@
 
 // 실행
 export {
+  createRuntime,
   customEventName,
+  DEFAULT_MAX_STEPS,
   findCustomEvents,
   findDefaultEntries,
   findEventEntries,
   GraphEngine,
+  GraphRuntimeError,
   type EngineHooks,
   type EngineResult,
+  type GraphRuntime,
+  type RunnableGraph,
+  type RunOptions,
+  type RunResult,
+  type RuntimeOptions,
 } from '@/runtime/engine';
 
+// 호스트
+export {
+  defaultSleep,
+  detectEnvironment,
+  resolveHost,
+  type BackendCall,
+  type HostFetch,
+  type HostFetchInit,
+  type HostResponse,
+  type NodeRuntime,
+  type ResolvedHost,
+  type RuntimeEnvironment,
+  type RuntimeHost,
+  type WorkerLike,
+} from '@/core/host';
+
 // 노드 정의와 레지스트리
-export {allNodeDefs} from '@/nodes';
+export {
+  coerceInput,
+  defineNode,
+  t,
+  type InputValues,
+  type NodeRunArgs,
+  type NodeSpec,
+  type OutputValues,
+  type PortOptions,
+  type PortSpec,
+} from '@/core/define-node';
+export {createNodeRegistry, type NodeLookup, type NodeRegistry} from '@/core/registry';
+export {allNodeDefs, baseNodes} from '@/nodes';
 export {findConversion} from '@/nodes/cast';
 export {getAllNodeDefs, getNodeDef, getNodeDefsByCategory} from '@/nodes/registry';
 export {
@@ -26,12 +62,26 @@ export {
   portTypeToEdgeType,
   shapeToNodeType,
   type ExecutionContext,
+  type LogLevel,
   type NodeDef,
+  type NodeEmit,
+  type NodeEmitContext,
+  type NodeEmitFn,
   type NodeOptionDef,
   type NodeShape,
   type PortDef,
   type PortType,
 } from '@/core/schema';
+
+// 문제 목록
+export {
+  validateDocument,
+  validateGraph,
+  type GraphIssue,
+  type GraphIssueCode,
+  type IssueGraph,
+  type ValidateOptions,
+} from '@/core/issues';
 
 // 문서
 export {

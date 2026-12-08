@@ -1,89 +1,67 @@
-import type {NodeDef, PortType} from '@/core/schema';
+import {defineNode, t} from '@/core/define-node';
+import type {NodeDef} from '@/core/schema';
 
-const COMPARE_COLOR = '#3B7A3B';
+const COMPARE = {category: 'Comparison', color: '#3B7A3B', shape: 'pure'} as const;
 
-function compareNode(
+function anyCompare(
   kind: string,
   label: string,
   description: string,
-  aType: PortType,
-  bType: PortType,
   fn: (a: unknown, b: unknown) => boolean
-): NodeDef {
-  return {
+) {
+  return defineNode({
+    ...COMPARE,
     kind,
     label,
-    category: 'Comparison',
-    color: COMPARE_COLOR,
     description,
-    inputs: [
-      {id: 'a', label: 'A', type: aType},
-      {id: 'b', label: 'B', type: bType},
-    ],
-    outputs: [{id: 'result', label: 'Result', type: 'boolean'}],
-    isPure: true,
-    isEvent: false,
-    shape: 'pure',
-    compute: inputs => ({result: fn(inputs.a, inputs.b)}),
-  };
+    inputs: {a: t.any(), b: t.any()},
+    outputs: {result: t.boolean()},
+    run: ({inputs}) => ({result: fn(inputs.a, inputs.b)}),
+  });
 }
 
-function num(value: unknown): number {
-  return Number(value ?? 0);
+function numberCompare(
+  kind: string,
+  label: string,
+  description: string,
+  fn: (a: number, b: number) => boolean
+) {
+  return defineNode({
+    ...COMPARE,
+    kind,
+    label,
+    description,
+    inputs: {a: t.float(), b: t.float()},
+    outputs: {result: t.boolean()},
+    run: ({inputs}) => ({result: fn(inputs.a, inputs.b)}),
+  });
 }
 
-const equal = compareNode(
-  'compare/equal',
-  'Equal',
-  '두 값이 같은지 비교합니다 (===)',
-  'any',
-  'any',
-  (a, b) => a === b
-);
-
-const notEqual = compareNode(
-  'compare/not-equal',
-  'Not Equal',
-  '두 값이 다른지 비교합니다 (!==)',
-  'any',
-  'any',
-  (a, b) => a !== b
-);
-
-const greater = compareNode(
-  'compare/greater',
-  'Greater',
-  'a > b 인지 비교합니다',
-  'float',
-  'float',
-  (a, b) => num(a) > num(b)
-);
-
-const less = compareNode(
-  'compare/less',
-  'Less',
-  'a < b 인지 비교합니다',
-  'float',
-  'float',
-  (a, b) => num(a) < num(b)
-);
-
-const gte = compareNode(
-  'compare/gte',
-  'Greater or Equal',
-  'a >= b 인지 비교합니다',
-  'float',
-  'float',
-  (a, b) => num(a) >= num(b)
-);
-
-const lte = compareNode(
-  'compare/lte',
-  'Less or Equal',
-  'a <= b 인지 비교합니다',
-  'float',
-  'float',
-  (a, b) => num(a) <= num(b)
-);
-
-export const comparisonNodes: NodeDef[] = [equal, notEqual, greater, less, gte, lte];
+export const comparisonNodes: NodeDef[] = [
+  anyCompare(
+    'compare/equal',
+    'Equal',
+    '두 값이 같은지 비교합니다 (===)',
+    (a, b) => a === b
+  ),
+  anyCompare(
+    'compare/not-equal',
+    'Not Equal',
+    '두 값이 다른지 비교합니다 (!==)',
+    (a, b) => a !== b
+  ),
+  numberCompare('compare/greater', 'Greater', 'a > b 인지 비교합니다', (a, b) => a > b),
+  numberCompare('compare/less', 'Less', 'a < b 인지 비교합니다', (a, b) => a < b),
+  numberCompare(
+    'compare/gte',
+    'Greater or Equal',
+    'a >= b 인지 비교합니다',
+    (a, b) => a >= b
+  ),
+  numberCompare(
+    'compare/lte',
+    'Less or Equal',
+    'a <= b 인지 비교합니다',
+    (a, b) => a <= b
+  ),
+];

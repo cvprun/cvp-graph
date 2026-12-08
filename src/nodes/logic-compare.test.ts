@@ -1,3 +1,4 @@
+import {resolveHost} from '@/core/host';
 import {describe, expect, it} from 'vitest';
 
 import {getNodeDef} from '@/nodes/registry';
@@ -8,6 +9,7 @@ const ctx: ExecutionContext = {
   variables: new Map(),
   log: () => {},
   setExecutingNode: () => {},
+  host: resolveHost(),
 };
 
 function run(kind: string, inputs: Record<string, unknown>): Record<string, unknown> {

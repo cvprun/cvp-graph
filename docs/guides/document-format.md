@@ -125,13 +125,13 @@ configureStrictCsp(); // z.config({jitless: true}) 를 이 패키지의 zod 에 
 
 ## 노드 더하기
 
-1. `src/nodes/<범주>.ts` 에 `NodeDef` 를 더하고 그 파일의 배열에 넣는다. 새 범주면 `src/nodes/index.ts` 의
-   `allNodeDefs` 에 묶음을 더하고 `src/core/schema.ts` 의 `CATEGORY_COLORS` 에 색을 둔다
-2. `compute` 는 입력 값만 보고 출력 값을 돌려준다. 네트워크 · `eval` 은 쓰지 않는다(실행은 정의된 노드의 `compute` 만
-   부른다)
+이 저장소의 기본 노드를 더할 때의 차례다. 라이브러리를 쓰는 쪽이 자기 노드를 만드는 것은 [커스텀 노드](custom-nodes.md)
+를 본다. 둘 다 `defineNode` 로 만든다.
+
+1. `src/nodes/<범주>.ts` 에 `defineNode({...})` 를 더하고 그 파일의 배열에 넣는다. 새 범주면 `src/nodes/index.ts` 의
+   `baseNodes` 에 묶음을 더하고 `src/core/schema.ts` 의 `CATEGORY_COLORS` 에 색을 둔다
+2. `run` 은 입력 값만 보고 출력 값을 돌려준다. 시각 · 난수 · 기다림 · 요청은 `host` 로만 만진다. `eval` 은 쓰지 않는다
 3. 문구: `src/i18n/locales/{ko,en}.json` 의 `graph.nodes.<kind 의 / 와 - 를 _ 로>.{label,description}`, 새 포트 id 는
    `graph.ports.<id>`, 새 범주는 `graph.categories.<이름>`
 4. `src/nodes/registry.test.ts` 의 노드 수(`NODE_COUNT`)를 고친다 — 이 시험이 ko · en 문구와 kind 의 1:1 도 본다
 5. kind 를 바꾸면 옛 문서를 위해 `src/core/serialization.ts` 의 `RENAMED_KINDS` 에 옛 → 새를 적는다
-
-소비자가 자기 노드를 등록하는 공개 지점은 아직 없다(노드를 더하려면 이 저장소에 파일을 더한다).

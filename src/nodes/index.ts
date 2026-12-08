@@ -12,7 +12,8 @@ import {variableNodes} from '@/nodes/variables';
 
 import type {NodeDef} from '@/core/schema';
 
-export const allNodeDefs: NodeDef[] = [
+/** 기본 노드. 커스텀 노드와 함께 넘길 때 `[...baseNodes, myNode]` 로 쓴다. */
+export const baseNodes: readonly NodeDef[] = [
   ...eventNodes,
   ...flowControlNodes,
   ...variableNodes,
@@ -25,3 +26,6 @@ export const allNodeDefs: NodeDef[] = [
   ...debugNodes,
   ...utilNodes,
 ];
+
+/** `baseNodes` 의 옛 이름. */
+export const allNodeDefs: NodeDef[] = [...baseNodes];

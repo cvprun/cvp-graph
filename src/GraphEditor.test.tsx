@@ -3,6 +3,9 @@ import {beforeEach, describe, expect, it, vi} from 'vitest';
 
 import GraphEditor from '@/GraphEditor';
 import {useGraphEditor} from '@/store/graph-editor';
+import {defineNode, t} from '@/core/define-node';
+import {baseNodes} from '@/nodes';
+import {getNodeDef} from '@/nodes/registry';
 import type {GraphDocumentBody} from '@/core/document';
 
 /** 시작 이벤트 → 출력. */
@@ -41,7 +44,37 @@ beforeEach(() => {
   useGraphEditor.getState().reset();
 });
 
+const shout = defineNode({
+  kind: 'acme/shout',
+  label: 'Shout Loud',
+  category: 'String',
+  inputs: {text: t.string()},
+  outputs: {result: t.string()},
+  run: ({inputs}) => ({result: inputs.text.toUpperCase()}),
+});
+const CUSTOM_NODES = [...baseNodes, shout];
+
 describe('GraphEditor', () => {
+  it('shows custom nodes from the nodes prop and runs with the host', async () => {
+    const meter = vi.fn();
+    const host = {meter};
+    const {rerender} = render(
+      <GraphEditor
+        graphKey="a"
+        initialDocument={helloDocument()}
+        nodes={CUSTOM_NODES}
+        host={host}
+      />
+    );
+    expect(screen.getByText('Shout Loud')).toBeInTheDocument();
+    expect(getNodeDef('acme/shout')).toBe(shout);
+    await act(() => useGraphEditor.getState().executeGraph());
+    expect(meter).toHaveBeenCalledWith('debug/print', 1);
+
+    rerender(<GraphEditor graphKey="a" initialDocument={helloDocument()} />);
+    expect(getNodeDef('acme/shout')).toBeUndefined();
+  });
+
   it('fills the editor with the initial document', () => {
     render(<GraphEditor graphKey="a" initialDocument={helloDocument()} />);
     expect(nodeIds()).toEqual(['start', 'print']);

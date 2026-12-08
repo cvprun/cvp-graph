@@ -1,24 +1,19 @@
+import {defineNode, t} from '@/core/define-node';
 import type {NodeDef} from '@/core/schema';
 
-const print: NodeDef = {
+const print = defineNode({
   kind: 'debug/print',
   label: 'Print',
   category: 'Debug',
   color: '#2563EB',
   description: '실행 로그에 값을 출력합니다',
-  inputs: [
-    {id: 'exec', label: '', type: 'exec'},
-    {id: 'message', label: 'Message', type: 'any', default: ''},
-  ],
-  outputs: [{id: 'exec', label: '', type: 'exec'}],
-  isPure: false,
-  isEvent: false,
-  compute: (inputs, context) => {
+  inputs: {exec: t.exec(), message: t.any({default: ''})},
+  outputs: {exec: t.exec()},
+  run: ({inputs, log}) => {
     const message = inputs.message;
-    const text = typeof message === 'string' ? message : JSON.stringify(message);
-    context.log('', text);
+    log(typeof message === 'string' ? message : JSON.stringify(message));
     return {exec: true};
   },
-};
+});
 
 export const debugNodes: NodeDef[] = [print];

@@ -11,13 +11,16 @@ import VariablesPanel from '@/components/editor/VariablesPanel';
 import {GraphReadOnlyContext} from '@/components/read-only';
 import {useGraphI18n} from '@/i18n/useGraphI18n';
 import {hasDocumentChange} from '@/core/document-change';
-import {getNodeDef} from '@/nodes/registry';
+import {baseNodes} from '@/nodes';
+import {getNodeDef, setActiveNodeDefs} from '@/nodes/registry';
+import type {RuntimeHost} from '@/core/host';
+import type {NodeDef} from '@/core/schema';
 import {
   deserializeGraph,
   normalizeDocument,
   serializeGraph,
 } from '@/core/serialization';
-import {useGraphEditor} from '@/store/graph-editor';
+import {setEditorHost, useGraphEditor} from '@/store/graph-editor';
 import type {GraphDocumentBody} from '@/core/document';
 import {cn} from '@/ui/cn';
 
@@ -61,6 +64,13 @@ export interface GraphEditorProps {
   colorMode?: GraphColorMode;
   /** 패널 크기를 기억할 저장소. 주지 않으면 기억하지 않는다. */
   layoutStorage?: Pick<Storage, 'getItem' | 'setItem'>;
+  /**
+   * 쓸 노드. 기본은 기본 노드(`baseNodes`)다. 커스텀 노드를 더하려면 `[...baseNodes, myNode]` 를 넘긴다. 같은 배열을
+   * 넘기는 동안은 다시 만들지 않으므로 렌더마다 새 배열을 만들지 않는다.
+   */
+  nodes?: readonly NodeDef[];
+  /** 실행에 쓸 호스트(docs/guides/custom-nodes.md). 기본은 이 브라우저다. */
+  host?: RuntimeHost;
   className?: string;
 }
 
@@ -79,9 +89,16 @@ export default function GraphEditor({
   toolbarEnd,
   colorMode = 'system',
   layoutStorage,
+  nodes = baseNodes,
+  host,
   className,
 }: GraphEditorProps) {
   const {t} = useGraphI18n();
+  // 모듈 수준의 등록부를 그리기 전에 바꾼다. 팔레트 · 캔버스가 렌더 중에 읽는다. 같은 배열이면 아무것도 하지 않는다.
+  setActiveNodeDefs(nodes);
+  useEffect(() => {
+    setEditorHost(host);
+  }, [host]);
   /** 편집기를 채운 그래프 키. 같은 키의 새 `initialDocument` 로 다시 채우지 않는다. */
   const hydratedKeyRef = useRef<string | null>(null);
   /** 편집기를 코드가 채우는 동안 그 변경을 사용자의 편집으로 세지 않는다. */

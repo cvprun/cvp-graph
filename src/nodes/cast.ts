@@ -1,3 +1,4 @@
+import {defineNode} from '@/core/define-node';
 import type {NodeDef, PortType} from '@/core/schema';
 
 const CAST_COLOR = '#94A3B8';
@@ -11,19 +12,18 @@ function castNode(
   outputType: PortType,
   fn: (value: unknown) => unknown
 ): NodeDef {
-  return {
+  return defineNode({
     kind,
     label,
     category: CAST_CATEGORY,
     color: CAST_COLOR,
     description,
-    inputs: [{id: 'value', label: 'Value', type: inputType}],
-    outputs: [{id: 'result', label: 'Result', type: outputType}],
-    isPure: true,
-    isEvent: false,
     shape: 'pure',
-    compute: inputs => ({result: fn(inputs.value)}),
-  };
+    inputs: {value: {type: inputType, label: 'Value'}},
+    outputs: {result: {type: outputType, label: 'Result'}},
+    // 바꾸기 전의 값을 넘긴다(변환이 이 노드의 일이다).
+    run: ({values}) => ({result: fn(values.value)}),
+  });
 }
 
 export const castNodes: NodeDef[] = [
