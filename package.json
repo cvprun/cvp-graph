@@ -73,7 +73,6 @@
     "@xyflow/react": "^12.10.2",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
-    "elkjs": "^0.11.1",
     "lucide-react": "^1.66.0",
     "react-resizable-panels": "^4.10.0",
     "tailwind-merge": "^3.7.0",
@@ -123,7 +122,6 @@
   },
   "config": {
     "devPort": 48942,
-    "previewPort": 48952,
-    "smokeChunkSizeWarningLimit": 1500
+    "previewPort": 48952
   }
 }

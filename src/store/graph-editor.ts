@@ -100,6 +100,44 @@ const initialNodes: BlueprintNode[] = [
   },
 ];
 
+/**
+ * 주석 프레임 안에 통째로 든 노드 → 그 프레임. 자동 정렬이 프레임과 안의 노드를 한 덩어리로 옮긴다. 여러 프레임에
+ * 들면 가장 작은 프레임이다.
+ */
+function frameParents(
+  sized: {
+    id: string;
+    width?: number;
+    height?: number;
+    position: {x: number; y: number};
+  }[],
+  nodes: BlueprintNode[]
+): Map<string, string> {
+  const box = (n: (typeof sized)[number]) => ({
+    x1: n.position.x,
+    y1: n.position.y,
+    x2: n.position.x + (n.width ?? 0),
+    y2: n.position.y + (n.height ?? 0),
+  });
+  const frames = sized
+    .filter(
+      (_, i) =>
+        nodes[i].data.kind === 'util/comment' && sized[i].width && sized[i].height
+    )
+    .map(n => ({id: n.id, ...box(n), area: (n.width ?? 0) * (n.height ?? 0)}))
+    .sort((a, b) => a.area - b.area);
+  const parents = new Map<string, string>();
+  for (const node of sized) {
+    const b = box(node);
+    const frame = frames.find(
+      f =>
+        f.id !== node.id && f.x1 <= b.x1 && f.y1 <= b.y1 && b.x2 <= f.x2 && b.y2 <= f.y2
+    );
+    if (frame) parents.set(node.id, frame.id);
+  }
+  return parents;
+}
+
 function isSelectionOnlyChange(changes: NodeChange<BlueprintNode>[]): boolean {
   return (
     changes.length > 0 &&
@@ -502,15 +540,25 @@ export const useGraphEditor = create<GraphEditorState>()(
       applyAutoLayout: async () => {
         const {nodes, edges} = get();
         if (nodes.length === 0) return;
-        const {layoutGraph} = await import('@/lib/layout');
+        const {layoutGraph} = await import('@/editor/layout');
         // xyflow 12 는 잰 크기를 `measured` 에 둔다(`width` · `height` 는 사용자가 정한 크기다). 잰 크기를 넘겨야
         // 노드가 겹치지 않는다(docs/guides/origin.md).
         const sized = nodes.map(n => ({
           id: n.id,
           width: n.measured?.width ?? n.width,
           height: n.measured?.height ?? n.height,
+          position: n.position,
         }));
-        const positions = await layoutGraph(sized, edges);
+        const parents = frameParents(sized, nodes);
+        const positions = await layoutGraph(
+          sized.map(n => (parents.has(n.id) ? {...n, parentId: parents.get(n.id)} : n)),
+          edges.map(e => ({
+            id: e.id,
+            source: e.source,
+            target: e.target,
+            exec: e.data?.portType === 'exec',
+          }))
+        );
         const positionById = new Map(positions.map(p => [p.id, p.position]));
         set({
           nodes: get().nodes.map(n => {

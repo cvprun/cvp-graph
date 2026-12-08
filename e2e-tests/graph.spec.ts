@@ -113,7 +113,7 @@ test('auto layout moves overlapping nodes apart', async ({page}) => {
   expect(await transform(0)).toBe(await transform(1));
 
   await page.getByRole('button', {name: '자동 정렬'}).click();
-  // 자동 정렬은 elkjs 워커(blob:)에서 돈다. CSP 위반은 fixtures 가 본다.
+  // CSP 위반은 fixtures 가 본다.
   await expect
     .poll(async () => (await transform(0)) !== (await transform(1)))
     .toBe(true);

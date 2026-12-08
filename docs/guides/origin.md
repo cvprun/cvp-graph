@@ -19,8 +19,8 @@
 옮기며 바꾼 것:
 
 - 엔진 진입점(`src/engine.ts`)을 새로 두었다. React · DOM 없이 돌고 실행 중에 `zod` 만 가져온다
-- 자동 정렬의 공개 함수 `layoutGraph`(`src/lib/layout-lazy.ts`)를 새로 두었다. elkjs 워커를 품은 조각을 처음 부를 때
-  읽는다. 라이브러리 빌드는 워커를 JS 안에 묶는다(`vite.lib.config.ts` 의 `cvp-inline-workers`, [게시](publishing.md))
+- 자동 정렬의 공개 함수 `layoutGraph` 를 새로 두었다. 처음에는 elkjs 워커였고, 지금은 직접 구현한 층 배치다
+  (`src/editor/layout.ts`, `docs/plans/blueprint-editor.md` 의 phase 2)
 - `serialization.ts` 에도 같은 값을 돌려주는 `emptyGraphDocument` 가 있다(원본 그대로). 공개 진입점은
   `document-schema.ts` 의 것을 내보낸다
 - 문서 스키마(`graphDocumentSchema`)를 처음 검사할 때 만든다(`z.lazy`). 엄격한 CSP 에서 모듈을 읽기만 해도 zod 가

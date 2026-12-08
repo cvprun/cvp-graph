@@ -4,8 +4,8 @@
  * 소비자처럼 tarball 을 설치한 폴더에서 `@cvprun/graph` 의 `layoutGraph`(자동 정렬)를 부르는 페이지를 `vite build`
  * 하고, 데모 앱과 같은 CSP(`public/_headers`)로 띄워 헤드리스 Chromium 에서 아래를 본다.
  *
- * - 라이브러리 JS 에 묶인 elkjs 워커(`?worker&inline`)가 `blob:` 주소로 뜨고 노드마다 위치를 돌려준다
- * - 응답 오류(4xx · 5xx) · 콘솔 오류 · 페이지 오류 · CSP 위반 · 워커의 `error` 가 0 이다
+ * - 자동 정렬이 노드마다 위치를 연결 순서대로 돌려준다
+ * - 응답 오류(4xx · 5xx) · 콘솔 오류 · 페이지 오류 · CSP 위반이 0 이다
  */
 import {mkdirSync, readFileSync, writeFileSync} from 'node:fs';
 import {join} from 'node:path';
@@ -28,19 +28,10 @@ function demoCsp(root) {
 const PAGE = `
 import {layoutGraph} from '@cvprun/graph';
 
-// 워커를 세어 두고 오류를 모은다.
-const workerErrors = [];
-const workerUrls = [];
-const NativeWorker = window.Worker;
-window.Worker = class extends NativeWorker {
-  constructor(url, options) {
-    super(url, options);
-    workerUrls.push(String(url).slice(0, 5));
-    this.addEventListener('error', () => workerErrors.push(String(url).slice(0, 40)));
-  }
-};
+// CSP 위반을 모은다.
+const violations = [];
 document.addEventListener('securitypolicyviolation', event => {
-  workerErrors.push('csp: ' + event.violatedDirective + ' ' + event.blockedURI);
+  violations.push(event.violatedDirective + ' ' + event.blockedURI);
 });
 
 async function run() {
@@ -53,8 +44,7 @@ async function run() {
   return {
     positions: positions.length,
     ordered: positions.find(p => p.id === 'a').position.x < positions.find(p => p.id === 'c').position.x,
-    workerUrls,
-    workerErrors,
+    violations,
   };
 }
 
@@ -123,12 +113,8 @@ export default async function browserSmoke({root, smoke}) {
     else {
       if (result.positions !== 3) problems.push('자동 정렬이 위치를 돌려주지 않았다');
       if (!result.ordered) problems.push('자동 정렬의 순서가 연결과 맞지 않는다');
-      if (!result.workerUrls.includes('blob:'))
-        problems.push(
-          `워커가 blob: 주소로 뜨지 않았다: ${result.workerUrls.join(', ')}`
-        );
-      if (result.workerErrors.length > 0)
-        problems.push(`워커 오류: ${result.workerErrors.join(', ')}`);
+      if (result.violations.length > 0)
+        problems.push(`CSP 위반: ${result.violations.join(', ')}`);
     }
   } finally {
     await browser.close();

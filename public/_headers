@@ -1,7 +1,7 @@
-# Cloudflare Pages 응답 헤더(docs/guides/demo-app.md). 데모 앱은 바깥과 통신하지 않는다. 자동 정렬(elkjs)의
-# 워커는 라이브러리 안에 묶여 `blob:` 주소로 뜬다(worker-src blob:). wasm 은 쓰지 않는다.
+# Cloudflare Pages 응답 헤더(docs/guides/demo-app.md). 데모 앱은 바깥과 통신하지 않는다. 워커는 같은 출처의 파일만
+# 띄운다(worker-src 'self'). wasm 은 쓰지 않는다.
 /*
-  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; media-src 'self' blob:; font-src 'self' data:; connect-src 'self' blob: data:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'none'; frame-ancestors 'none'
+  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; media-src 'self' blob:; font-src 'self' data:; connect-src 'self' blob: data:; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'; frame-ancestors 'none'
   X-Content-Type-Options: nosniff
   Referrer-Policy: no-referrer
   Permissions-Policy: camera=(), microphone=(), geolocation=()

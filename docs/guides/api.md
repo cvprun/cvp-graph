@@ -3,10 +3,10 @@
 `@cvprun/graph` 는 진입점이 둘이다. 편집기 화면이 필요 없으면(서버 · 워커에서 그래프를 실행하거나 문서를 검사할
 때) `@cvprun/graph/engine` 만 가져온다.
 
-| 진입점                 | 내용                                                                                           | 실행 중에 가져오는 패키지                                                         |
-| ---------------------- | ---------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
-| `@cvprun/graph`        | `GraphEditor` · 편집기 부품 · 스토어(`useGraphEditor`) · 단축키 · 문구 묶음 · 자동 정렬 + 엔진 | React · xyflow · zustand · elkjs(자동 정렬을 처음 쓸 때) 등 `dependencies` · peer |
-| `@cvprun/graph/engine` | 실행 엔진 · 노드 정의와 레지스트리 · 문서 형식(타입 · 스키마 · 직렬화) · 검증 · 문구 해석      | `zod` 뿐. React · DOM 전역을 쓰지 않는다                                          |
+| 진입점                 | 내용                                                                                           | 실행 중에 가져오는 패키지                         |
+| ---------------------- | ---------------------------------------------------------------------------------------------- | ------------------------------------------------- |
+| `@cvprun/graph`        | `GraphEditor` · 편집기 부품 · 스토어(`useGraphEditor`) · 단축키 · 문구 묶음 · 자동 정렬 + 엔진 | React · xyflow · zustand 등 `dependencies` · peer |
+| `@cvprun/graph/engine` | 실행 엔진 · 노드 정의와 레지스트리 · 문서 형식(타입 · 스키마 · 직렬화) · 검증 · 문구 해석      | `zod` 뿐. React · DOM 전역을 쓰지 않는다          |
 
 문서 형식은 [문서 형식](document-format.md) 을 본다.
 
@@ -139,9 +139,8 @@ void i18n.use(initReactI18next).init({
 
 ## 엄격한 CSP
 
-데모 앱의 CSP(`public/_headers`)가 기준이다. 편집기가 바라는 것은 둘이다.
+데모 앱의 CSP(`public/_headers`)가 기준이다. 편집기가 바라는 것은 하나다.
 
-- `worker-src 'self' blob:`: 자동 정렬(elkjs)은 라이브러리 안에 묶인 워커가 `blob:` 주소로 돈다
 - `'unsafe-eval'` 이 없으면 처음 문서를 검사하기 전에 `configureStrictCsp()` 를 부른다(zod 가 eval 을 떠보지 않게
   한다, [문서 형식](document-format.md) 의 "엄격한 CSP 와 zod")
 
@@ -186,4 +185,7 @@ const result = await new GraphEngine(getNodeDef).execute(
 ## 자동 정렬만 쓰기
 
 `layoutGraph(nodes, edges)` 는 `{id, width?, height?}` 노드와 `{id, source, target}` 연결선을 받아 위치를 돌려준다.
-처음 부를 때 elkjs 워커를 품은 조각(약 1.4 MB)을 읽는다.
+층 배치를 직접 구현했고 워커 없이 같은 스레드에서 돈다(노드 5,000 · 연결 6,000 에서 약 0.1 초). 같은 입력에는 같은
+결과를 낸다. 노드에 `position` 과 `parentId` 를 주면 `parentId` 가 가리키는 노드(프레임 등)와 그 아래 노드들이 지금의
+상대 위치를 지키며 한 덩어리로 옮겨지고, 연결선에 `exec: true` 를 주면 실행선을 먼저 따라 층과 순서를 정한다. 기다릴
+필요가 없으면 같은 결과를 바로 돌려주는 `layoutGraphSync` 를 쓴다.

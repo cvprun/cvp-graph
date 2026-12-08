@@ -19,9 +19,11 @@ export {useGraphHotkeys, type GraphHotkeysOptions} from '@/hooks/useGraphHotkeys
 export {graphI18n} from '@/i18n/resources';
 export {
   layoutGraph,
+  layoutGraphSync,
   type LaidOutPosition,
   type LayoutInputEdge,
   type LayoutInputNode,
-} from '@/lib/layout-lazy';
+  type LayoutOptions,
+} from '@/editor/layout';
 
 export * from '@/engine';

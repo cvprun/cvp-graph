@@ -22,29 +22,13 @@
 | tarball 목록 | `dist-lib/**` · `package.json` · `README*.md` · `LICENSE` 만 있다                                          |
 | 가져오기     | `dist-lib` 의 JS 가 가져오는 패키지가 모두 `dependencies` · `peerDependencies` 에 있다. `node:` 는 안 된다 |
 | 스모크       | tarball 을 최소 프로젝트에 풀어 `tsc` 와 `vite build`(React 플러그인)를 경고 없이 돌린다                   |
-| 브라우저     | `scripts/pack-smoke-browser.mjs`: 아래 "자동 정렬 워커" 를 헤드리스 Chromium 에서 확인한다                 |
+| 브라우저     | `scripts/pack-smoke-browser.mjs`: 아래 "브라우저 스모크"                                                   |
 
-## 자동 정렬 워커
+## 브라우저 스모크
 
-자동 정렬(`layoutGraph`)은 elkjs 를 워커에서 돌린다(`src/lib/layout.ts` 의 `elkjs/lib/elk-worker.min.js?worker`).
-라이브러리 빌드에서 워커를 따로 낸 파일로 두면 소비자의 번들러가 그 경로를 찾지 못한다. 그래서 `vite.lib.config.ts` 의
-두 플러그인이 워커를 JS 안에 묶는다.
-
-| 플러그인                     | 하는 일                                                                                                                      |
-| ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| `cvp-inline-workers`         | `layout.ts` 의 `?worker` 를 `?worker&inline` 으로 바꾼다. elkjs 는 `dependencies` 라 바깥으로 빼지만 `?worker` 경로는 묶는다 |
-| `cvp-drop-worker-source-map` | 워커 빌드가 이미 줄인 elkjs 에 내는 4.5 MB 소스 맵과 그것을 가리키는 주석을 지운다                                           |
-
-- 인라인 워커는 `blob:` 주소로 뜬다. 소비자의 CSP 에 `worker-src blob:` 이 있어야 한다([공개 API](api.md) 의 "엄격한
-  CSP")
-- 워커를 품은 조각(`dist-lib/chunks/layout-*.js`, 약 1.4 MB)은 편집기 진입점이 동적 가져오기(`src/lib/layout-lazy.ts`)로
-  처음 자동 정렬할 때 읽는다. 엔진 진입점은 이 조각을 읽지 않는다
-- 소비자 스모크의 `vite build` 는 이 조각 때문에 500 kB 경고를 내므로 `package.json` 의 `config.smokeChunkSizeWarningLimit`
-  을 1500 으로 둔다
-
-데모 앱은 `src/` 를 별칭으로 읽어 이 길을 타지 않는다(워커를 따로 낸 파일로 쓴다). 그래서 `pack:check` 가 tarball 을
-설치한 페이지에서 `layoutGraph` 를 부르는 페이지를 빌드하고 데모 앱과 같은 CSP(`public/_headers`)로 띄워 본다. 워커가
-`blob:` 주소로 뜨고 노드마다 위치를 차례로 돌려주며, 응답 오류 · 콘솔 오류 · CSP 위반 · 워커 오류가 0 이어야 한다. 포트는
+데모 앱은 `src/` 를 별칭으로 읽어 소비자가 받는 tarball 의 길을 타지 않는다. 그래서 `pack:check` 가 tarball 을 설치한
+폴더에서 `layoutGraph`(자동 정렬)를 부르는 페이지를 빌드하고, 데모 앱과 같은 CSP(`public/_headers`)로 띄워 헤드리스
+Chromium 에서 본다. 노드마다 위치를 연결 순서대로 돌려주고, 응답 오류 · 콘솔 오류 · CSP 위반이 0 이어야 한다. 포트는
 preview 포트(`config.previewPort`)다.
 
 ## 게시

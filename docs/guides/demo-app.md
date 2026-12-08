@@ -65,9 +65,8 @@
 
 ESLint `no-restricted-imports` 가 편집 중에 알리고, `src/boundary.test.ts` 가 동적 `import()` · `new URL()` ·
 `vi.mock()` 의 경로까지 본다. 데모는 패키지 이름으로만 라이브러리를 가져오므로 공개 진입점에 없는 것은 쓰지 못한다.
-개발 · 빌드에서는 `scripts/package-info.mjs` 의 별칭이 패키지 이름을 `src/` 로 잇는다. 그래서 데모 빌드는 자동 정렬
-워커를 따로 낸 파일(`assets/elk-worker.min-*.js`)로 쓴다. 라이브러리 빌드의 인라인 워커는 `pack:check` 의 브라우저
-스모크가 본다([게시](publishing.md)).
+개발 · 빌드에서는 `scripts/package-info.mjs` 의 별칭이 패키지 이름을 `src/` 로 잇는다. 소비자가 받는 tarball 의 길은
+`pack:check` 의 브라우저 스모크가 본다([게시](publishing.md)).
 
 ## 덩어리
 
@@ -76,7 +75,7 @@ ESLint `no-restricted-imports` 가 편집 중에 알리고, `src/boundary.test.t
 | 첫 화면   | 약 157 kB  | 처음. React · 선택 상자 · i18next · sonner · 데모 코드      |
 | 편집 화면 | 약 104 kB  | 처음 그래프를 열 때. 라이브러리의 편집기 · xyflow · zustand |
 | 파일 읽기 | 약 26 kB   | 처음 파일 · 견본을 받을 때. 문서 스키마(zod)                |
-| 자동 정렬 | 약 1.4 MB  | 처음 자동 정렬을 누를 때. elkjs 워커(줄인 크기, gzip 전)    |
+| 자동 정렬 | 약 3 kB    | 처음 자동 정렬을 누를 때. 직접 구현한 층 배치               |
 
 새 그래프의 빈 문서는 데모가 만든다(`newGraphDocument`). 라이브러리의 `emptyGraphDocument` 는 문서 스키마와 한 모듈에
 있어 쓰면 첫 화면에 zod 가 든다.
@@ -89,6 +88,6 @@ ESLint `no-restricted-imports` 가 편집 중에 알리고, `src/boundary.test.t
 ## 헤더
 
 `public/_headers` 가 Cloudflare Pages 의 응답 헤더(CSP 등)다. 바깥과 통신하지 않으므로 `default-src 'self'` 이고,
-자동 정렬 워커를 위해 `worker-src 'self' blob:` 을 둔다. `script-src` 에 `'unsafe-eval'` 이 없으므로 파일 읽기
+워커는 같은 출처의 파일만 띄운다(`worker-src 'self'`). `script-src` 에 `'unsafe-eval'` 이 없으므로 파일 읽기
 모듈이 `configureStrictCsp()` 를 부른다. `./dev` 는 이 파일을 쓰지 않으므로 E2E 는 `npm run preview`(`wrangler pages
 dev dist`)로 띄운 결과를 본다.
