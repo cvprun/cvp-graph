@@ -1,7 +1,9 @@
 import {
   type ReactNode,
+  type Ref,
   useCallback,
   useEffect,
+  useImperativeHandle,
   useLayoutEffect,
   useRef,
   useState,
@@ -16,6 +18,7 @@ import {
 } from '@/editor/canvas/renderer';
 import {
   isEditableTarget,
+  type CanvasHandle,
   type CanvasInteraction,
   type PointerInfo,
 } from '@/editor/canvas/interaction';
@@ -50,6 +53,9 @@ export interface GraphCanvasNextProps {
   interaction?: CanvasInteraction;
   /** DOM 층(세계 좌표) 위에 더 그릴 것(상자 고르기 등). */
   layerOverlay?: ReactNode;
+  /** 화면 좌표로 위에 얹을 것(노드 찾기 · 메뉴 등). */
+  overlay?: ReactNode;
+  handleRef?: Ref<CanvasHandle>;
   /** 처음 뷰포트. 없으면 전체 보기. */
   initialViewport?: Viewport;
   onViewportChange?(viewport: Viewport): void;
@@ -91,6 +97,8 @@ export default function GraphCanvasNext({
   version = 0,
   interaction,
   layerOverlay,
+  overlay,
+  handleRef,
   initialViewport,
   onViewportChange,
   selection,
@@ -190,6 +198,28 @@ export default function GraphCanvasNext({
       setViewport(fitRect(bounds, width, height));
     },
     [scene, setViewport]
+  );
+
+  useImperativeHandle(
+    handleRef,
+    () => ({
+      fitTo: ids => fit(ids),
+      centerOn: id => {
+        const v = viewportRef.current;
+        const r = scene.nodes.get(id)?.rect;
+        const {width, height} = sizeRef.current;
+        if (!v || !r) return;
+        setViewport({
+          zoom: v.zoom,
+          x: width / 2 - (r.x + r.width / 2) * v.zoom,
+          y: height / 2 - (r.y + r.height / 2) * v.zoom,
+        });
+      },
+      viewport: () => viewportRef.current,
+      size: () => ({width: sizeRef.current.width, height: sizeRef.current.height}),
+      focus: () => containerRef.current?.focus({preventScroll: true}),
+    }),
+    [fit, scene, setViewport]
   );
 
   // 크기 · 화소 비율.
@@ -411,6 +441,16 @@ export default function GraphCanvasNext({
       onPointerCancel={endPan}
       onKeyDown={onKeyDown}
       onKeyUp={onKeyUp}
+      onDoubleClick={e => {
+        if (isEditableTarget(e.target)) return;
+        const at = pointerInfo(e);
+        if (at) interaction?.doubleClick?.(e, at);
+      }}
+      onContextMenu={e => {
+        if (isEditableTarget(e.target)) return;
+        const at = pointerInfo(e);
+        if (at && interaction?.contextMenu?.(e, at)) e.preventDefault();
+      }}
       onDragOver={e => {
         if (interaction?.dragOver?.(e)) e.preventDefault();
       }}
@@ -453,6 +493,7 @@ export default function GraphCanvasNext({
         })}
         {layerOverlay}
       </div>
+      {overlay}
     </div>
   );
 }

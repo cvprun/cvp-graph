@@ -1,4 +1,4 @@
-import {useEffect, useMemo, useRef, useState} from 'react';
+import {useEffect, useLayoutEffect, useMemo, useRef, useState} from 'react';
 
 import {useStore} from 'zustand';
 
@@ -8,11 +8,13 @@ import {resolveNodeLabel, resolvePortLabel} from '@/core/i18n';
 import type {NodeDef} from '@/core/schema';
 import {normalizeDocument} from '@/core/serialization';
 import GraphCanvasNext from '@/editor/canvas/GraphCanvasNext';
+import type {CanvasHandle, CanvasInteraction} from '@/editor/canvas/interaction';
 import type {CanvasDecor} from '@/editor/canvas/renderer';
 import {Scene} from '@/editor/canvas/scene';
 import {functionOfGraph, graphOf} from '@/editor/document-ops';
 import {createEditorStore, type EditorStore} from '@/editor/store';
 import {useCanvasEditing} from '@/editor/useCanvasEditing';
+import {useQuickEdit, type QuickEdit} from '@/editor/useQuickEdit';
 import {useGraphI18n} from '@/i18n/useGraphI18n';
 import {baseNodes} from '@/nodes';
 import {cn} from '@/ui/cn';
@@ -95,7 +97,26 @@ export default function GraphEditorNext({
   );
 
   const {scene, version} = useScene(store, nodes);
-  const editing = useCanvasEditing(store, scene);
+  const canvasRef = useRef<CanvasHandle>(null);
+  const openFinderRef = useRef<QuickEdit['openFinder'] | null>(null);
+  const editing = useCanvasEditing(store, scene, {
+    onWireDropEmpty: (pin, side, type, at) =>
+      openFinderRef.current?.(at, {pin, side, type}),
+  });
+  const quick = useQuickEdit(store, scene, nodes, canvasRef, editing.pointer);
+  useLayoutEffect(() => {
+    openFinderRef.current = quick.openFinder;
+  });
+  const interaction = useMemo<CanvasInteraction>(
+    () => ({
+      ...editing.interaction,
+      ...quick.interaction,
+      keyDown: e =>
+        (quick.interaction.keyDown?.(e) ?? false) ||
+        (editing.interaction.keyDown?.(e) ?? false),
+    }),
+    [editing.interaction, quick.interaction]
+  );
   const selectedNodes = useStore(store, s => s.selectedNodes);
   const selectedEdges = useStore(store, s => s.selectedEdges);
   const viewport = useStore(store, s => graphOf(s.document, s.graphId)?.viewport);
@@ -120,8 +141,15 @@ export default function GraphEditorNext({
         initialViewport={fresh ? undefined : viewport}
         selection={selection}
         decor={decor}
-        interaction={editing.interaction}
-        layerOverlay={editing.overlay}
+        handleRef={canvasRef}
+        interaction={interaction}
+        layerOverlay={
+          <>
+            {editing.overlay}
+            {quick.layerOverlay}
+          </>
+        }
+        overlay={quick.overlay}
         onValueChange={
           readOnly
             ? undefined

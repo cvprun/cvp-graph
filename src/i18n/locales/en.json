@@ -640,6 +640,45 @@
         "async": "Waits for something (async)",
         "frontend": "Runs only in the browser",
         "backend": "Runs only on the server"
+      },
+      "finder": {
+        "title": "Find a node",
+        "placeholder": "Search nodes",
+        "empty": "No matching nodes.",
+        "convert": "convert",
+        "variableGet": "Get {{name}}",
+        "variableSet": "Set {{name}}"
+      },
+      "menu": {
+        "copy": "Copy",
+        "duplicate": "Duplicate",
+        "delete": "Delete",
+        "frame": "Wrap in frame",
+        "collapse": "Collapse or expand",
+        "skip": "Skip on or off",
+        "straighten": "Straighten wire",
+        "deleteEdge": "Delete wire",
+        "reroute": "Add reroute",
+        "rename": "Rename",
+        "color": "Color",
+        "editMemo": "Edit memo",
+        "align": {
+          "left": "Align left",
+          "center": "Align centers horizontally",
+          "right": "Align right",
+          "top": "Align top",
+          "middle": "Align centers vertically",
+          "bottom": "Align bottom",
+          "spread-x": "Spread horizontally",
+          "spread-y": "Spread vertically"
+        }
+      },
+      "search": {
+        "placeholder": "Find in graph",
+        "empty": "No nodes found."
+      },
+      "frame": {
+        "defaultLabel": "New frame"
       }
     }
   },

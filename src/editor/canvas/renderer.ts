@@ -60,6 +60,8 @@ export interface CanvasDecor {
   errorNodes?: ReadonlyMap<string, string>;
   errorEdges?: ReadonlySet<string>;
   breakpoints?: ReadonlySet<string>;
+  /** 밝혀 보일 연결선(노드를 놓으면 끼울 선 등). 고른 선처럼 그린다. */
+  highlightEdges?: ReadonlySet<string>;
   /** 잇는 중에 핀마다 받을 수 있는지(`ok` · `convert` 는 밝게, `no` 는 흐리게). */
   pinState?(
     node: string,
@@ -160,6 +162,12 @@ export function drawPin(
   }
 }
 
+/** 프레임 색(`values.color`, `#rrggbb`)이 있으면 그 색을 옅게 깐다. */
+export function frameColor(node: SceneNode): string | undefined {
+  const color = node.values.color;
+  return typeof color === 'string' && /^#[0-9a-f]{6}$/i.test(color) ? color : undefined;
+}
+
 function drawFrame(
   ctx: Ctx,
   node: SceneNode,
@@ -167,12 +175,17 @@ function drawFrame(
   zoom: number,
   selected: boolean
 ) {
+  const color = frameColor(node);
   ctx.beginPath();
   roundRect(ctx, node.rect, 6);
-  ctx.fillStyle = theme.frameSurface;
+  ctx.fillStyle = color ? `${color}2e` : theme.frameSurface;
   ctx.fill();
   ctx.lineWidth = Math.max(selected ? 2 : 1, (selected ? 2 : 1) / zoom);
-  ctx.strokeStyle = selected ? theme.nodeSelected : theme.frameBorder;
+  ctx.strokeStyle = selected
+    ? theme.nodeSelected
+    : color
+      ? `${color}aa`
+      : theme.frameBorder;
   ctx.stroke();
   // 멀리서도 읽히게 글자를 화면 기준 14px 이상으로 키운다.
   const size = Math.max(14, 14 / zoom);
@@ -382,7 +395,8 @@ type EdgeState = 'normal' | 'skipped' | 'selected' | 'error' | 'running';
 
 function edgeState(edge: SceneEdge, decor: CanvasDecor): EdgeState {
   if (decor.errorEdges?.has(edge.id)) return 'error';
-  if (decor.selectedEdges?.has(edge.id)) return 'selected';
+  if (decor.selectedEdges?.has(edge.id) || decor.highlightEdges?.has(edge.id))
+    return 'selected';
   if (decor.runningEdges?.has(edge.id)) return 'running';
   if (edge.skipped) return 'skipped';
   return 'normal';

@@ -119,7 +119,8 @@ describe('GraphEditorNext editing', () => {
   it('drags nodes, moving a frame with the nodes inside it, and undoes the drag at once', async () => {
     const {canvas, drag, node, last} = await setup();
     drag(at(50, 10), at(80, 50));
-    expect(node('start')?.position).toEqual({x: 30, y: 40});
+    // 위쪽 선(40)이 출력 노드의 가운데(42)에 2 만큼 가까워 달라붙는다.
+    expect(node('start')?.position).toEqual({x: 30, y: 42});
     // 프레임의 머리를 잡고 옮기면 안의 노드도 옮긴다.
     drag(at(0, 210), at(0, 310));
     expect(node('frame')?.position).toEqual({x: -50, y: 300});

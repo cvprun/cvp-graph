@@ -385,3 +385,159 @@ export function pasteNodes(
     ids: nodes.map(n => n.id),
   };
 }
+
+/** 노드의 `data` 를 고친다(이름 · 접힘 · 건너뜀 · 값). `values` 는 합친다. */
+export function patchNodeData(
+  doc: GraphDocument,
+  graphId: string,
+  ids: Iterable<string>,
+  patch: (node: SerializedNode) => Partial<SerializedNode['data']> | null
+): GraphDocument {
+  const pick = new Set(ids);
+  if (pick.size === 0) return doc;
+  return updateGraph(doc, graphId, body => {
+    let changed = false;
+    const nodes = body.nodes.map(n => {
+      if (!pick.has(n.id)) return n;
+      const p = patch(n);
+      if (!p) return n;
+      changed = true;
+      const data = {
+        ...n.data,
+        ...p,
+        values: p.values ? {...n.data.values, ...p.values} : n.data.values,
+      };
+      for (const key of ['label', 'collapsed', 'skipped'] as const) {
+        if (data[key] === undefined || data[key] === false || data[key] === '')
+          delete data[key];
+      }
+      return {...n, data};
+    });
+    return changed ? {...body, nodes} : body;
+  });
+}
+
+/** 노드의 크기를 바꾼다(프레임 · 메모). */
+export function resizeNode(
+  doc: GraphDocument,
+  graphId: string,
+  id: string,
+  size: {width: number; height: number}
+): GraphDocument {
+  const width = Math.max(40, Math.round(size.width));
+  const height = Math.max(40, Math.round(size.height));
+  return updateGraph(doc, graphId, body => ({
+    ...body,
+    nodes: body.nodes.map(n => (n.id === id ? {...n, size: {width, height}} : n)),
+  }));
+}
+
+/** 노드에 이은 연결선을 다 지운다(흔들어 빼기). */
+export function disconnectNode(
+  doc: GraphDocument,
+  graphId: string,
+  id: string
+): GraphDocument {
+  const body = graphOf(doc, graphId);
+  if (!body) return doc;
+  return removeEdges(
+    doc,
+    graphId,
+    body.edges.filter(e => e.source === id || e.target === id).map(e => e.id)
+  );
+}
+
+/** 노드의 핀 중 `type` 과 이을 수 있는 첫 핀(맞는 타입이 먼저, 변환은 그다음). */
+export function firstPin(
+  doc: GraphDocument,
+  graphId: string,
+  resolver: DefResolver,
+  nodeId: string,
+  side: 'in' | 'out',
+  type: GraphPortType
+): string | undefined {
+  const node = graphOf(doc, graphId)?.nodes.find(n => n.id === nodeId);
+  const def = node ? resolver.def(node, functionOfGraph(doc, graphId)) : undefined;
+  const list = (side === 'in' ? def?.inputs : def?.outputs) ?? [];
+  const match = (p: {type: GraphPortType}) =>
+    side === 'in' ? typeMatch(type, p.type) : typeMatch(p.type, type);
+  return (
+    list.find(p => match(p) === 'direct') ?? list.find(p => match(p) === 'convert')
+  )?.id;
+}
+
+/**
+ * 노드를 연결선 위에 끼운다: 선을 지우고 선의 출발 → 노드의 맞는 입력, 노드의 맞는 출력 → 선의 도착으로 잇는다. 한쪽도
+ * 잇지 못하면 문서 그대로다.
+ */
+export function insertOnEdge(
+  doc: GraphDocument,
+  graphId: string,
+  resolver: DefResolver,
+  nodeId: string,
+  edgeId: string,
+  id: IdMaker = makeId
+): GraphDocument {
+  const edge = graphOf(doc, graphId)?.edges.find(e => e.id === edgeId);
+  if (!edge || edge.source === nodeId || edge.target === nodeId) return doc;
+  const type = pinType(
+    doc,
+    graphId,
+    resolver,
+    {node: edge.source, handle: edge.sourceHandle},
+    'out'
+  );
+  const targetType = pinType(
+    doc,
+    graphId,
+    resolver,
+    {node: edge.target, handle: edge.targetHandle},
+    'in'
+  );
+  if (!type || !targetType) return doc;
+  const input = firstPin(doc, graphId, resolver, nodeId, 'in', type);
+  const output = firstPin(doc, graphId, resolver, nodeId, 'out', targetType);
+  if (!input || !output) return doc;
+  let next = removeEdges(doc, graphId, [edgeId]);
+  const before = next;
+  next = connect(
+    next,
+    graphId,
+    resolver,
+    {node: edge.source, handle: edge.sourceHandle},
+    {node: nodeId, handle: input},
+    id
+  );
+  if (next === before) return doc;
+  const middle = next;
+  next = connect(
+    next,
+    graphId,
+    resolver,
+    {node: nodeId, handle: output},
+    {node: edge.target, handle: edge.targetHandle},
+    id
+  );
+  return next === middle ? doc : next;
+}
+
+/** 연결선 가운데에 리라우트 노드를 넣는다. 리라우트의 id 를 돌려준다. */
+export function insertReroute(
+  doc: GraphDocument,
+  graphId: string,
+  resolver: DefResolver,
+  edgeId: string,
+  at: {x: number; y: number},
+  id: IdMaker = makeId
+): {doc: GraphDocument; id: string | null} {
+  const edge = graphOf(doc, graphId)?.edges.find(e => e.id === edgeId);
+  if (!edge || edge.portType === 'exec') return {doc, id: null};
+  const added = addNode(
+    doc,
+    graphId,
+    {kind: 'util/reroute', position: {x: at.x - 8, y: at.y - 8}, data: {values: {}}},
+    id
+  );
+  const next = insertOnEdge(added.doc, graphId, resolver, added.id, edgeId, id);
+  return next === added.doc ? {doc, id: null} : {doc: next, id: added.id};
+}

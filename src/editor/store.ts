@@ -56,7 +56,20 @@ export interface EditorActions {
   duplicateSelection(): void;
   undo(): void;
   redo(): void;
+  /**
+   * 문서를 고치는 함수로 한 번에 고친다(되돌리기 한 번). `select` 를 주면 그것을 고른다. 고쳤으면 true.
+   */
+  edit(
+    update: EditUpdate,
+    select?: {nodes?: Iterable<string>; edges?: Iterable<string>}
+  ): boolean;
 }
+
+export type EditUpdate = (
+  doc: GraphDocument,
+  graphId: string,
+  context: {resolver: DefResolver; makeId: ops.IdMaker}
+) => GraphDocument;
 
 export type EditorStore = StoreApi<EditorState & EditorActions>;
 
@@ -279,6 +292,18 @@ export function createEditorStore(options: EditorStoreOptions): EditorStore {
           selectedNodes: new Set(result.ids),
           selectedEdges: new Set(),
         });
+      },
+      edit(update, select) {
+        const {document, graphId} = get();
+        const next = update(document, graphId, {resolver: get().resolver(), makeId});
+        if (next === document) return false;
+        const picked = select
+          ? {
+              selectedNodes: new Set(select.nodes ?? []),
+              selectedEdges: new Set(select.edges ?? []),
+            }
+          : prune(next, graphId);
+        return commit(next, picked);
       },
       undo() {
         const {past, future, document, graphId, readOnly} = get();

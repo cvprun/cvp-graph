@@ -640,6 +640,45 @@
         "async": "기다리는 노드입니다(비동기)",
         "frontend": "화면(브라우저)에서만 돕니다",
         "backend": "서버에서만 돕니다"
+      },
+      "finder": {
+        "title": "노드 찾기",
+        "placeholder": "노드 이름으로 찾기",
+        "empty": "맞는 노드가 없습니다.",
+        "convert": "변환",
+        "variableGet": "{{name}} 읽기",
+        "variableSet": "{{name}} 쓰기"
+      },
+      "menu": {
+        "copy": "복사",
+        "duplicate": "복제",
+        "delete": "지우기",
+        "frame": "프레임으로 묶기",
+        "collapse": "접기 · 펴기",
+        "skip": "건너뛰기 켜기 · 끄기",
+        "straighten": "선 곧게 펴기",
+        "deleteEdge": "연결 지우기",
+        "reroute": "리라우트 넣기",
+        "rename": "이름 바꾸기",
+        "color": "색",
+        "editMemo": "메모 고치기",
+        "align": {
+          "left": "왼쪽 맞춤",
+          "center": "가로 가운데 맞춤",
+          "right": "오른쪽 맞춤",
+          "top": "위쪽 맞춤",
+          "middle": "세로 가운데 맞춤",
+          "bottom": "아래쪽 맞춤",
+          "spread-x": "가로로 고르게",
+          "spread-y": "세로로 고르게"
+        }
+      },
+      "search": {
+        "placeholder": "그래프에서 찾기",
+        "empty": "찾은 노드가 없습니다."
+      },
+      "frame": {
+        "defaultLabel": "새 프레임"
       }
     }
   },

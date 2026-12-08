@@ -1,4 +1,4 @@
-import type {DragEvent, KeyboardEvent, PointerEvent} from 'react';
+import type {DragEvent, KeyboardEvent, MouseEvent, PointerEvent} from 'react';
 
 import type {Point} from '@/editor/canvas/geometry';
 
@@ -22,6 +22,9 @@ export interface CanvasInteraction {
   /** true 를 돌려주면 처리한 것이다. */
   keyDown?(e: KeyboardEvent): boolean;
   dragOver?(e: DragEvent): boolean;
+  doubleClick?(e: MouseEvent, at: PointerInfo): void;
+  /** 우클릭. true 를 돌려주면 브라우저 메뉴를 막는다. */
+  contextMenu?(e: MouseEvent, at: PointerInfo): boolean;
   drop?(e: DragEvent, at: PointerInfo): void;
 }
 
@@ -30,4 +33,16 @@ export function isEditableTarget(target: EventTarget | null): boolean {
     target instanceof Element &&
     target.closest('input, select, textarea, button, [contenteditable="true"]') !== null
   );
+}
+
+/** 캔버스를 밖에서 움직이는 손잡이(`GraphCanvasNext` 의 `handleRef`). */
+export interface CanvasHandle {
+  /** 노드들(비우면 전체)이 화면에 다 보이게 한다. */
+  fitTo(ids?: readonly string[]): void;
+  /** 노드 하나를 화면 가운데로(확대는 그대로). */
+  centerOn(id: string): void;
+  viewport(): {x: number; y: number; zoom: number} | null;
+  /** 캔버스의 화면 크기(CSS 화소). */
+  size(): {width: number; height: number};
+  focus(): void;
 }
