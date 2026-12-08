@@ -138,6 +138,7 @@ export const CATEGORY_COLORS: Record<string, string> = {
   Logic: '#3B7A3B',
   String: '#3B7A3B',
   Array: '#3B7A3B',
+  Object: '#0E7490',
   Debug: '#2563EB',
   Utility: '#6B7280',
 };

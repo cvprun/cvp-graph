@@ -10,7 +10,8 @@
       "string": "String",
       "array": "Array",
       "debug": "Debug",
-      "utility": "Utility"
+      "utility": "Utility",
+      "object": "Object"
     },
     "ports": {
       "a": "A",
@@ -44,7 +45,26 @@
       "template": "Template",
       "arg0": "Arg 0",
       "arg1": "Arg 1",
-      "arg2": "Arg 2"
+      "arg2": "Arg 2",
+      "base": "Base",
+      "exponent": "Exponent",
+      "digits": "Digits",
+      "separator": "Separator",
+      "start": "Start",
+      "length": "Length",
+      "search": "Search",
+      "replacement": "Replacement",
+      "initial": "Initial",
+      "key": "Key",
+      "key0": "Key 0",
+      "key1": "Key 1",
+      "key2": "Key 2",
+      "value0": "Value 0",
+      "value1": "Value 1",
+      "value2": "Value 2",
+      "object": "Object",
+      "found": "Found",
+      "by": "By"
     },
     "nodes": {
       "event_on_start": {
@@ -246,6 +266,106 @@
       "event_call": {
         "label": "Call Event",
         "description": "Runs a custom event in this graph"
+      },
+      "math_power": {
+        "label": "Power",
+        "description": "Raises base to exponent. Returns 0 when the result is not a number."
+      },
+      "math_sqrt": {
+        "label": "Square Root",
+        "description": "Square root. Returns 0 for a negative value."
+      },
+      "math_round": {
+        "label": "Round",
+        "description": "Rounds to digits decimal places, halves away from zero."
+      },
+      "math_floor": {
+        "label": "Floor",
+        "description": "The largest integer less than or equal to the value."
+      },
+      "math_ceil": {
+        "label": "Ceil",
+        "description": "The smallest integer greater than or equal to the value."
+      },
+      "math_sin": {
+        "label": "Sin",
+        "description": "Sine of an angle in radians."
+      },
+      "math_cos": {
+        "label": "Cos",
+        "description": "Cosine of an angle in radians."
+      },
+      "logic_xor": {
+        "label": "XOR",
+        "description": "True when exactly one of the two values is true."
+      },
+      "logic_select": {
+        "label": "Select",
+        "description": "Picks a when the condition is true, otherwise b."
+      },
+      "string_split": {
+        "label": "Split",
+        "description": "Splits a string by a separator, or into characters when it is empty."
+      },
+      "string_join": {
+        "label": "Join",
+        "description": "Joins the items of an array as strings with a separator."
+      },
+      "string_substring": {
+        "label": "Substring",
+        "description": "Takes length characters from start, or up to the end when length is negative."
+      },
+      "string_replace": {
+        "label": "Replace",
+        "description": "Replaces every match. An empty search leaves the string as it is."
+      },
+      "string_case": {
+        "label": "Change Case",
+        "description": "Converts to upper case, lower case or capitalized."
+      },
+      "array_set": {
+        "label": "Set Index",
+        "description": "Returns a new array with the item at index replaced. An index equal to the length appends; one out of range changes nothing."
+      },
+      "array_remove": {
+        "label": "Remove Index",
+        "description": "Returns a new array without the item at index, and that item. Negative indexes count from the end."
+      },
+      "array_reduce": {
+        "label": "Reduce",
+        "description": "Reduces an array to one value (sum, product, min, max, average, count). Returns initial for an empty array."
+      },
+      "array_sort": {
+        "label": "Sort",
+        "description": "Returns a sorted copy. With a key, sorts objects by that property."
+      },
+      "object_create": {
+        "label": "Make Object",
+        "description": "Makes an object from three key and value pairs. Pairs with an empty key are left out."
+      },
+      "object_get": {
+        "label": "Get Property",
+        "description": "Reads a property of an object. Only own properties count."
+      },
+      "object_set": {
+        "label": "Set Property",
+        "description": "Returns a new object with the property set."
+      },
+      "object_keys": {
+        "label": "Keys",
+        "description": "The keys of an object."
+      },
+      "object_merge": {
+        "label": "Merge",
+        "description": "Returns a shallow merge of two objects. b wins on the same key."
+      },
+      "var_increment": {
+        "label": "Increment",
+        "description": "Adds by to the variable."
+      },
+      "var_decrement": {
+        "label": "Decrement",
+        "description": "Subtracts by from the variable."
       }
     },
     "palette": {
@@ -330,7 +450,18 @@
       "to_string": "to string",
       "add": "add",
       "multiply": "multiply",
-      "get_property": "property"
+      "get_property": "property",
+      "upper": "UPPER",
+      "lower": "lower",
+      "capitalize": "Capitalize",
+      "sum": "sum",
+      "product": "product",
+      "min": "min",
+      "max": "max",
+      "average": "average",
+      "count": "count",
+      "ascending": "ascending",
+      "descending": "descending"
     },
     "issues": {
       "unknown-node": "Unknown node \"{{kind}}\"",

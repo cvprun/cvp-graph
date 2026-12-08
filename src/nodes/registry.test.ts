@@ -6,7 +6,7 @@ import ko from '@/i18n/locales/ko.json';
 import {getAllNodeDefs, getNodeDef, getNodeDefsByCategory} from '@/nodes/registry';
 
 /** app.cvp.run 의 56종에서 CVP 6종을 뺀 수. 노드를 더하거나 빼면 이 값과 i18n `graph.nodes` 를 함께 고친다. */
-const NODE_COUNT = 50;
+const NODE_COUNT = 75;
 
 describe('node registry', () => {
   it('registers the full prototype node set', () => {
@@ -14,7 +14,7 @@ describe('node registry', () => {
     expect(all.length).toBeGreaterThanOrEqual(40);
   });
 
-  it('CVP 노드 없이 일반 노드 50종만 등록하고 모두 한국어 · 영어 문구가 있다', () => {
+  it('CVP 노드 없이 일반 노드 75종만 등록하고 모두 한국어 · 영어 문구가 있다', () => {
     const all = getAllNodeDefs();
     expect(all.filter(def => def.kind.startsWith('cvp/'))).toEqual([]);
     expect(all.filter(def => def.category === 'CVP')).toEqual([]);
@@ -85,6 +85,7 @@ describe('node registry', () => {
         'Flow Control',
         'Logic',
         'Math',
+        'Object',
         'String',
         'Utility',
         'Variables',

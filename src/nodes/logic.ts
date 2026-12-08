@@ -33,4 +33,24 @@ const not = defineNode({
   run: ({inputs}) => ({result: !inputs.value}),
 });
 
-export const logicNodes: NodeDef[] = [and, or, not];
+const xor = defineNode({
+  ...LOGIC,
+  kind: 'logic/xor',
+  label: 'XOR',
+  description: '두 불린 값 중 하나만 참이면 참입니다.',
+  inputs: {a: t.boolean({default: false}), b: t.boolean({default: false})},
+  outputs: {result: t.boolean()},
+  run: ({inputs}) => ({result: inputs.a !== inputs.b}),
+});
+
+const select = defineNode({
+  ...LOGIC,
+  kind: 'logic/select',
+  label: 'Select',
+  description: '조건이 참이면 a, 거짓이면 b 를 고릅니다.',
+  inputs: {condition: t.boolean({default: true}), a: t.any(), b: t.any()},
+  outputs: {result: t.any()},
+  run: ({inputs}) => ({result: inputs.condition ? inputs.a : inputs.b}),
+});
+
+export const logicNodes: NodeDef[] = [and, or, not, xor, select];

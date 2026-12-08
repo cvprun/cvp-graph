@@ -13,20 +13,30 @@ graph.cvp.run 이 저장하는 문서가 같은 형식이라 서로 오갈 수 �
 | 변수   | 그래프의 이름 붙은 값. 변수 패널에서 만들고 캔버스로 끌어 '변수 읽기' 노드를 만든다                                                                       |
 | 실행   | 브라우저에서 한다(`src/runtime/engine.ts`). 실행 단추는 모든 '시작 이벤트' 를 차례로, 드롭다운은 고른 커스텀 이벤트 하나를 실행한다. 최대 10,000 걸음이다 |
 
-노드는 범주 10개 · 50종이다(`src/nodes/registry.test.ts` 가 수를 고정한다).
+노드는 범주 11개 · 75종이다(`src/nodes/registry.test.ts` 가 수를 고정한다).
 
-| 범주             | kind                                                                                                                                      |
-| ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| Events (3)       | `event/on-start` · `event/custom` · `event/call`                                                                                          |
-| Flow Control (6) | `flow/branch` · `flow/for-loop` · `flow/for-each` · `flow/while` · `flow/sequence` · `flow/delay`                                         |
-| Variables (2)    | `var/get` · `var/set`                                                                                                                     |
-| Math (11)        | `math/add` · `subtract` · `multiply` · `divide` · `modulo` · `negate` · `abs` · `min` · `max` · `clamp` · `random`                        |
-| Comparison (6)   | `compare/equal` · `not-equal` · `greater` · `less` · `gte` · `lte`                                                                        |
-| Logic (3)        | `logic/and` · `logic/or` · `logic/not`                                                                                                    |
-| String (5)       | `string/concat` · `length` · `contains` · `format` · `to-string`                                                                          |
-| Array (6)        | `array/create` · `get` · `length` · `push` · `filter` · `map`                                                                             |
-| Utility (7)      | `cast/float-to-int` · `cast/to-string` · `cast/to-bool` · `cast/string-to-int` · `cast/string-to-float` · `util/comment` · `util/reroute` |
-| Debug (1)        | `debug/print`                                                                                                                             |
+| 범주             | kind                                                                                                                                                                               |
+| ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Events (3)       | `event/on-start` · `event/custom` · `event/call`                                                                                                                                   |
+| Flow Control (6) | `flow/branch` · `flow/for-loop` · `flow/for-each` · `flow/while` · `flow/sequence` · `flow/delay`                                                                                  |
+| Variables (4)    | `var/get` · `var/set` · `var/increment` · `var/decrement`                                                                                                                          |
+| Math (18)        | `math/add` · `subtract` · `multiply` · `divide` · `modulo` · `negate` · `abs` · `min` · `max` · `clamp` · `random` · `power` · `sqrt` · `round` · `floor` · `ceil` · `sin` · `cos` |
+| Comparison (6)   | `compare/equal` · `not-equal` · `greater` · `less` · `gte` · `lte`                                                                                                                 |
+| Logic (5)        | `logic/and` · `logic/or` · `logic/not` · `logic/xor` · `logic/select`                                                                                                              |
+| String (10)      | `string/concat` · `length` · `contains` · `format` · `to-string` · `split` · `join` · `substring` · `replace` · `case`                                                             |
+| Array (10)       | `array/create` · `get` · `length` · `push` · `filter` · `map` · `set` · `remove` · `reduce` · `sort`                                                                               |
+| Object (5)       | `object/create` · `get` · `set` · `keys` · `merge`                                                                                                                                 |
+| Utility (7)      | `cast/float-to-int` · `cast/to-string` · `cast/to-bool` · `cast/string-to-int` · `cast/string-to-float` · `util/comment` · `util/reroute`                                          |
+| Debug (1)        | `debug/print`                                                                                                                                                                      |
+
+값 노드는 내보낸 JavaScript · Python 과 결과가 같도록 규칙을 하나로 정했다.
+
+- 수가 아닌 결과(무한대 · NaN)는 0 이다: 0 으로 나누기, 음수의 제곱근, 넘치는 거듭제곱
+- 반올림(`math/round`)은 0.5 를 0 에서 먼 쪽으로 보낸다(2.5 → 3, -2.5 → -3). 10진 표기로 반올림해 2.675 는 2.68 이다
+- 정렬(`array/sort`)은 수를 크기로, 나머지는 문자열의 코드 포인트 순으로 견주고 수가 문자열보다 앞이다(로캘을 쓰지 않는다)
+- 문자열의 위치 · 길이는 글자(코드 포인트) 단위다. 음수 시작 위치는 끝에서 센다
+- 배열 · 객체 노드는 받은 값을 고치지 않고 새 값을 돌려준다. 객체는 자기 속성만 읽고, `__proto__` 같은 키도 보통
+  속성으로 쓴다
 
 포트 · 변수의 값 타입은 `exec` · `boolean` · `integer` · `float` · `string` · `array` · `object` · `any` 여덟이다(`GRAPH_PORT_TYPES`).
 

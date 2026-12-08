@@ -122,6 +122,103 @@ const random = defineNode({
   }),
 });
 
+const power = defineNode({
+  ...MATH,
+  kind: 'math/power',
+  label: 'Power',
+  description: '거듭제곱을 계산합니다 (base ^ exponent). 수가 아니면 0 을 반환합니다.',
+  inputs: {base: t.float({default: 2}), exponent: t.float({default: 2})},
+  outputs: {result: t.float()},
+  run: ({inputs}) => ({result: finite(inputs.base ** inputs.exponent)}),
+});
+
+const sqrt = defineNode({
+  ...MATH,
+  kind: 'math/sqrt',
+  label: 'Square Root',
+  description: '제곱근을 계산합니다. 음수면 0 을 반환합니다.',
+  inputs: {value: t.float({default: 0})},
+  outputs: {result: t.float()},
+  run: ({inputs}) => ({result: inputs.value < 0 ? 0 : Math.sqrt(inputs.value)}),
+});
+
+const round = defineNode({
+  ...MATH,
+  kind: 'math/round',
+  label: 'Round',
+  description: '소수 digits 자리에서 반올림합니다. 0.5 는 0 에서 먼 쪽으로 갑니다.',
+  inputs: {value: t.float({default: 0}), digits: t.integer({default: 0})},
+  outputs: {result: t.float()},
+  run: ({inputs}) => ({result: roundHalfAway(inputs.value, inputs.digits)}),
+});
+
+const floor = defineNode({
+  ...MATH,
+  kind: 'math/floor',
+  label: 'Floor',
+  description: '작거나 같은 가장 큰 정수를 반환합니다.',
+  inputs: {value: t.float({default: 0})},
+  outputs: {result: t.integer()},
+  run: ({inputs}) => ({result: Math.floor(inputs.value)}),
+});
+
+const ceil = defineNode({
+  ...MATH,
+  kind: 'math/ceil',
+  label: 'Ceil',
+  description: '크거나 같은 가장 작은 정수를 반환합니다.',
+  inputs: {value: t.float({default: 0})},
+  outputs: {result: t.integer()},
+  run: ({inputs}) => ({result: Math.ceil(inputs.value)}),
+});
+
+const sin = defineNode({
+  ...MATH,
+  kind: 'math/sin',
+  label: 'Sin',
+  description: '사인을 계산합니다(라디안).',
+  inputs: {value: t.float({default: 0})},
+  outputs: {result: t.float()},
+  run: ({inputs}) => ({result: Math.sin(inputs.value)}),
+});
+
+const cos = defineNode({
+  ...MATH,
+  kind: 'math/cos',
+  label: 'Cos',
+  description: '코사인을 계산합니다(라디안).',
+  inputs: {value: t.float({default: 0})},
+  outputs: {result: t.float()},
+  run: ({inputs}) => ({result: Math.cos(inputs.value)}),
+});
+
+/** 무한대 · NaN 을 0 으로 바꾼다(나누기의 0 나누기와 같은 규칙). */
+function finite(value: number): number {
+  return Number.isFinite(value) ? value : 0;
+}
+
+/**
+ * 0.5 를 0 에서 먼 쪽으로 반올림한다. JavaScript 의 `Math.round` 는 음수에서 위로, Python 의 `round` 는 짝수로 가서
+ * 내보낸 코드와 결과가 갈리므로 규칙을 하나로 정했다. 수의 10진 표기(`String`)를 옮겨 반올림하므로 2.675 같은 이진
+ * 오차에 흔들리지 않는다(Python 의 `repr` 과 같은 표기다). 자릿수는 -15 ~ 15 로 자른다.
+ */
+export function roundHalfAway(value: number, digits: number): number {
+  if (!Number.isFinite(value)) return 0;
+  const d = Math.max(
+    -15,
+    Math.min(15, Number.isFinite(digits) ? Math.trunc(digits) : 0)
+  );
+  const abs = Math.abs(value);
+  // 이만큼 크면 그 자리 아래가 이미 없다.
+  if (abs * 10 ** d >= 2 ** 52) return value;
+  const text = String(abs);
+  const exact = !text.includes('e');
+  const shifted = exact ? Number(`${text}e${d}`) : abs * 10 ** d;
+  const rounded = Math.floor(shifted + 0.5);
+  const back = exact ? Number(`${rounded}e${-d}`) : rounded / 10 ** d;
+  return Math.sign(value) * back || 0;
+}
+
 export const mathNodes: NodeDef[] = [
   add,
   subtract,
@@ -134,4 +231,11 @@ export const mathNodes: NodeDef[] = [
   max,
   clamp,
   random,
+  power,
+  sqrt,
+  round,
+  floor,
+  ceil,
+  sin,
+  cos,
 ];

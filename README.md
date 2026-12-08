@@ -9,8 +9,8 @@ it. Draw a graph, run it in your browser and export it as JSON. Files never leav
 - **Editor**: node palette with search, canvas with typed pins (exec and data), variables, an
   inspector, undo and redo, copy and paste, comments, reroutes, read-only mode and auto layout
   (a built-in layered layout)
-- **Engine**: 50 nodes in events, flow control, variables, math, comparison, logic, strings,
-  arrays, casts and debug. It runs anywhere JavaScript runs and needs only `zod`
+- **Engine**: 75 nodes in events, flow control, variables, math, comparison, logic, strings,
+  arrays, objects, casts and debug. It runs anywhere JavaScript runs and needs only `zod`
 - **Document**: a versioned JSON body (`GraphDocumentBody`) with a zod schema, version 1 upgrade and
   an 8 MiB limit
 

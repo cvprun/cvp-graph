@@ -148,4 +148,149 @@ const map = defineNode({
   },
 });
 
-export const arrayNodes: NodeDef[] = [create, getIndex, arrayLength, push, filter, map];
+const setIndex = defineNode({
+  ...ARRAY,
+  kind: 'array/set',
+  label: 'Set Index',
+  description:
+    'index 위치를 바꾼 새 배열을 반환합니다. index 가 길이와 같으면 끝에 더하고, 범위 밖이면 그대로 둡니다.',
+  shape: 'pure',
+  inputs: {array: t.array(), index: t.integer({default: 0}), item: t.any()},
+  outputs: {array: t.array()},
+  run: ({inputs}) => {
+    const {array, index, item} = inputs;
+    if (!(index >= 0 && index <= array.length)) return {array};
+    const next = [...array];
+    next[index] = item;
+    return {array: next};
+  },
+});
+
+const removeAt = defineNode({
+  ...ARRAY,
+  kind: 'array/remove',
+  label: 'Remove Index',
+  description:
+    'index 위치의 요소를 뺀 새 배열과 뺀 요소를 반환합니다. 음수는 끝에서 셉니다.',
+  shape: 'pure',
+  inputs: {array: t.array(), index: t.integer({default: -1})},
+  outputs: {array: t.array(), item: t.any()},
+  run: ({inputs}) => {
+    const {array} = inputs;
+    const index = inputs.index < 0 ? array.length + inputs.index : inputs.index;
+    if (!(index >= 0 && index < array.length)) return {array, item: undefined};
+    return {
+      array: [...array.slice(0, index), ...array.slice(index + 1)],
+      item: array[index],
+    };
+  },
+});
+
+function toNumber(value: unknown): number {
+  const n = Number(value);
+  return Number.isFinite(n) ? n : 0;
+}
+
+const reduce = defineNode({
+  ...ARRAY,
+  kind: 'array/reduce',
+  label: 'Reduce',
+  description:
+    '배열을 값 하나로 줄입니다(합 · 곱 · 최솟값 · 최댓값 · 평균 · 개수). 빈 배열이면 initial 을 반환합니다.',
+  shape: 'pure',
+  inputs: {array: t.array(), initial: t.any({default: 0})},
+  outputs: {result: t.any()},
+  options: [
+    {
+      id: 'op',
+      label: 'Reduce',
+      default: 'sum',
+      choices: [
+        {value: 'sum', label: 'sum'},
+        {value: 'product', label: 'product'},
+        {value: 'min', label: 'min'},
+        {value: 'max', label: 'max'},
+        {value: 'average', label: 'average'},
+        {value: 'count', label: 'count'},
+      ],
+    },
+  ],
+  run: ({inputs, values}) => {
+    const items = inputs.array.map(toNumber);
+    const op = String(values.op ?? 'sum');
+    if (op === 'count') return {result: inputs.array.length};
+    if (items.length === 0) return {result: inputs.initial};
+    switch (op) {
+      case 'product':
+        return {result: items.reduce((a, b) => a * b, 1)};
+      case 'min':
+        return {result: Math.min(...items)};
+      case 'max':
+        return {result: Math.max(...items)};
+      case 'average':
+        return {result: items.reduce((a, b) => a + b, 0) / items.length};
+      default:
+        return {result: items.reduce((a, b) => a + b, 0)};
+    }
+  },
+});
+
+/**
+ * 정렬 비교. 수끼리는 크기로, 나머지는 문자열(코드 포인트 순)로 견준다. 수가 문자열보다 앞이다. 로캘을 쓰지 않아
+ * 내보낸 JavaScript · Python 과 결과가 같다.
+ */
+export function compareValues(a: unknown, b: unknown): number {
+  const an = typeof a === 'number';
+  const bn = typeof b === 'number';
+  if (an && bn) return (a as number) - (b as number);
+  if (an !== bn) return an ? -1 : 1;
+  const as = typeof a === 'string' ? a : (JSON.stringify(a) ?? '');
+  const bs = typeof b === 'string' ? b : (JSON.stringify(b) ?? '');
+  return as < bs ? -1 : as > bs ? 1 : 0;
+}
+
+const sort = defineNode({
+  ...ARRAY,
+  kind: 'array/sort',
+  label: 'Sort',
+  description:
+    '정렬한 새 배열을 반환합니다. key 를 주면 객체의 그 속성으로 정렬합니다.',
+  shape: 'pure',
+  inputs: {array: t.array(), key: t.string({default: ''})},
+  outputs: {array: t.array()},
+  options: [
+    {
+      id: 'op',
+      label: 'Order',
+      default: 'ascending',
+      choices: [
+        {value: 'ascending', label: 'ascending'},
+        {value: 'descending', label: 'descending'},
+      ],
+    },
+  ],
+  run: ({inputs, values}) => {
+    const key = inputs.key;
+    const pick = (item: unknown) =>
+      key && typeof item === 'object' && item !== null && Object.hasOwn(item, key)
+        ? (item as Record<string, unknown>)[key]
+        : item;
+    const sign = values.op === 'descending' ? -1 : 1;
+    return {
+      array: [...inputs.array].sort((a, b) => sign * compareValues(pick(a), pick(b))),
+    };
+  },
+});
+
+export const arrayNodes: NodeDef[] = [
+  create,
+  getIndex,
+  arrayLength,
+  push,
+  filter,
+  map,
+  setIndex,
+  removeAt,
+  reduce,
+  sort,
+];

@@ -6,6 +6,7 @@ import {eventNodes} from '@/nodes/events';
 import {flowControlNodes} from '@/nodes/flow-control';
 import {logicNodes} from '@/nodes/logic';
 import {mathNodes} from '@/nodes/math';
+import {objectNodes} from '@/nodes/object';
 import {stringNodes} from '@/nodes/string';
 import {utilNodes} from '@/nodes/util';
 import {variableNodes} from '@/nodes/variables';
@@ -22,6 +23,7 @@ export const baseNodes: readonly NodeDef[] = [
   ...logicNodes,
   ...stringNodes,
   ...arrayNodes,
+  ...objectNodes,
   ...castNodes,
   ...debugNodes,
   ...utilNodes,

@@ -78,4 +78,118 @@ export function asString(value: unknown): string {
   }
 }
 
-export const stringNodes: NodeDef[] = [concat, length, contains, format, toString];
+const split = defineNode({
+  ...STRING,
+  kind: 'string/split',
+  label: 'Split',
+  description: '구분자로 문자열을 나눕니다. 구분자가 비면 글자마다 나눕니다.',
+  inputs: {value: t.string({default: ''}), separator: t.string({default: ','})},
+  outputs: {array: t.array()},
+  run: ({inputs}) => ({
+    array:
+      inputs.separator === ''
+        ? Array.from(inputs.value)
+        : inputs.value.split(inputs.separator),
+  }),
+});
+
+const join = defineNode({
+  ...STRING,
+  kind: 'string/join',
+  label: 'Join',
+  description: '배열의 요소를 문자열로 바꿔 구분자로 잇습니다.',
+  inputs: {array: t.array(), separator: t.string({default: ','})},
+  outputs: {result: t.string()},
+  run: ({inputs}) => ({result: inputs.array.map(asString).join(inputs.separator)}),
+});
+
+const substring = defineNode({
+  ...STRING,
+  kind: 'string/substring',
+  label: 'Substring',
+  description: 'start 부터 length 글자를 잘라냅니다. length 가 음수면 끝까지입니다.',
+  inputs: {
+    value: t.string({default: ''}),
+    start: t.integer({default: 0}),
+    length: t.integer({default: -1}),
+  },
+  outputs: {result: t.string()},
+  run: ({inputs}) => {
+    const chars = Array.from(inputs.value);
+    const start = clampIndex(inputs.start, chars.length);
+    const end =
+      inputs.length < 0 ? chars.length : Math.min(chars.length, start + inputs.length);
+    return {result: chars.slice(start, end).join('')};
+  },
+});
+
+const replace = defineNode({
+  ...STRING,
+  kind: 'string/replace',
+  label: 'Replace',
+  description: '찾은 문자열을 모두 바꿉니다. 찾을 문자열이 비면 그대로 둡니다.',
+  inputs: {
+    value: t.string({default: ''}),
+    search: t.string({default: ''}),
+    replacement: t.string({default: ''}),
+  },
+  outputs: {result: t.string()},
+  run: ({inputs}) => ({
+    result:
+      inputs.search === ''
+        ? inputs.value
+        : inputs.value.split(inputs.search).join(inputs.replacement),
+  }),
+});
+
+const changeCase = defineNode({
+  ...STRING,
+  kind: 'string/case',
+  label: 'Change Case',
+  description: '대문자 · 소문자 · 첫 글자만 대문자로 바꿉니다.',
+  inputs: {value: t.string({default: ''})},
+  outputs: {result: t.string()},
+  options: [
+    {
+      id: 'op',
+      label: 'Case',
+      default: 'upper',
+      choices: [
+        {value: 'upper', label: 'UPPER'},
+        {value: 'lower', label: 'lower'},
+        {value: 'capitalize', label: 'Capitalize'},
+      ],
+    },
+  ],
+  run: ({inputs, values}) => {
+    const value = inputs.value;
+    switch (values.op) {
+      case 'lower':
+        return {result: value.toLowerCase()};
+      case 'capitalize':
+        return {result: value.charAt(0).toUpperCase() + value.slice(1).toLowerCase()};
+      default:
+        return {result: value.toUpperCase()};
+    }
+  },
+});
+
+/** 음수 위치는 끝에서 센다. 범위를 넘으면 양 끝으로 자른다. */
+function clampIndex(index: number, length: number): number {
+  if (!Number.isFinite(index)) return 0;
+  const at = index < 0 ? length + index : index;
+  return Math.max(0, Math.min(length, at));
+}
+
+export const stringNodes: NodeDef[] = [
+  concat,
+  length,
+  contains,
+  format,
+  toString,
+  split,
+  join,
+  substring,
+  replace,
+  changeCase,
+];
