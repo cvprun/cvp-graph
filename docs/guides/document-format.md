@@ -326,3 +326,8 @@ configureStrictCsp(); // z.config({jitless: true}) 를 이 패키지의 zod 에 
    `graph.ports.<id>`, 새 범주는 `graph.categories.<이름>`
 4. `src/nodes/registry.test.ts` 의 노드 수(`NODE_COUNT`)를 고친다 — 이 시험이 ko · en 문구와 kind 의 1:1 도 본다
 5. kind 를 바꾸면 옛 문서를 위해 `src/core/serialization.ts` 의 `RENAMED_KINDS` 에 옛 → 새를 적는다
+6. 코드 내보내기: `src/nodes/emit-js.ts` · `src/nodes/emit-python.ts` 에 그 kind 의 코드를 더한다([코드 내보내기](codegen.md))
+7. 시험: `src/nodes/` 나 `src/runtime/` 의 시험에서 kind 를 불러 결과를 보고, 일치 시험의 문서에서 그 노드가 실행되게
+   한다. 값 노드는 저절로 들고, 실행 노드는 `src/codegen/equivalence.testing.ts` 의 `FLOW_CASES` 에 더한다.
+   `src/codegen/coverage.test.ts` 가 기본 노드마다 둘을 본다. 실행되지 않는 노드(핀 없는 메모)만 그 파일의 `NOT_RUN`
+   에 까닭과 함께 둔다

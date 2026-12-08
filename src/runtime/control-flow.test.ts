@@ -192,6 +192,83 @@ describe('loops', () => {
     expect(r.messages).toEqual(['0', '1', '3', 'done']);
   });
 
+  it('for each gives every element with its index, then completes', async () => {
+    const r = await run(
+      doc(
+        [
+          node('s', 'event/on-start'),
+          node('each', 'flow/for-each', {array: ['a', {k: 1}, 3]}),
+          node('pe', 'debug/print'),
+          node('pi', 'debug/print'),
+          print('d', 'done'),
+        ],
+        [
+          wire('s>each'),
+          wire('each.exec-body>pe'),
+          wire('each.element>pe.message', 'any'),
+          wire('pe>pi'),
+          wire('each.index>pi.message', 'integer'),
+          wire('each.exec-completed>d'),
+        ]
+      )
+    );
+    expect(r.error).toBeUndefined();
+    expect(r.messages).toEqual(['a', '0', '{"k":1}', '1', '3', '2', 'done']);
+  });
+
+  it('for each over an empty or missing array only completes', async () => {
+    for (const values of [{array: []}, {}]) {
+      const r = await run(
+        doc(
+          [
+            node('s', 'event/on-start'),
+            node('each', 'flow/for-each', values),
+            print('b', 'body'),
+            print('d', 'done'),
+          ],
+          [wire('s>each'), wire('each.exec-body>b'), wire('each.exec-completed>d')]
+        )
+      );
+      expect(r.error).toBeUndefined();
+      expect(r.messages).toEqual(['done']);
+    }
+  });
+
+  it('for each reads an array through reroutes, skips on continue and stops on break', async () => {
+    // 2 는 건너뛰고 4 에서 멈춘다. 배열은 미리보기 노드에서 경유점(reroute) 둘을 지나 받는다.
+    const r = await run(
+      doc(
+        [
+          node('s', 'event/on-start'),
+          node('arr', 'debug/preview', {value: [1, 2, 3, 4, 5]}),
+          node('r1', 'util/reroute'),
+          node('r2', 'util/reroute'),
+          node('each', 'flow/for-each'),
+          node('sw', 'flow/switch', {case0: '2', case1: '4'}),
+          node('cont', 'flow/continue'),
+          node('brk', 'flow/break'),
+          node('p', 'debug/print'),
+          print('d', 'done'),
+        ],
+        [
+          wire('s>each'),
+          wire('arr.value>r1.value', 'any'),
+          wire('r1.value>r2.value', 'any'),
+          wire('r2.value>each.array', 'any'),
+          wire('each.exec-body>sw'),
+          wire('each.element>sw.value', 'any'),
+          wire('sw.exec-case0>cont'),
+          wire('sw.exec-case1>brk'),
+          wire('sw.exec-default>p'),
+          wire('each.element>p.message', 'any'),
+          wire('each.exec-completed>d'),
+        ]
+      )
+    );
+    expect(r.error).toBeUndefined();
+    expect(r.messages).toEqual(['1', '3', 'done']);
+  });
+
   it('breaks only the inner loop of two', async () => {
     const r = await run(
       doc(

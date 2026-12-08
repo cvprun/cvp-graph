@@ -617,6 +617,79 @@ export const FLOW_CASES: readonly FlowCase[] = [
         ]
       ),
   },
+  {
+    name: 'sends PUT, PATCH and DELETE',
+    http: true,
+    doc: () =>
+      doc(
+        [
+          node('s', 'event/on-start'),
+          node('put', 'net/http', {url: '/user', method: 'PUT', body: {name: 'Ada'}}),
+          node('putOk', 'debug/print'),
+          node('patch', 'net/http', {url: '/user', method: 'PATCH', body: 'raw'}),
+          node('patchOk', 'debug/print'),
+          node('del', 'net/http', {url: '/user', method: 'DELETE'}),
+          node('delOk', 'debug/print'),
+          node('delBad', 'net/http', {url: '/missing', method: 'DELETE'}),
+          print('bad'),
+        ],
+        [
+          wire('s>put'),
+          wire('put.exec-success>putOk'),
+          wire('put.status>putOk.message', 'integer'),
+          wire('putOk>patch'),
+          wire('patch.exec-success>patchOk'),
+          wire('patch.data>patchOk.message', 'any'),
+          wire('patchOk>del'),
+          wire('del.exec-success>delOk'),
+          wire('del.status>delOk.message', 'integer'),
+          wire('delOk>delBad'),
+          wire('delBad.exec-failure>bad'),
+          wire('delBad.error>bad.message', 'string'),
+        ]
+      ),
+  },
+  {
+    name: 'pushes, logs at every level, passes breakpoints and reroutes, skips notes',
+    doc: () =>
+      doc(
+        [
+          node('s', 'event/on-start'),
+          node('p1', 'array/push', {array: [1, 2], item: 3}),
+          node('p2', 'array/push', {item: 'x'}),
+          node('p3', 'array/push'),
+          node('r', 'util/reroute'),
+          node('arr', 'debug/print'),
+          node('empty', 'debug/print'),
+          node('bp', 'debug/breakpoint'),
+          node('info', 'debug/log', {message: 'plain', level: 'info'}),
+          node('warn', 'debug/log', {message: 'careful'}),
+          node('error', 'debug/log', {message: {code: 1}, level: 'error'}),
+          node('bp2', 'debug/breakpoint', {}, true),
+          node('note', 'util/comment', {text: 'a note'}),
+          node('memo', 'util/memo', {text: 'remember'}),
+          node('mark', 'util/bookmark'),
+          print('end', 'end'),
+        ],
+        [
+          wire('s>p1'),
+          wire('p1>p2'),
+          wire('p1.array>p2.array', 'array'),
+          wire('p2>arr'),
+          wire('p2.array>r.value', 'any'),
+          wire('r.value>arr.message', 'any'),
+          wire('arr>p3'),
+          wire('p3>empty'),
+          wire('p3.array>empty.message', 'array'),
+          wire('empty>bp'),
+          wire('bp>info'),
+          wire('info>warn'),
+          wire('warn>error'),
+          wire('error>bp2'),
+          wire('bp2>end'),
+        ]
+      ),
+  },
 ];
 
 const response = (

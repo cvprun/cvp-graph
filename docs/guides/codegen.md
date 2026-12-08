@@ -4,6 +4,11 @@
 Python(3.10 이상, `asyncio`)을 만든다. 만든 코드는 바깥 패키지를 가져오지 않고, 인터프리터와 같은 기록을 남긴다
 (`src/codegen/js/equivalence.test.ts` · `src/codegen/python/equivalence.test.ts` 가 견본 · 노드마다 견준다).
 
+일치 시험은 같은 문서를 인터프리터와 만든 코드로 돌려 기록(글 · 수준)이 같은지 본다. 문서는 견본 여덟, 값 노드마다
+선택지 전부 × 입력 여섯(값을 넣은 것 · 선으로 이은 것), 실행 흐름 시나리오(`FLOW_CASES`)다. 견본은 걸린 시간의 수(시계를
+부르는 횟수가 다르다)와 인터프리터만 남기는 알림을 맞춘 뒤 견준다. 기본 노드가 모두 이 문서들에서 실제로 실행되는지는
+`src/codegen/coverage.test.ts` 가 본다.
+
 ```ts
 import {generateCode} from '@cvprun/graph/codegen';
 
