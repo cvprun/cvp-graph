@@ -30,12 +30,14 @@ import '@cvprun/graph/style.css';
 />;
 ```
 
-React 없이 문서를 검사하거나 실행하려면 `@cvprun/graph/engine` 을 쓴다. 자세한 것은 안내서를 본다.
+React 없이 문서를 검사하거나 실행하려면 `@cvprun/graph/engine` 을, 문서를 혼자 도는 JavaScript 모듈로 바꾸려면
+`@cvprun/graph/codegen` 을 쓴다. 자세한 것은 안내서를 본다.
 
 | 안내서                                      | 내용                                                  |
 | ------------------------------------------- | ----------------------------------------------------- |
 | [공개 API](docs/guides/api.md)              | 진입점 · `GraphEditor` prop · 문구 · CSS · 엄격한 CSP |
 | [문서 형식](docs/guides/document-format.md) | `GraphDocumentBody` · 상한 · 노드 더하기              |
+| [코드 내보내기](docs/guides/codegen.md)     | `generateCode`: 문서를 JavaScript 모듈로 바꾼다       |
 | [데모 앱](docs/guides/demo-app.md)          | 데모 앱의 구조 · 견본 · 덩어리 · 헤더                 |
 | [게시](docs/guides/publishing.md)           | 라이브러리 빌드 · 패키지 점검 · 묶은 자동 정렬 워커   |
 | [이식 기준](docs/guides/origin.md)          | 코드를 어디서 가져왔고 옮기며 무엇을 바꿨는가         |

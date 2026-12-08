@@ -66,6 +66,10 @@ export interface NodeEmitContext {
   helper: (name: string) => string;
   /** 값을 그 언어의 글자로 쓴다. */
   literal: (value: unknown) => string;
+  /** 핀 타입에 맞추기 전의 입력 식(형 변환 노드처럼 받은 값 그대로 쓰는 노드). */
+  raw: Record<string, string>;
+  /** 이 자리에서 쓸 새 이름. */
+  temp: (label: string) => string;
   nodeId: string;
 }
 

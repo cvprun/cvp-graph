@@ -2,6 +2,7 @@ import {arrayNodes} from '@/nodes/array';
 import {castNodes} from '@/nodes/cast';
 import {comparisonNodes} from '@/nodes/comparison';
 import {debugNodes} from '@/nodes/debug';
+import {attachEmit, JS_EMIT} from '@/nodes/emit-js';
 import {eventNodes} from '@/nodes/events';
 import {flowControlNodes} from '@/nodes/flow-control';
 import {functionNodes} from '@/nodes/functions';
@@ -34,6 +35,8 @@ export const baseNodes: readonly NodeDef[] = [
   ...parallelNodes,
   ...utilNodes,
 ];
+
+attachEmit(baseNodes, 'js', JS_EMIT);
 
 /** `baseNodes` 의 옛 이름. */
 export const allNodeDefs: NodeDef[] = [...baseNodes];

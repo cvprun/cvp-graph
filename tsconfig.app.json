@@ -11,7 +11,8 @@
       "~/*": ["./demo/*"],
       "@cvprun/graph": ["./src/index.ts"],
       "@cvprun/graph/engine": ["./src/engine.ts"],
-      "@cvprun/graph/worker": ["./src/worker.ts"]
+      "@cvprun/graph/worker": ["./src/worker.ts"],
+      "@cvprun/graph/codegen": ["./src/codegen.ts"]
     }
   },
   "include": ["src", "demo", ".storybook/preview.tsx"]

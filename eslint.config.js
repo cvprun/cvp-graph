@@ -36,6 +36,7 @@ const LAYERS = [
   {dir: 'core', allowed: ['core']},
   {dir: 'nodes', allowed: ['core', 'nodes']},
   {dir: 'runtime', allowed: ['core', 'runtime']},
+  {dir: 'codegen', allowed: ['core', 'codegen']},
 ];
 
 /** 엔진 쪽 층이 타입으로도 가져오지 않는 패키지. */

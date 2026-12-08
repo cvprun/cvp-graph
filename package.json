@@ -39,6 +39,10 @@
       "types": "./dist-lib/worker.d.ts",
       "import": "./dist-lib/worker.js"
     },
+    "./codegen": {
+      "types": "./dist-lib/codegen.d.ts",
+      "import": "./dist-lib/codegen.js"
+    },
     "./style.css": "./dist-lib/style.css",
     "./theme.css": "./dist-lib/theme.css",
     "./package.json": "./package.json"

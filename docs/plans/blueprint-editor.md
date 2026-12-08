@@ -50,7 +50,7 @@ phase 하나를 아래 순서로 끝낸 다음에 다음 phase 로 간다.
 - [x] 9. HTTP 요청 노드
 - [x] 10. 병렬: 동시 실행
 - [x] 11. 병렬: Web Worker 스레드
-- [ ] 12. 코드 내보내기: JavaScript
+- [x] 12. 코드 내보내기: JavaScript
 - [ ] 13. 코드 내보내기: Python
 - [ ] 14. 캔버스 바탕
 - [ ] 15. 노드와 연결선 그리기
@@ -131,6 +131,17 @@ phase 하나를 아래 순서로 끝낸 다음에 다음 phase 로 간다.
   비교에 걸린다. 지금의 편집기는 읽은 문서를 쥐고 `serializeGraph(model, base)` 로 `main` 만 바꿔 내보낸다
 - (phase 4) 스키마는 `version` 으로 가르는 합(버전 1 · 2)이다. 문서 타입의 이름은 `GraphDocument` 이고
   `GraphDocumentBody` 는 그 다른 이름으로 남긴다
+- (phase 12) 만든 JavaScript 는 바깥 세상을 `$host`(log · now · random · sleep · fetch)로만 만진다. 기본은 console ·
+  `Date.now` · `Math.random` · `setTimeout` · `fetch` 이고 `main(host)` 가 바꾼다. 일치 시험은 이 문으로 두 쪽에 같은
+  시계 · 난수를 준다. `node <파일>.mjs` 로 바로 돌고, 가져오면 `main()` 을 부른다
+- (phase 12) 만든 코드에는 걸음 제한 · 취소 · 호출 깊이 제한이 없다. 스레드로 돌던 병렬 맵은 동시 실행으로 쓰고 그
+  자리에 주석을 단다. 인터프리터만 남기는 기록(스레드 대신 동시 실행 알림)은 만든 코드에 없다
+- (phase 12) 루프 밖으로 나가는 `break` · `continue` 가 지역 함수를 건너야 하면 `$Jump` 를 던지고 루프가 잡는다.
+  안쪽에서 돌아오는 함수 반환은 `$Return` 을 던지고 함수가 잡는다. 던질 일이 없으면 보통의 `break` · `return` 이다
+- (phase 12) 기본 노드의 `emit.js` 는 `src/nodes/emit-js.ts` 의 표에 모아 `baseNodes` 를 만들 때 붙인다. 흐름 ·
+  변수 · 이벤트 · 함수 · 병렬 노드는 생성기(`GENERATOR_KINDS`)가 직접 쓴다. 도우미 이름은 `$` 로 시작한다
+- (phase 12) 입력 핀의 기본값 · 형 맞추기는 `defineNode` 와 같다: 값이 `undefined` 면 핀의 기본값, 그다음
+  `coerceInput`. 이어지지 않은 입력은 생성할 때 계산해 값 글자로 쓴다. 생성기 층(`src/codegen/`)은 `core` 만 가져온다
 - (phase 11) 스레드는 병렬 맵의 선택지 `mode: 'thread'` 로 고른다(기본 `concurrent`). 작업자 수는 동시 수다. 격리
   판정(`isolationOf`)은 정적으로 함수와 그것이 부르는 함수를 보고, 값 복사 판정(`isPortable`)은 실행 때 배열을 본다.
   디버그 중에는 스레드를 쓰지 않는다. 호스트 기능을 쓰는 노드(HTTP 요청 등)도 격리할 수 없는 것으로 본다(작업자에는
@@ -501,19 +512,19 @@ export const kvGet = defineNode({
 
 ## Phase 12. 코드 내보내기: JavaScript
 
-- [ ] `src/codegen/` 과 `@cvprun/graph/codegen` 진입점: `generateCode(document, {language, nodes})` 가 코드 ·
+- [x] `src/codegen/` 과 `@cvprun/graph/codegen` 진입점: `generateCode(document, {language, nodes})` 가 코드 ·
       노드와 줄의 대응 · 문제 목록을 돌려준다
-- [ ] 실행 흐름을 구조 있는 코드로 바꾼다(분기 · 루프 · 시퀀스 · 스위치 · Try). 여러 곳에서 들어오는 노드는 지역
+- [x] 실행 흐름을 구조 있는 코드로 바꾼다(분기 · 루프 · 시퀀스 · 스위치 · Try). 여러 곳에서 들어오는 노드는 지역
       함수로 뺀다
-- [ ] 순수 노드는 쓰는 자리의 식으로 쓴다(인터프리터와 계산 시점이 같아야 한다)
-- [ ] 이벤트는 내보낸 `async` 함수로, 함수는 함수로, 그래프 변수는 모듈 변수로, 지역 변수는 지역 변수로 쓴다
-- [ ] 기본 노드에 `emit.js` 를 채운다
-- [ ] 도우미는 쓰인 것만 파일 안에 넣는다. 바깥 패키지를 가져오지 않는다
-- [ ] 병렬 노드는 `Promise.all` · `Promise.race` 로 쓰고, 스레드로 돌던 것이면 주석으로 알린다
-- [ ] 디버그 노드: 출력은 `console.log`, 단언은 `throw`, 조사식 · 중단점 · 값 미리보기는 뺀다
-- [ ] `emit.js` 가 없는 커스텀 노드는 문제 목록에 넣고 코드를 만들지 않는다
-- [ ] 이름을 식별자로 바꾸고 겹치면 번호를 붙인다
-- [ ] 일치 시험: 견본마다 인터프리터와 만든 코드의 기록이 같다
+- [x] 순수 노드는 쓰는 자리의 식으로 쓴다(인터프리터와 계산 시점이 같아야 한다)
+- [x] 이벤트는 내보낸 `async` 함수로, 함수는 함수로, 그래프 변수는 모듈 변수로, 지역 변수는 지역 변수로 쓴다
+- [x] 기본 노드에 `emit.js` 를 채운다
+- [x] 도우미는 쓰인 것만 파일 안에 넣는다. 바깥 패키지를 가져오지 않는다
+- [x] 병렬 노드는 `Promise.all` · `Promise.race` 로 쓰고, 스레드로 돌던 것이면 주석으로 알린다
+- [x] 디버그 노드: 출력은 `console.log`, 단언은 `throw`, 조사식 · 중단점 · 값 미리보기는 뺀다
+- [x] `emit.js` 가 없는 커스텀 노드는 문제 목록에 넣고 코드를 만들지 않는다
+- [x] 이름을 식별자로 바꾸고 겹치면 번호를 붙인다
+- [x] 일치 시험: 견본마다 인터프리터와 만든 코드의 기록이 같다
 
 추가 점검: `./run pack:check`
 

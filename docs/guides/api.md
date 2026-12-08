@@ -1,13 +1,15 @@
 # 공개 API
 
-`@cvprun/graph` 는 진입점이 셋이다. 편집기 화면이 필요 없으면(서버 · 워커에서 그래프를 실행하거나 문서를 검사할
-때) `@cvprun/graph/engine` 만 가져온다. 작업자 스레드 파일은 `@cvprun/graph/worker` 를 쓴다.
+`@cvprun/graph` 는 진입점이 넷이다. 편집기 화면이 필요 없으면(서버 · 워커에서 그래프를 실행하거나 문서를 검사할
+때) `@cvprun/graph/engine` 만 가져온다. 작업자 스레드 파일은 `@cvprun/graph/worker` 를, 문서를 코드로 바꾸는 쪽은
+`@cvprun/graph/codegen` 을 쓴다.
 
-| 진입점                 | 내용                                                                                           | 실행 중에 가져오는 패키지                         |
-| ---------------------- | ---------------------------------------------------------------------------------------------- | ------------------------------------------------- |
-| `@cvprun/graph`        | `GraphEditor` · 편집기 부품 · 스토어(`useGraphEditor`) · 단축키 · 문구 묶음 · 자동 정렬 + 엔진 | React · xyflow · zustand 등 `dependencies` · peer |
-| `@cvprun/graph/engine` | 실행 엔진 · 노드 정의와 레지스트리 · 문서 형식(타입 · 스키마 · 직렬화) · 검증 · 문구 해석      | `zod` 뿐. React · DOM 전역을 쓰지 않는다          |
-| `@cvprun/graph/worker` | 작업자 스레드 안에서 함수를 받아 실행하는 쪽(`startGraphWorker`) · 작업자 규약                 | `zod` 뿐. React · DOM 전역을 쓰지 않는다          |
+| 진입점                  | 내용                                                                                           | 실행 중에 가져오는 패키지                         |
+| ----------------------- | ---------------------------------------------------------------------------------------------- | ------------------------------------------------- |
+| `@cvprun/graph`         | `GraphEditor` · 편집기 부품 · 스토어(`useGraphEditor`) · 단축키 · 문구 묶음 · 자동 정렬 + 엔진 | React · xyflow · zustand 등 `dependencies` · peer |
+| `@cvprun/graph/engine`  | 실행 엔진 · 노드 정의와 레지스트리 · 문서 형식(타입 · 스키마 · 직렬화) · 검증 · 문구 해석      | `zod` 뿐. React · DOM 전역을 쓰지 않는다          |
+| `@cvprun/graph/worker`  | 작업자 스레드 안에서 함수를 받아 실행하는 쪽(`startGraphWorker`) · 작업자 규약                 | `zod` 뿐. React · DOM 전역을 쓰지 않는다          |
+| `@cvprun/graph/codegen` | 코드 내보내기(`generateCode`): 문서를 JavaScript 로 바꾼다                                     | `zod` 뿐. React · DOM 전역을 쓰지 않는다          |
 
 문서 형식은 [문서 형식](document-format.md) 을 본다.
 
