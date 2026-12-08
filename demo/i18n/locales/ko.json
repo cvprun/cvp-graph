@@ -43,7 +43,7 @@
     "onlyFirst": "그래프는 한 번에 하나만 엽니다. 첫 파일만 읽었습니다.",
     "reason": {
       "unsupported": ".json 파일이 아님",
-      "tooLarge": "1 MiB 초과",
+      "tooLarge": "8 MiB 초과",
       "notJson": "JSON 문법 오류",
       "notGraph": "그래프 문서 형식이 아님"
     }

@@ -137,7 +137,7 @@ describe('App', () => {
 
     act(() => useGraphEditor.getState().addNode('event/on-start', {x: 0, y: 0}));
     expect(indicator).toHaveTextContent('내보내지 않은 변경');
-    expect(graphStore.getState().graph?.document.nodes).toHaveLength(1);
+    expect(graphStore.getState().graph?.document.graphs[0].nodes).toHaveLength(1);
 
     await user.click(screen.getByRole('button', {name: '내보내기'}));
     expect(createObjectURL).toHaveBeenCalledTimes(1);

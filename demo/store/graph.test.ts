@@ -5,12 +5,11 @@ import {emptyGraphDocument, type GraphDocumentBody} from '@cvprun/graph/engine';
 import {createGraphStore, exportFileName, newGraphDocument} from '~/store/graph';
 
 function withNode(): GraphDocumentBody {
-  return {
-    ...emptyGraphDocument(),
-    nodes: [
-      {id: 'n1', kind: 'event/on-start', position: {x: 0, y: 0}, data: {values: {}}},
-    ],
-  };
+  const doc = emptyGraphDocument();
+  doc.graphs[0].nodes = [
+    {id: 'n1', kind: 'event/on-start', position: {x: 0, y: 0}, data: {values: {}}},
+  ];
+  return doc;
 }
 
 describe('graph store', () => {
@@ -35,7 +34,7 @@ describe('graph store', () => {
     const key = store.getState().graph!.key;
     store.update(withNode());
     expect(store.getState().dirty).toBe(true);
-    expect(store.getState().graph!.document.nodes).toHaveLength(1);
+    expect(store.getState().graph!.document.graphs[0].nodes).toHaveLength(1);
     // 문서가 바뀌어도 편집기를 다시 채우지 않는다.
     expect(store.getState().graph!.key).toBe(key);
     store.markExported();
@@ -48,7 +47,7 @@ describe('graph store', () => {
     store.update(withNode());
     store.open('b', emptyGraphDocument());
     expect(store.getState().dirty).toBe(false);
-    expect(store.getState().graph!.document.nodes).toEqual([]);
+    expect(store.getState().graph!.document.graphs[0].nodes).toEqual([]);
   });
 
   it('renames without marking the graph dirty', () => {

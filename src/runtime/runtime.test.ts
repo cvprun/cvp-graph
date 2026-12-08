@@ -38,13 +38,15 @@ const screenOnly = defineNode({
   run: () => ({}),
 });
 
-function doc(nodes: GraphDocumentBody['nodes'], edges: GraphDocumentBody['edges']) {
+function doc(
+  nodes: GraphDocumentBody['graphs'][number]['nodes'],
+  edges: GraphDocumentBody['graphs'][number]['edges']
+) {
   return {
-    version: 1,
-    nodes,
-    edges,
+    version: 2,
+    graphs: [{id: 'main', nodes, edges, viewport: {x: 0, y: 0, zoom: 1}}],
+    functions: [],
     variables: [],
-    viewport: {x: 0, y: 0, zoom: 1},
   } satisfies GraphDocumentBody;
 }
 

@@ -1,4 +1,4 @@
-import type {GraphDocumentBody, GraphVariable} from '@/core/document';
+import type {GraphDocument, GraphDocumentV1, GraphVariable} from '@/core/document';
 import type {GraphEdge, GraphNode} from '@/core/graph';
 import {resolveHost, type ResolvedHost, type RuntimeHost} from '@/core/host';
 import {validateGraph, type GraphIssue} from '@/core/issues';
@@ -72,10 +72,11 @@ export class GraphEngine {
   }
 }
 
-/** 실행할 그래프: 실행 모델(노드 · 연결선 · 변수)이나 저장 형식의 문서. */
+/** 실행할 그래프: 실행 모델(노드 · 연결선 · 변수)이나 저장 형식의 문서(버전 1 · 2). */
 export type RunnableGraph =
   | {nodes: GraphNode[]; edges: GraphEdge[]; variables: GraphVariable[]}
-  | GraphDocumentBody;
+  | GraphDocument
+  | GraphDocumentV1;
 
 export interface RunOptions extends EngineHooks {
   /** 시작할 노드. 비우면 모든 '시작 이벤트' 를 차례로 돈다. */

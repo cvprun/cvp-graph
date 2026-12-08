@@ -43,7 +43,7 @@
     "onlyFirst": "Only one graph opens at a time. Read the first file only.",
     "reason": {
       "unsupported": "not a .json file",
-      "tooLarge": "over 1 MiB",
+      "tooLarge": "over 8 MiB",
       "notJson": "invalid JSON",
       "notGraph": "not a graph document"
     }

@@ -1,6 +1,10 @@
 import {describe, expect, it} from 'vitest';
 
-import {GRAPH_DOCUMENT_MAX_BYTES, emptyGraphDocument} from '@cvprun/graph/engine';
+import {
+  GRAPH_DOCUMENT_MAX_BYTES,
+  emptyGraphDocument,
+  normalizeDocument,
+} from '@cvprun/graph/engine';
 
 import {graphNameFromFile, readGraphFile} from '~/intake/ingest';
 
@@ -21,7 +25,12 @@ const HELLO = {
 describe('readGraphFile', () => {
   it('reads a valid document and names it after the file', async () => {
     const result = await readGraphFile(jsonFile('hello.graph.json', HELLO));
-    expect(result).toEqual({ok: true, name: 'hello', document: HELLO});
+    // 버전 1 파일은 버전 2 로 올려 읽는다.
+    expect(result).toEqual({
+      ok: true,
+      name: 'hello',
+      document: normalizeDocument(HELLO),
+    });
   });
 
   it('accepts an empty document with a plain .json name', async () => {
@@ -41,7 +50,12 @@ describe('readGraphFile', () => {
   });
 
   it('rejects JSON that is not a graph document', async () => {
-    for (const body of [{...HELLO, version: 2}, {...HELLO, nodes: 'x'}, [1, 2]]) {
+    for (const body of [
+      {...HELLO, version: 3},
+      {...HELLO, version: 2},
+      {...HELLO, nodes: 'x'},
+      [1, 2],
+    ]) {
       expect(await readGraphFile(jsonFile('other.json', body))).toMatchObject({
         ok: false,
         reason: 'notGraph',

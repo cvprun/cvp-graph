@@ -42,7 +42,7 @@ phase 하나를 아래 순서로 끝낸 다음에 다음 phase 로 간다.
 - [x] 1. 엔진 쪽을 층으로 옮긴다
 - [x] 2. 자동 정렬 자체 구현, elkjs 제거
 - [x] 3. 노드 정의 · 등록부 · 호스트
-- [ ] 4. 문서 형식 v2
+- [x] 4. 문서 형식 v2
 - [ ] 5. 값 노드 25개
 - [ ] 6. 제어 흐름과 건너뜀
 - [ ] 7. 함수(실행)
@@ -125,7 +125,12 @@ phase 하나를 아래 순서로 끝낸 다음에 다음 phase 로 간다.
 - `host.fetch` 를 주지 않으면 HTTP 요청 노드는 실행 전에 문제로 알린다(기본은 막힘이다)
 - 함수로 묶을 수 있는 것은 들어오는 실행선이 1개 이하이고 나가는 실행선이 1개 이하인 선택이다
 - 스레드에서 도는 함수 안의 중단점에서는 멈추지 않는다
-- 문서 바이트 상한(지금 1 MiB)은 phase 4 에서 5,000 노드 견본의 크기를 재고 다시 정한다
+- (phase 4) 문서 바이트 상한은 8 MiB 다. 노드 5,000 · 연결 6,000 · 프레임 30 견본(`src/editor/large-sample.ts`)이
+  압축 1.22 MiB, 들여쓰기 2.44 MiB 였다. 그래프 256 · 함수 255 · 이름 128 자 · 핀 32 개가 상한이다
+- (phase 4) `hasDocumentChange` 는 편집기 상태(한 그래프)를 견주므로 그대로 둔다. 건너뜀은 노드 `data` 에 들어 그
+  비교에 걸린다. 지금의 편집기는 읽은 문서를 쥐고 `serializeGraph(model, base)` 로 `main` 만 바꿔 내보낸다
+- (phase 4) 스키마는 `version` 으로 가르는 합(버전 1 · 2)이다. 문서 타입의 이름은 `GraphDocument` 이고
+  `GraphDocumentBody` 는 그 다른 이름으로 남긴다
 - (phase 3) 엔진을 색인(id · 핀으로 바로 찾기) 위의 인터프리터(`src/runtime/interpreter.ts`)로 다시 짰다. 구조
   노드는 처리기 표(`STRUCTURAL`)가 맡는다. 실행 위치 문제는 `run` 이 실행 전에 막고, 그래도 닿으면
   `GraphRuntimeError` 로 멈춘다. 서버에 맡긴 노드는 이쪽에서 계량하지 않는다
@@ -363,15 +368,15 @@ export const kvGet = defineNode({
 
 ## Phase 4. 문서 형식 v2
 
-- [ ] 형과 zod 스키마: `graphs` · `functions` · `variables`, 노드의 `skipped`
-- [ ] v1 을 v2 로 올려 읽는다(`normalizeDocument`). 저장은 v2 로만 한다
-- [ ] 상한을 정한다: 그래프 수 · 함수 수 · 이름 길이
-- [ ] 노드 5,000 · 연결 6,000 문서의 크기를 재고 문서 바이트 상한을 다시 정한다
-- [ ] 직렬화 · `hasDocumentChange` · `emptyGraphDocument` 를 v2 로 고친다
-- [ ] 지금의 편집기는 `main` 그래프만 고치고 나머지(함수 등)는 그대로 보존한다
-- [ ] 데모의 파일 읽기 · 내보내기 · 견본 로더가 두 버전을 받는다
-- [ ] 시험: v1 올리기, 왕복(읽고 저장해도 같다), 상한
-- [ ] 안내서: `document-format.md`
+- [x] 형과 zod 스키마: `graphs` · `functions` · `variables`, 노드의 `skipped`
+- [x] v1 을 v2 로 올려 읽는다(`normalizeDocument`). 저장은 v2 로만 한다
+- [x] 상한을 정한다: 그래프 수 · 함수 수 · 이름 길이
+- [x] 노드 5,000 · 연결 6,000 문서의 크기를 재고 문서 바이트 상한을 다시 정한다
+- [x] 직렬화 · `hasDocumentChange` · `emptyGraphDocument` 를 v2 로 고친다
+- [x] 지금의 편집기는 `main` 그래프만 고치고 나머지(함수 등)는 그대로 보존한다
+- [x] 데모의 파일 읽기 · 내보내기 · 견본 로더가 두 버전을 받는다
+- [x] 시험: v1 올리기, 왕복(읽고 저장해도 같다), 상한
+- [x] 안내서: `document-format.md`
 
 추가 점검: `./e2e`
 

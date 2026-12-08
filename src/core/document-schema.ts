@@ -1,11 +1,17 @@
 import {z} from 'zod';
 
 import {
+  GRAPH_DESCRIPTION_MAX,
   GRAPH_DOCUMENT_VERSION,
+  GRAPH_FUNCTION_PINS_MAX,
   GRAPH_KIND_MAX,
+  GRAPH_MAX_FUNCTIONS,
+  GRAPH_MAX_GRAPHS,
+  GRAPH_NAME_MAX,
   GRAPH_PORT_TYPE_MAX,
-  type GraphDocumentBody,
+  type GraphDocument,
 } from '@/core/document';
+import {emptyGraphDocument as emptyDocument} from '@/core/serialization';
 
 /**
  * 그래프 문서 스키마(docs/guides/document-format.md). graph.cvp.run 의 `src/shared/schemas/graph.ts` 에서 문서 부분만
@@ -27,6 +33,7 @@ function buildGraphDocumentSchema() {
       values: z.record(z.string(), z.unknown()),
       label: z.string().optional(),
       collapsed: z.boolean().optional(),
+      skipped: z.boolean().optional(),
     }),
     size: z.looseObject({width: z.number(), height: z.number()}).optional(),
     parentId: idSchema.optional(),
@@ -49,13 +56,56 @@ function buildGraphDocumentSchema() {
     description: z.string().optional(),
   });
 
-  return z.looseObject({
-    version: z.literal(GRAPH_DOCUMENT_VERSION),
+  const viewportSchema = z.looseObject({
+    x: z.number(),
+    y: z.number(),
+    zoom: z.number(),
+  });
+
+  const v1Schema = z.looseObject({
+    version: z.literal(1),
     nodes: z.array(nodeSchema),
     edges: z.array(edgeSchema),
     variables: z.array(variableSchema),
-    viewport: z.looseObject({x: z.number(), y: z.number(), zoom: z.number()}),
+    viewport: viewportSchema,
   });
+
+  const graphSchema = z.looseObject({
+    id: idSchema,
+    nodes: z.array(nodeSchema),
+    edges: z.array(edgeSchema),
+    viewport: viewportSchema,
+  });
+
+  const pinSchema = z.looseObject({
+    id: idSchema,
+    name: z.string().max(GRAPH_NAME_MAX),
+    type: z.string().min(1).max(GRAPH_PORT_TYPE_MAX),
+    default: z.unknown().optional(),
+  });
+
+  const functionSchema = z.looseObject({
+    id: idSchema,
+    name: z.string().min(1).max(GRAPH_NAME_MAX),
+    description: z.string().max(GRAPH_DESCRIPTION_MAX),
+    inputs: z.array(pinSchema).max(GRAPH_FUNCTION_PINS_MAX),
+    outputs: z.array(pinSchema).max(GRAPH_FUNCTION_PINS_MAX),
+    pure: z.boolean(),
+    graph: idSchema,
+    variables: z.array(variableSchema),
+    category: z.string().max(GRAPH_NAME_MAX).optional(),
+    color: z.string().max(32).optional(),
+  });
+
+  const v2Schema = z.looseObject({
+    version: z.literal(GRAPH_DOCUMENT_VERSION),
+    graphs: z.array(graphSchema).min(1).max(GRAPH_MAX_GRAPHS),
+    functions: z.array(functionSchema).max(GRAPH_MAX_FUNCTIONS),
+    variables: z.array(variableSchema),
+  });
+
+  // 버전 1 은 읽을 때 올린다(`normalizeDocument`).
+  return z.discriminatedUnion('version', [v2Schema, v1Schema]);
 }
 
 /**
@@ -73,15 +123,9 @@ export function configureStrictCsp(): void {
   z.config({jitless: true});
 }
 
-/** 빈 문서. */
-export function emptyGraphDocument(): GraphDocumentBody {
-  return {
-    version: GRAPH_DOCUMENT_VERSION,
-    nodes: [],
-    edges: [],
-    variables: [],
-    viewport: {x: 0, y: 0, zoom: 1},
-  };
+/** 빈 문서(버전 2). */
+export function emptyGraphDocument(): GraphDocument {
+  return emptyDocument();
 }
 
 export type GraphDocumentInput = z.output<typeof graphDocumentSchema>;

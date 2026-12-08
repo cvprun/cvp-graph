@@ -139,11 +139,13 @@ test('exports the graph and opens the export in a new tab', async ({page, contex
   expect(exported.suggestedFilename()).toBe('내보내기 시험.graph.json');
   const file = await exported.path();
   const document = JSON.parse(readFileSync(file, 'utf8')) as {
-    nodes: unknown[];
-    edges: unknown[];
+    version: number;
+    graphs: {id: string; nodes: unknown[]; edges: unknown[]}[];
   };
-  expect(document.nodes).toHaveLength(2);
-  expect(document.edges).toHaveLength(1);
+  expect(document.version).toBe(2);
+  expect(document.graphs.map(g => g.id)).toEqual(['main']);
+  expect(document.graphs[0].nodes).toHaveLength(2);
+  expect(document.graphs[0].edges).toHaveLength(1);
   await expect(page.getByTestId('dirty-indicator')).toHaveText('변경 없음');
 
   const other = await context.newPage();

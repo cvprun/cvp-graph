@@ -90,9 +90,8 @@ export function exportFileName(name: string): string {
 export function newGraphDocument(): GraphDocumentBody {
   return {
     version: GRAPH_DOCUMENT_VERSION,
-    nodes: [],
-    edges: [],
+    graphs: [{id: 'main', nodes: [], edges: [], viewport: {x: 0, y: 0, zoom: 1}}],
+    functions: [],
     variables: [],
-    viewport: {x: 0, y: 0, zoom: 1},
   };
 }

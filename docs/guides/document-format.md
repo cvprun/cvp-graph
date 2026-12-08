@@ -1,6 +1,6 @@
 # 문서 형식
 
-그래프 문서(`GraphDocumentBody` v1)의 모양 · 상한 · 노드 더하는 법이다. 데모 앱이 내보내는 `<이름>.graph.json` 과
+그래프 문서(`GraphDocument` 버전 2)의 모양 · 상한 · 노드 더하는 법이다. 데모 앱이 내보내는 `<이름>.graph.json` 과
 graph.cvp.run 이 저장하는 문서가 같은 형식이라 서로 오갈 수 있다. 타입은 `src/core/document.ts`, 검사는
 `src/core/document-schema.ts` 다. 둘 다 `@cvprun/graph/engine` 에서 가져온다.
 
@@ -30,82 +30,126 @@ graph.cvp.run 이 저장하는 문서가 같은 형식이라 서로 오갈 수 �
 
 포트 · 변수의 값 타입은 `exec` · `boolean` · `integer` · `float` · `string` · `array` · `object` · `any` 여덟이다(`GRAPH_PORT_TYPES`).
 
-## 문서 (`GraphDocumentBody` v1)
+## 문서 (`GraphDocument` 버전 2)
+
+본문은 모두 `graphs` 에 있다. id 가 `main` 인 그래프가 이벤트 그래프(시작 이벤트가 있는 본 그래프)이고, 함수는
+`graph` 로 자기 본문을 가리킨다. 변수(`variables`)는 모든 그래프가 함께 쓴다.
 
 ```json
 {
-  "version": 1,
-  "nodes": [
+  "version": 2,
+  "graphs": [
     {
-      "id": "n1",
-      "kind": "event/on-start",
-      "position": {"x": 0, "y": 0},
-      "data": {"values": {}}
+      "id": "main",
+      "nodes": [
+        {
+          "id": "n1",
+          "kind": "event/on-start",
+          "position": {"x": 0, "y": 0},
+          "data": {"values": {}}
+        },
+        {
+          "id": "n2",
+          "kind": "debug/print",
+          "position": {"x": 280, "y": 0},
+          "data": {"values": {"message": "안녕"}, "label": "출력", "skipped": false},
+          "size": {"width": 200, "height": 80}
+        }
+      ],
+      "edges": [
+        {
+          "id": "e1",
+          "source": "n1",
+          "sourceHandle": "exec",
+          "target": "n2",
+          "targetHandle": "exec",
+          "portType": "exec"
+        }
+      ],
+      "viewport": {"x": 0, "y": 0, "zoom": 1}
     },
+    {"id": "fn_1", "nodes": [], "edges": [], "viewport": {"x": 0, "y": 0, "zoom": 1}}
+  ],
+  "functions": [
     {
-      "id": "n2",
-      "kind": "debug/print",
-      "position": {"x": 280, "y": 0},
-      "data": {"values": {"message": "안녕"}, "label": "출력", "collapsed": false},
-      "size": {"width": 200, "height": 80}
+      "id": "fn_1",
+      "name": "fetchUser",
+      "description": "",
+      "inputs": [{"id": "id", "name": "id", "type": "integer", "default": 1}],
+      "outputs": [{"id": "ok", "name": "ok", "type": "boolean"}],
+      "pure": false,
+      "graph": "fn_1",
+      "variables": []
     }
   ],
-  "edges": [
-    {
-      "id": "e1",
-      "source": "n1",
-      "sourceHandle": "exec",
-      "target": "n2",
-      "targetHandle": "exec",
-      "portType": "exec"
-    }
-  ],
-  "variables": [{"id": "v1", "name": "count", "type": "integer", "value": 3}],
-  "viewport": {"x": 0, "y": 0, "zoom": 1}
+  "variables": [{"id": "v1", "name": "count", "type": "integer", "value": 3}]
 }
 ```
 
-- 스키마(`graphDocumentSchema`)는 모양만 본다(배열 · 좌표가 수 · 문자열 길이). `kind` · `portType` 의 값 목록은 보지
-  않고, 모르는 키도 버리지 않는다 — 노드 정의는 `src/nodes/` 가 가진다
+| 칸                      | 뜻                                                                             |
+| ----------------------- | ------------------------------------------------------------------------------ |
+| `graphs[].id`           | 그래프 id. `main` 이 이벤트 그래프다. 없으면 읽을 때 빈 것을 맨 앞에 더한다    |
+| `data.skipped`          | 건너뜀. 실행하지 않고 첫 실행 출력으로 지나간다. 거짓이면 쓰지 않는다          |
+| `functions[].inputs`    | 입력 핀(`id` · `name` · `type` · `default`). 이어지지 않으면 `default` 를 쓴다 |
+| `functions[].pure`      | 순수 함수. 호출 노드에 실행 핀이 없다                                          |
+| `functions[].graph`     | 본문 그래프의 id                                                               |
+| `functions[].variables` | 지역 변수. 호출마다 새로 만든다                                                |
+| `category` · `color`    | 함수 호출 노드의 팔레트 범주와 머리 색(고를 수 있다)                           |
+
+### 버전 1
+
+옛 문서(버전 1)는 그래프 하나뿐인 모양이다(`version` · `nodes` · `edges` · `variables` · `viewport`). 스키마는 두
+버전을 모두 받고, `normalizeDocument` 가 버전 1 을 버전 2 로 올린다(`upgradeDocumentV1`): 그 그래프가 `main` 이 되고
+함수는 없다. 저장 · 내보내기는 버전 2 로만 한다. 그래서 버전 1 파일을 읽고 아무것도 고치지 않아도 다시 내보내면
+버전 2 가 된다.
+
+### 지금의 편집기
+
+지금의 편집기(`GraphEditor`)는 이벤트 그래프(`main`)만 그리고 고친다. 다른 그래프와 함수는 읽은 그대로 지켜
+`onDocumentChange` 로 넘기는 문서에 다시 넣는다(`serializeGraph(model, base)`).
+
+### 규칙
+
+- 스키마(`graphDocumentSchema`)는 모양만 본다(배열 · 좌표가 수 · 문자열 길이 · 개수 상한). `kind` · `portType` 의 값
+  목록은 보지 않고, 모르는 키도 버리지 않는다 — 노드 정의는 `src/nodes/` 가 가진다
 - 정의 없는 `kind` 의 노드는 편집기가 "알 수 없는 노드" 로 그리고 다시 내보내도 남는다. 실행 흐름이 그 노드에 닿으면
   오류 없이 멈춘다
 - 노드 · 연결선 · 변수 id 는 1 ~ 256 자, `kind` 는 128 자, `portType` · 변수 `type` 은 32 자까지다
-- `normalizeDocument` 는 모르는 버전 · 객체가 아닌 값을 빈 문서로 떨어뜨린다(옮겨 읽는 길은 아직 없다)
+- `normalizeDocument` 는 버전 1 을 올리고, 모르는 버전 · 객체가 아닌 값을 빈 문서로 떨어뜨린다
 
 검증과 실행만 하는 코드(Worker · CLI)는 React 없이 이렇게 쓴다.
 
 ```ts
 import {
-  deserializeGraph,
-  getNodeDef,
+  baseNodes,
+  createRuntime,
   graphDocumentSchema,
-  GraphEngine,
-  findDefaultEntries,
+  normalizeDocument,
   GRAPH_DOCUMENT_MAX_BYTES,
 } from '@cvprun/graph/engine';
 
 const text = JSON.stringify(input);
 if (new TextEncoder().encode(text).length > GRAPH_DOCUMENT_MAX_BYTES)
   throw new Error('too large');
-const document = graphDocumentSchema.parse(input);
+const doc = normalizeDocument(graphDocumentSchema.parse(input)); // 버전 1 도 받는다
 
-const {nodes, edges, variables} = deserializeGraph(document, getNodeDef);
-const engine = new GraphEngine(getNodeDef);
-const result = await engine.execute(
-  nodes,
-  edges,
-  variables,
-  findDefaultEntries(nodes).map(n => n.id),
-  {onLog: entry => console.log(entry.message)}
-);
+const runtime = createRuntime({nodes: baseNodes});
+const result = await runtime.run(doc, {onLog: entry => console.log(entry.message)});
 ```
 
 ## 상한
 
-| 항목 | 값                                                                                                                |
-| ---- | ----------------------------------------------------------------------------------------------------------------- |
-| 문서 | 직렬화한 UTF-8 1 MiB(`GRAPH_DOCUMENT_MAX_BYTES`, 1,048,576 바이트). 스키마는 크기를 보지 않는다. 부르는 쪽이 본다 |
-| 실행 | 한 번에 10,000 걸음(`GraphEngine.execute` 의 `maxSteps`)                                                          |
+| 항목   | 값                                                                                                                |
+| ------ | ----------------------------------------------------------------------------------------------------------------- |
+| 문서   | 직렬화한 UTF-8 8 MiB(`GRAPH_DOCUMENT_MAX_BYTES`, 8,388,608 바이트). 스키마는 크기를 보지 않는다. 부르는 쪽이 본다 |
+| 그래프 | 한 문서에 256 개(`GRAPH_MAX_GRAPHS`). 이벤트 그래프 하나와 함수 본문들이다                                        |
+| 함수   | 255 개(`GRAPH_MAX_FUNCTIONS`). 이름은 1 ~ 128 자(`GRAPH_NAME_MAX`), 설명은 2,000 자, 입력 · 출력 핀은 각 32 개    |
+| 실행   | 한 번에 10,000 걸음(`DEFAULT_MAX_STEPS`)                                                                          |
+
+문서 상한은 노드 5,000 · 연결선 6,000 · 프레임 30 의 견본(`src/editor/large-sample.ts`)으로 정했다. 그 문서는 압축한
+JSON 이 1.22 MiB(1,278,376 바이트), 들여쓴 JSON 이 2.44 MiB(2,558,980 바이트)다. 들여쓴 것의 세 배쯤을 두어 노드
+이름 · 긴 값 · 함수 본문이 붙어도 들어가게 했다. graph.cvp.run 처럼 문서를 D1 한 행(1 MiB 안팎)에 두는 host 는 자기
+상한을 따로 둔다.
 
 ## 엄격한 CSP 와 zod
 

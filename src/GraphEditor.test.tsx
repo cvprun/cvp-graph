@@ -6,10 +6,10 @@ import {useGraphEditor} from '@/store/graph-editor';
 import {defineNode, t} from '@/core/define-node';
 import {baseNodes} from '@/nodes';
 import {getNodeDef} from '@/nodes/registry';
-import type {GraphDocumentBody} from '@/core/document';
+import type {GraphDocumentBody, GraphDocumentV1} from '@/core/document';
 
 /** 시작 이벤트 → 출력. */
-function helloDocument(message = '안녕'): GraphDocumentBody {
+function helloDocument(message = '안녕'): GraphDocumentV1 {
   return {
     version: 1,
     nodes: [
@@ -95,7 +95,7 @@ describe('GraphEditor', () => {
     rerender(<GraphEditor graphKey="a" initialDocument={helloDocument('바뀜')} />);
     expect(nodeIds()).toHaveLength(3);
 
-    const next: GraphDocumentBody = {
+    const next: GraphDocumentV1 = {
       ...helloDocument(),
       nodes: [helloDocument().nodes[0]],
     };
@@ -120,13 +120,15 @@ describe('GraphEditor', () => {
 
     expect(onDocumentChange).toHaveBeenCalledTimes(1);
     const document = onDocumentChange.mock.calls[0][0] as GraphDocumentBody;
-    expect(document.version).toBe(1);
-    expect(document.nodes.map(n => n.kind)).toEqual([
+    // 버전 1 로 받은 문서도 버전 2 로 내보낸다.
+    expect(document.version).toBe(2);
+    expect(document.graphs.map(g => g.id)).toEqual(['main']);
+    expect(document.graphs[0].nodes.map(n => n.kind)).toEqual([
       'event/on-start',
       'debug/print',
       'math/add',
     ]);
-    expect(document.edges).toHaveLength(1);
+    expect(document.graphs[0].edges).toHaveLength(1);
     expect(document.variables).toHaveLength(1);
   });
 

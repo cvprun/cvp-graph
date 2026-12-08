@@ -11,6 +11,8 @@ export interface GraphNodeData extends Record<string, unknown> {
   values: Record<string, unknown>;
   label?: string;
   collapsed?: boolean;
+  /** 건너뜀(phase 6). */
+  skipped?: boolean;
 }
 
 export interface GraphEdgeData extends Record<string, unknown> {

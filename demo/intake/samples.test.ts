@@ -35,7 +35,7 @@ describe('demo samples', () => {
 
   it.each(DEMO_SAMPLES)('$id lists its real node count, size and thumbnail', sample => {
     const document = normalizeDocument(read(sample.file));
-    expect(document.nodes).toHaveLength(sample.nodes);
+    expect(document.graphs[0].nodes).toHaveLength(sample.nodes);
     expect(statSync(join(SAMPLES_DIR, sample.file)).size).toBe(sample.bytes);
     expect(statSync(join(SAMPLES_DIR, sample.thumb)).isFile()).toBe(true);
   });

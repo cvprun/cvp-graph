@@ -21,7 +21,7 @@ import {
   serializeGraph,
 } from '@/core/serialization';
 import {setEditorHost, useGraphEditor} from '@/store/graph-editor';
-import type {GraphDocumentBody} from '@/core/document';
+import type {GraphDocumentBody, GraphDocumentV1} from '@/core/document';
 import {cn} from '@/ui/cn';
 
 // 패널 크기 저장 키는 graph.cvp.run(과 app.cvp.run)과 같다.
@@ -52,8 +52,8 @@ const FIELDSET_CLASS = 'm-0 h-full min-w-0 border-0 p-0';
 export interface GraphEditorProps {
   /** 그래프를 가리키는 키. 바뀌면 `initialDocument` 를 다시 읽고 되돌리기 기록을 비운다. */
   graphKey: string;
-  /** 처음 문서. `graphKey` 가 같으면 다시 읽지 않는다. */
-  initialDocument: GraphDocumentBody;
+  /** 처음 문서(버전 1 도 받는다). `graphKey` 가 같으면 다시 읽지 않는다. */
+  initialDocument: GraphDocumentBody | GraphDocumentV1;
   /** 읽기 전용. 팔레트 · 검사기의 입력과 캔버스의 편집을 막는다. 실행은 된다. */
   readOnly?: boolean;
   /** 문서가 바뀔 때마다 정규화한 문서로 부른다(뷰포트만 바뀐 것은 부르지 않는다, `hasDocumentChange`). */
@@ -103,6 +103,8 @@ export default function GraphEditor({
   const hydratedKeyRef = useRef<string | null>(null);
   /** 편집기를 코드가 채우는 동안 그 변경을 사용자의 편집으로 세지 않는다. */
   const suppressRef = useRef(false);
+  /** 읽은 문서. 이 편집기는 이벤트 그래프만 고치고 나머지(함수 · 다른 그래프)는 여기서 지켜 그대로 내보낸다. */
+  const documentRef = useRef<GraphDocumentBody | null>(null);
   // 구독은 그래프마다 한 번 건다. 콜백 · 문서는 마지막 렌더의 것을 ref 로 읽는다.
   const onDocumentChangeRef = useRef(onDocumentChange);
   const initialDocumentRef = useRef(initialDocument);
@@ -134,6 +136,7 @@ export default function GraphEditor({
       return;
     }
     const body = normalizeDocument(initialDocumentRef.current);
+    documentRef.current = body;
     const {nodes, edges, variables} = deserializeGraph(body, getNodeDef);
     suppressRef.current = true;
     try {
@@ -155,7 +158,12 @@ export default function GraphEditor({
         return;
       }
       const {nodes, edges, variables} = state;
-      onDocumentChangeRef.current?.(serializeGraph({nodes, edges, variables}));
+      const next = serializeGraph(
+        {nodes, edges, variables},
+        documentRef.current ?? undefined
+      );
+      documentRef.current = next;
+      onDocumentChangeRef.current?.(next);
     });
   }, [graphKey]);
 

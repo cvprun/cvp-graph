@@ -10,15 +10,20 @@ import {
   normalizeDocument,
   serializeGraph,
 } from '@/core/serialization';
+import type {GraphBody, GraphDocument} from '@/core/document';
+
+function main(doc: GraphDocument): GraphBody {
+  return doc.graphs[0];
+}
 
 describe('serialization', () => {
   it('serializes empty graph', () => {
     const body = serializeGraph({nodes: [], edges: [], variables: []});
-    expect(body.version).toBe(1);
-    expect(body.nodes).toEqual([]);
-    expect(body.edges).toEqual([]);
+    expect(body.version).toBe(2);
+    expect(main(body).nodes).toEqual([]);
+    expect(main(body).edges).toEqual([]);
     expect(body.variables).toEqual([]);
-    expect(body.viewport).toEqual({x: 0, y: 0, zoom: 1});
+    expect(main(body).viewport).toEqual({x: 0, y: 0, zoom: 1});
   });
 
   it('serializes and deserializes nodes with default data', () => {
@@ -37,8 +42,8 @@ describe('serialization', () => {
       },
     ];
     const body = serializeGraph({nodes, edges: [], variables: []});
-    expect(body.nodes).toHaveLength(2);
-    expect(body.nodes[1]).toMatchObject({
+    expect(main(body).nodes).toHaveLength(2);
+    expect(main(body).nodes[1]).toMatchObject({
       id: 'n2',
       kind: 'debug/print',
       position: {x: 120, y: 220},
@@ -65,7 +70,7 @@ describe('serialization', () => {
       },
     ];
     const body = serializeGraph({nodes: [], edges, variables: []});
-    expect(body.edges[0]).toEqual({
+    expect(main(body).edges[0]).toEqual({
       id: 'e1',
       source: 'n1',
       target: 'n2',
@@ -120,7 +125,7 @@ describe('serialization', () => {
       },
     ];
     const body = serializeGraph({nodes, edges: [], variables: []});
-    expect(body.nodes[0].size).toEqual({width: 300, height: 200});
+    expect(main(body).nodes[0].size).toEqual({width: 300, height: 200});
     const restored = deserializeGraph(body, getNodeDef);
     expect(restored.nodes[0].width).toBe(300);
     expect(restored.nodes[0].height).toBe(200);
@@ -133,23 +138,23 @@ describe('serialization', () => {
       variables: [],
       viewport: {x: 100, y: 50, zoom: 1.5},
     });
-    expect(body.viewport).toEqual({x: 100, y: 50, zoom: 1.5});
+    expect(main(body).viewport).toEqual({x: 100, y: 50, zoom: 1.5});
     const restored = deserializeGraph(body, getNodeDef);
     expect(restored.viewport).toEqual({x: 100, y: 50, zoom: 1.5});
   });
 
   it('emptyGraphDocument returns a valid empty body', () => {
     const body = emptyGraphDocument();
-    expect(body.version).toBe(1);
-    expect(body.nodes).toEqual([]);
-    expect(body.edges).toEqual([]);
+    expect(body.version).toBe(2);
+    expect(main(body).nodes).toEqual([]);
+    expect(main(body).edges).toEqual([]);
     expect(body.variables).toEqual([]);
-    expect(body.viewport).toEqual({x: 0, y: 0, zoom: 1});
+    expect(main(body).viewport).toEqual({x: 0, y: 0, zoom: 1});
   });
 });
 
 describe('normalizeDocument', () => {
-  it('keeps a version 1 document', () => {
+  it('upgrades a version 1 document to version 2', () => {
     const doc = normalizeDocument({
       version: 1,
       nodes: [{id: 'n1', kind: 'math/add', position: {x: 1, y: 2}, data: {values: {}}}],
@@ -157,24 +162,56 @@ describe('normalizeDocument', () => {
       variables: [{id: 'v1', name: 'count', type: 'integer', value: 1}],
       viewport: {x: 3, y: 4, zoom: 2},
     });
-    expect(doc.nodes).toHaveLength(1);
+    expect(doc.version).toBe(2);
+    expect(doc.graphs).toHaveLength(1);
+    expect(main(doc).id).toBe('main');
+    expect(main(doc).nodes).toHaveLength(1);
+    expect(main(doc).viewport).toEqual({x: 3, y: 4, zoom: 2});
     expect(doc.variables[0].name).toBe('count');
-    expect(doc.viewport).toEqual({x: 3, y: 4, zoom: 2});
+    expect(doc.functions).toEqual([]);
   });
 
   it('fills in the parts a document leaves out', () => {
-    const doc = normalizeDocument({version: 1});
-    expect(doc).toEqual({
-      version: 1,
-      nodes: [],
-      edges: [],
+    expect(normalizeDocument({version: 1})).toEqual(emptyGraphDocument());
+    expect(normalizeDocument({version: 2})).toEqual(emptyGraphDocument());
+  });
+
+  it('keeps every graph and function and puts the event graph first', () => {
+    const fn = {
+      id: 'fn_1',
+      name: 'f',
+      description: '',
+      inputs: [],
+      outputs: [],
+      pure: false,
+      graph: 'fn_1',
       variables: [],
-      viewport: {x: 0, y: 0, zoom: 1},
+    };
+    const doc = normalizeDocument({
+      version: 2,
+      graphs: [
+        {id: 'fn_1', nodes: [], edges: [], viewport: {x: 0, y: 0, zoom: 1}},
+        {id: 'main', nodes: [], edges: [], viewport: {x: 1, y: 1, zoom: 1}},
+      ],
+      functions: [fn],
+      variables: [],
     });
+    expect(doc.graphs.map(g => g.id)).toEqual(['main', 'fn_1']);
+    expect(doc.functions).toEqual([fn]);
+  });
+
+  it('adds an empty event graph when there is none', () => {
+    const doc = normalizeDocument({
+      version: 2,
+      graphs: [{id: 'fn_1', nodes: [], edges: [], viewport: {x: 0, y: 0, zoom: 1}}],
+      functions: [],
+      variables: [],
+    });
+    expect(doc.graphs.map(g => g.id)).toEqual(['main', 'fn_1']);
   });
 
   it('falls back to an empty document for an unknown version', () => {
-    const doc = normalizeDocument({version: 2, nodes: [{id: 'n1'}]});
+    const doc = normalizeDocument({version: 3, nodes: [{id: 'n1'}]});
     expect(doc).toEqual(emptyGraphDocument());
   });
 
@@ -182,6 +219,67 @@ describe('normalizeDocument', () => {
     expect(normalizeDocument(null)).toEqual(emptyGraphDocument());
     expect(normalizeDocument('{}')).toEqual(emptyGraphDocument());
     expect(normalizeDocument(undefined)).toEqual(emptyGraphDocument());
+  });
+});
+
+describe('serializeGraph with a base document', () => {
+  it('replaces only the event graph and keeps the rest', () => {
+    const base = normalizeDocument({
+      version: 2,
+      graphs: [
+        {id: 'main', nodes: [], edges: [], viewport: {x: 5, y: 6, zoom: 1}},
+        {
+          id: 'fn_1',
+          nodes: [
+            {id: 'x', kind: 'math/add', position: {x: 0, y: 0}, data: {values: {}}},
+          ],
+          edges: [],
+          viewport: {x: 0, y: 0, zoom: 1},
+        },
+      ],
+      functions: [
+        {
+          id: 'fn_1',
+          name: 'f',
+          description: '',
+          inputs: [],
+          outputs: [],
+          pure: true,
+          graph: 'fn_1',
+          variables: [],
+        },
+      ],
+      variables: [],
+    });
+    const nodes: BlueprintNode[] = [
+      {
+        id: 'n1',
+        type: 'event',
+        position: {x: 0, y: 0},
+        data: {kind: 'event/on-start', values: {}},
+      },
+    ];
+    const next = serializeGraph({nodes, edges: [], variables: []}, base);
+    expect(next.graphs.map(g => g.id)).toEqual(['main', 'fn_1']);
+    expect(main(next).nodes.map(n => n.id)).toEqual(['n1']);
+    // 편집기가 뷰포트를 넘기지 않으면 앞의 것을 지킨다.
+    expect(main(next).viewport).toEqual({x: 5, y: 6, zoom: 1});
+    expect(next.graphs[1]).toBe(base.graphs[1]);
+    expect(next.functions).toBe(base.functions);
+  });
+
+  it('writes and reads skipped nodes', () => {
+    const nodes: BlueprintNode[] = [
+      {
+        id: 'n1',
+        type: 'blueprint',
+        position: {x: 0, y: 0},
+        data: {kind: 'debug/print', values: {}, skipped: true},
+      },
+    ];
+    const doc = serializeGraph({nodes, edges: [], variables: []});
+    expect(main(doc).nodes[0].data.skipped).toBe(true);
+    expect(deserializeGraph(doc, getNodeDef).nodes[0].data.skipped).toBe(true);
   });
 });
 
@@ -217,6 +315,8 @@ describe('정의 없는 kind', () => {
       label: '이미지',
     });
     // 다시 저장해도 노드를 잃지 않는다.
-    expect(serializeGraph({nodes, edges: [], variables: []}).nodes).toEqual(body.nodes);
+    expect(main(serializeGraph({nodes, edges: [], variables: []})).nodes).toEqual(
+      body.nodes
+    );
   });
 });

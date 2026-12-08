@@ -1,4 +1,8 @@
-import type {GraphDocumentBody} from '@/core/document';
+import {
+  upgradeDocumentV1,
+  type GraphDocument,
+  type GraphDocumentV1,
+} from '@/core/document';
 import type {RuntimeEnvironment, RuntimeHost} from '@/core/host';
 import {detectEnvironment} from '@/core/host';
 import type {NodeLookup} from '@/core/registry';
@@ -22,6 +26,10 @@ export interface GraphIssue {
   /** 문제가 있는 노드. */
   nodeId?: string;
   edgeId?: string;
+  /** 문제가 있는 그래프(문서를 검증할 때). */
+  graphId?: string;
+  /** 문제가 있는 함수. */
+  functionId?: string;
   /** 영어 문구. */
   message: string;
   /** 번역 키(`graph.issues.<code>`). */
@@ -154,10 +162,13 @@ export function validateGraph(
   return issues;
 }
 
-/** 저장 형식의 문서를 검증한다. */
+/** 저장 형식의 문서를 검증한다. 모든 그래프를 보고, 문제마다 `graphId` 를 붙인다. 버전 1 문서도 받는다. */
 export function validateDocument(
-  document: GraphDocumentBody,
+  source: GraphDocument | GraphDocumentV1,
   options: ValidateOptions
 ): GraphIssue[] {
-  return validateGraph(document, options);
+  const doc = source.version === 1 ? upgradeDocumentV1(source) : source;
+  return doc.graphs.flatMap(graph =>
+    validateGraph(graph, options).map(i => ({...i, graphId: graph.id}))
+  );
 }

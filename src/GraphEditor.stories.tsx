@@ -3,12 +3,12 @@ import {useState} from 'react';
 import {fn} from 'storybook/test';
 
 import GraphEditor from '@/GraphEditor';
-import type {GraphDocumentBody} from '@/core/document';
+import type {GraphDocumentV1} from '@/core/document';
 
 import type {Meta, StoryObj} from '@storybook/react-vite';
 
 /** 시작 이벤트에서 0 · 1 · 2 를 차례로 더해 출력하는 견본(반복 · 변수 · 산술). */
-const SAMPLE: GraphDocumentBody = {
+const SAMPLE: GraphDocumentV1 = {
   version: 1,
   nodes: [
     {id: 'start', kind: 'event/on-start', position: {x: 0, y: 40}, data: {values: {}}},

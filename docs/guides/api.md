@@ -38,18 +38,18 @@ function Editor({id, saved}: {id: string; saved: GraphDocumentBody | null}) {
 }
 ```
 
-| prop               | 형                                      | 뜻                                                                                                     |
-| ------------------ | --------------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| `graphKey`         | `string`                                | 그래프를 가리키는 키. 바뀌면 `initialDocument` 를 다시 읽고 되돌리기 기록 · 실행 기록을 비운다         |
-| `initialDocument`  | `GraphDocumentBody`                     | 처음 문서. 같은 `graphKey` 로는 다시 읽지 않는다(편집 중에 host 가 넘기는 문서가 바뀌어도 괜찮다)      |
-| `readOnly`         | `boolean`                               | 읽기 전용. 아래 "읽기 전용"                                                                            |
-| `onDocumentChange` | `(document: GraphDocumentBody) => void` | 문서가 바뀔 때마다 정규화한 문서로 부른다. 고르기 · 크기 재기 · 실행처럼 문서가 그대로면 부르지 않는다 |
-| `toolbarEnd`       | `ReactNode`                             | 도구 줄 오른쪽 끝에 그릴 것(저장 단추 · 저장 상태 등)                                                  |
-| `colorMode`        | `'light' \| 'dark' \| 'system'`         | 캔버스(xyflow)의 색 모드. 기본 `'system'`. 나머지 색은 CSS 의 `.dark` 를 따른다(아래 "CSS")            |
-| `layoutStorage`    | `Pick<Storage, 'getItem' \| 'setItem'>` | 패널 크기를 기억할 저장소(`localStorage` 등). 주지 않으면 기억하지 않는다                              |
-| `nodes`            | `readonly NodeDef[]`                    | 쓸 노드. 기본 `baseNodes`. 커스텀 노드는 `[...baseNodes, myNode]`([커스텀 노드](custom-nodes.md))      |
-| `host`             | `RuntimeHost`                           | 실행에 쓸 호스트(계량 · 서버 호출 · 요청 등). 기본은 이 브라우저다                                     |
-| `className`        | `string`                                | 바깥 상자의 클래스                                                                                     |
+| prop               | 형                                      | 뜻                                                                                                                  |
+| ------------------ | --------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| `graphKey`         | `string`                                | 그래프를 가리키는 키. 바뀌면 `initialDocument` 를 다시 읽고 되돌리기 기록 · 실행 기록을 비운다                      |
+| `initialDocument`  | `GraphDocumentBody`                     | 처음 문서(버전 1 도 받는다). 같은 `graphKey` 로는 다시 읽지 않는다(편집 중에 host 가 넘기는 문서가 바뀌어도 괜찮다) |
+| `readOnly`         | `boolean`                               | 읽기 전용. 아래 "읽기 전용"                                                                                         |
+| `onDocumentChange` | `(document: GraphDocumentBody) => void` | 문서가 바뀔 때마다 정규화한 버전 2 문서로 부른다. 고르기 · 크기 재기 · 실행처럼 문서가 그대로면 부르지 않는다       |
+| `toolbarEnd`       | `ReactNode`                             | 도구 줄 오른쪽 끝에 그릴 것(저장 단추 · 저장 상태 등)                                                               |
+| `colorMode`        | `'light' \| 'dark' \| 'system'`         | 캔버스(xyflow)의 색 모드. 기본 `'system'`. 나머지 색은 CSS 의 `.dark` 를 따른다(아래 "CSS")                         |
+| `layoutStorage`    | `Pick<Storage, 'getItem' \| 'setItem'>` | 패널 크기를 기억할 저장소(`localStorage` 등). 주지 않으면 기억하지 않는다                                           |
+| `nodes`            | `readonly NodeDef[]`                    | 쓸 노드. 기본 `baseNodes`. 커스텀 노드는 `[...baseNodes, myNode]`([커스텀 노드](custom-nodes.md))                   |
+| `host`             | `RuntimeHost`                           | 실행에 쓸 호스트(계량 · 서버 호출 · 요청 등). 기본은 이 브라우저다                                                  |
+| `className`        | `string`                                | 바깥 상자의 클래스                                                                                                  |
 
 편집기는 부모를 꽉 채운다(`flex-1`). 부모가 높이를 정해야 한다(위 예처럼 세로 flex).
 

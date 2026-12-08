@@ -91,6 +91,7 @@ export {
   type GraphDocumentInput,
 } from '@/core/document-schema';
 export {
+  deserializeBody,
   deserializeGraph,
   migrateKind,
   normalizeDocument,
@@ -99,12 +100,26 @@ export {
 } from '@/core/serialization';
 export {hasDocumentChange, type EditorDocument} from '@/core/document-change';
 export {
+  DEFAULT_VIEWPORT,
+  GRAPH_DESCRIPTION_MAX,
   GRAPH_DOCUMENT_MAX_BYTES,
   GRAPH_DOCUMENT_VERSION,
+  GRAPH_FUNCTION_PINS_MAX,
   GRAPH_KIND_MAX,
+  GRAPH_MAX_FUNCTIONS,
+  GRAPH_MAX_GRAPHS,
+  GRAPH_NAME_MAX,
   GRAPH_PORT_TYPE_MAX,
   GRAPH_PORT_TYPES,
+  MAIN_GRAPH_ID,
+  mainGraph,
+  upgradeDocumentV1,
+  type FunctionPin,
+  type GraphBody,
+  type GraphDocument,
   type GraphDocumentBody,
+  type GraphDocumentV1,
+  type GraphFunction,
   type GraphPortType,
   type GraphVariable,
   type GraphViewport,
