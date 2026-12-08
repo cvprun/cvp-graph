@@ -9,7 +9,7 @@
 | `@cvprun/graph`         | `GraphEditor` · 편집기 부품 · 스토어(`useGraphEditor`) · 단축키 · 문구 묶음 · 자동 정렬 + 엔진 | React · xyflow · zustand 등 `dependencies` · peer |
 | `@cvprun/graph/engine`  | 실행 엔진 · 노드 정의와 레지스트리 · 문서 형식(타입 · 스키마 · 직렬화) · 검증 · 문구 해석      | `zod` 뿐. React · DOM 전역을 쓰지 않는다          |
 | `@cvprun/graph/worker`  | 작업자 스레드 안에서 함수를 받아 실행하는 쪽(`startGraphWorker`) · 작업자 규약                 | `zod` 뿐. React · DOM 전역을 쓰지 않는다          |
-| `@cvprun/graph/codegen` | 코드 내보내기(`generateCode`): 문서를 JavaScript 로 바꾼다                                     | `zod` 뿐. React · DOM 전역을 쓰지 않는다          |
+| `@cvprun/graph/codegen` | 코드 내보내기(`generateCode`): 문서를 JavaScript · Python 으로 바꾼다                          | `zod` 뿐. React · DOM 전역을 쓰지 않는다          |
 
 문서 형식은 [문서 형식](document-format.md) 을 본다.
 

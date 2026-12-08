@@ -33,14 +33,14 @@ import '@cvprun/graph/style.css';
 ```
 
 Use `@cvprun/graph/engine` to validate or run documents without React, and
-`@cvprun/graph/codegen` to turn a document into a standalone JavaScript module. See the guides (in Korean)
+`@cvprun/graph/codegen` to turn a document into a standalone JavaScript or Python file. See the guides (in Korean)
 for details:
 
 | Guide                                             | Contents                                                    |
 | ------------------------------------------------- | ----------------------------------------------------------- |
 | [Public API](docs/guides/api.md)                  | Entry points, `GraphEditor` props, strings, CSS, strict CSP |
 | [Document format](docs/guides/document-format.md) | `GraphDocumentBody`, limits, adding a node                  |
-| [Code export](docs/guides/codegen.md)             | `generateCode`: turn a document into a JavaScript module    |
+| [Code export](docs/guides/codegen.md)             | `generateCode`: turn a document into JavaScript or Python   |
 | [Demo app](docs/guides/demo-app.md)               | How the demo app is built, samples, chunks, headers         |
 | [Publishing](docs/guides/publishing.md)           | Library build, package checks, the inlined layout worker    |
 | [Origin](docs/guides/origin.md)                   | Where the code came from and what changed on the way        |

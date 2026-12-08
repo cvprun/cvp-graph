@@ -61,6 +61,27 @@ export const GENERATOR_KINDS: ReadonlySet<string> = new Set([
   FUNCTION_RETURN,
 ]);
 
+/** 문장 안의 문장들. */
+function childBodies(stmt: Stmt): readonly (readonly Stmt[])[] {
+  switch (stmt.k) {
+    case 'if':
+      return [...stmt.arms.map(arm => arm.body), stmt.otherwise ?? []];
+    case 'for':
+    case 'forEach':
+    case 'while':
+    case 'doWhile':
+    case 'catchJumps':
+    case 'local':
+      return [stmt.body];
+    case 'try':
+      return [stmt.body, stmt.handler];
+    case 'parallel':
+      return stmt.branches;
+    default:
+      return [];
+  }
+}
+
 const key = (id: string, handle: string | null | undefined) =>
   `${id}\u0000${handle ?? ''}`;
 
@@ -108,7 +129,6 @@ export class Generator {
   private readonly globals: {name: string; value: string; comment?: string}[] = [];
   private readonly variables = new Map<string, string>();
   private readonly functionNames = new Map<string, string>();
-  private readonly functionScopes = new Map<string, Scope>();
   private readonly eventFunctions = new Map<string, string>();
   private readonly decls: FunctionDecl[] = [];
   private readonly reported = new Set<string>();
@@ -141,6 +161,8 @@ export class Generator {
 
   generate(name: string): ModuleIr {
     const b = this.backend;
+    // `main` 이 바깥 세상을 바꾼다.
+    this.use('host');
     for (const v of this.doc.variables) {
       const id = this.names.make(v.name, 'variable');
       this.variables.set(v.id, id);
@@ -219,10 +241,21 @@ export class Generator {
         graphId: mainScope.graphId,
       } satisfies FunctionDecl;
     });
+    const functions = [...this.decls, ...localDecls];
+    const visit = (body: readonly Stmt[]) => {
+      for (const stmt of body) {
+        for (const helper of this.backend.helpersFor?.(stmt) ?? []) this.use(helper);
+        for (const inner of childBodies(stmt)) visit(inner);
+      }
+    };
+    for (const decl of functions) {
+      if (decl.catchReturn) this.use('Return');
+      visit(decl.body);
+    }
     return {
       name,
       globals: this.globals,
-      functions: [...this.decls, ...localDecls],
+      functions,
       entries,
       helpers: Object.keys(this.backend.helpers).filter(h => this.usedHelpers.has(h)),
     };
@@ -394,9 +427,9 @@ export class Generator {
       (from === port.type || (from === 'integer' && port.type === 'float'))
     )
       return expr;
-    // 값이 없으면(`undefined`) 핀의 기본값을 쓴다(`defineNode` 와 같다).
+    // 값이 없으면(`undefined`) 핀의 기본값을 쓴다(`defineNode` 와 같다). 타입이 정해진 출력은 늘 값이 있다.
     const filled =
-      port.default === undefined
+      port.default === undefined || (from !== undefined && from !== 'any')
         ? expr
         : b.call(this.use('orDefault'), [expr, b.literal(port.default)]);
     return port.type === 'any' ? filled : b.coerce(port.type, filled, this.use);
@@ -1315,7 +1348,6 @@ export class Generator {
     let built = build(false);
     if (built.scope.jumpThrown) built = build(true);
     const {scope, params, locals, body} = built;
-    this.functionScopes.set(fn.id, scope);
     this.decls.push({
       name,
       params,

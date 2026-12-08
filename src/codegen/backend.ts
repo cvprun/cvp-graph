@@ -1,4 +1,4 @@
-import type {ModuleIr} from '@/codegen/ir';
+import type {ModuleIr, Stmt} from '@/codegen/ir';
 import type {CodeLanguage, CodeMapEntry} from '@/codegen/types';
 import type {PortType} from '@/core/schema';
 
@@ -6,6 +6,8 @@ import type {PortType} from '@/core/schema';
 export interface HelperDef {
   code: string;
   deps?: readonly string[];
+  /** 파일 머리에서 가져올 표준 모듈(Python). */
+  imports?: readonly string[];
 }
 
 /** 언어마다 다른 것. 생성기(`generate.ts`)는 이것으로만 글자를 만든다. */
@@ -39,5 +41,7 @@ export interface Backend {
   errorMessage(error: string): string;
   /** 아직 값이 없음(JavaScript 의 `undefined`). */
   missing: string;
+  /** 출력기가 문장을 쓰며 부르는 도우미(생성기가 파일에 넣는다). */
+  helpersFor?(stmt: Stmt): readonly string[];
   print(module: ModuleIr, helperCode: string[]): {code: string; map: CodeMapEntry[]};
 }

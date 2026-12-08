@@ -1,7 +1,7 @@
 import type {Backend} from '@/codegen/backend';
 import type {FunctionDecl, ModuleIr, Stmt} from '@/codegen/ir';
 import {JS_HELPERS} from '@/codegen/js/helpers';
-import type {CodeMapEntry} from '@/codegen/types';
+import {Printer, unwrap, wrap} from '@/codegen/printer';
 
 /** 이름으로 쓰지 않는 낱말(예약어 · 내보낸 코드가 쓰는 전역). 공백으로 나눈다. */
 const RESERVED = (
@@ -41,70 +41,10 @@ function propertyKey(key: string): string {
   return /^[A-Za-z_$][\w$]*$/.test(key) ? key : JSON.stringify(key);
 }
 
-class Printer {
-  readonly lines: string[] = [];
-  readonly map: CodeMapEntry[] = [];
-  private depth = 0;
-  private readonly graphId: string;
-
-  constructor(graphId = 'main') {
-    this.graphId = graphId;
-  }
-
-  line(text = ''): void {
-    if (text === '') {
-      this.lines.push('');
-      return;
-    }
-    for (const part of text.split('\n'))
-      this.lines.push(`${'  '.repeat(this.depth)}${part}`);
-  }
-
-  indent(fn: () => void): void {
-    this.depth++;
-    fn();
-    this.depth--;
-  }
-
-  /** `node` 가 만든 줄을 기록한다. */
-  mark(graphId: string, node: string | undefined, fn: () => void): void {
-    const from = this.lines.length + 1;
-    fn();
-    if (node) this.map.push({graphId, nodeId: node, from, to: this.lines.length});
-  }
-
-  get graph(): string {
-    return this.graphId;
-  }
-}
-
 const statement = (text: string) => {
   const plain = unwrap(text);
   return /[;}]$/.test(plain.trimEnd()) ? plain : `${plain};`;
 };
-
-/** 바깥 괄호 한 겹이 식 전체를 싸면 벗긴다. */
-export function unwrap(expr: string): string {
-  const text = expr.trim();
-  if (!text.startsWith('(') || !text.endsWith(')')) return expr;
-  let depth = 0;
-  let quote: string | null = null;
-  for (let i = 0; i < text.length; i++) {
-    const c = text[i];
-    if (quote) {
-      if (c === '\\') i++;
-      else if (c === quote) quote = null;
-      continue;
-    }
-    if (c === '"' || c === "'" || c === '`') quote = c;
-    else if ('([{'.includes(c)) depth++;
-    else if (')]}'.includes(c)) {
-      depth--;
-      if (depth === 0) return i === text.length - 1 ? text.slice(1, -1) : expr;
-    }
-  }
-  return expr;
-}
 
 function printBody(p: Printer, graphId: string, body: Stmt[]): void {
   for (const stmt of body) printStmt(p, graphId, stmt);
@@ -274,7 +214,7 @@ export const jsBackend: Backend = {
   helpers: JS_HELPERS,
   helperName: name => (name === 'host' ? '$host' : `$${name}`),
   literal: jsLiteral,
-  wrap: expr => wrap(expr),
+  wrap,
   coerce(type, expr, helper) {
     switch (type) {
       case 'boolean':
@@ -368,60 +308,3 @@ export const jsBackend: Backend = {
     return {code: `${p.lines.join('\n')}\n`, map: p.map};
   },
 };
-
-/** 다른 식 안에 넣을 때 괄호가 필요하면 싼다. */
-export function wrap(expr: string): string {
-  return isAtomic(expr) ? expr : `(${expr})`;
-}
-
-/** 이름 · 수 · 글자 · 부르기 · 괄호처럼 한 덩어리인 식인가. */
-export function isAtomic(expr: string): boolean {
-  const text = expr.trim();
-  if (/^[A-Za-z_$][\w$]*(\.[A-Za-z_$][\w$]*)*$/.test(text)) return true;
-  if (/^\d+(\.\d+)?(e[+-]?\d+)?$/.test(text)) return true;
-  // 앞의 이름(없어도 된다) 뒤 괄호 · 대괄호가 끝까지 하나로 닫히는가.
-  const head = /^[A-Za-z_$][\w$.]*/.exec(text)?.[0] ?? '';
-  const rest = text.slice(head.length);
-  if (rest === '' || (!'([{"\''.includes(rest[0]) && rest[0] !== '`')) return false;
-  return closesAtEnd(rest);
-}
-
-function closesAtEnd(text: string): boolean {
-  let depth = 0;
-  let quote: string | null = null;
-  for (let i = 0; i < text.length; i++) {
-    const c = text[i];
-    if (quote) {
-      if (c === '\\') i++;
-      else if (c === quote) {
-        quote = null;
-        if (depth === 0 && i !== text.length - 1) return false;
-      }
-      continue;
-    }
-    if (c === '"' || c === "'" || c === '`') {
-      quote = c;
-      continue;
-    }
-    if ('([{'.includes(c)) depth++;
-    else if (')]}'.includes(c)) {
-      depth--;
-      if (depth === 0) {
-        // 닫힌 뒤 이어지는 부르기 · 속성은 한 덩어리다.
-        const tail = text.slice(i + 1);
-        if (tail === '') return true;
-        if (/^(\.[A-Za-z_$][\w$]*)/.test(tail) || '(['.includes(tail[0])) {
-          const m = /^(\.[A-Za-z_$][\w$]*)*/.exec(tail)?.[0] ?? '';
-          return tail.length === m.length || closesAtEnd(tail.slice(m.length));
-        }
-        return false;
-      }
-    }
-  }
-  return (
-    depth === 0 &&
-    quote === null &&
-    text.length > 0 &&
-    (text[0] === '"' || text[0] === "'")
-  );
-}

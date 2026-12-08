@@ -117,6 +117,30 @@ describe('generateCode', () => {
     expect(result.code).toContain('let variable = 0; // 한글');
   });
 
+  it('writes Python names in snake_case and avoids keywords and built-ins', () => {
+    const result = generateCode(
+      doc(
+        [
+          node('s', 'event/on-start'),
+          node('a', 'var/set', {variableId: 'v1', value: 1}),
+        ],
+        [wire('s>a')],
+        {
+          variables: [
+            {id: 'v1', name: 'my value', type: 'integer', value: 0},
+            {id: 'v2', name: 'lambda', type: 'integer', value: 0},
+            {id: 'v3', name: 'print', type: 'integer', value: 0},
+          ],
+        }
+      ),
+      {language: 'python'}
+    );
+    expect(result.code).toContain('my_value = 0  # my value');
+    expect(result.code).toContain('lambda_ = 0  # lambda');
+    expect(result.code).toContain('print_ = 0  # print');
+    expect(result.code).toContain('async def on_start():\n    global my_value');
+  });
+
   it('includes only the helpers it uses and imports nothing', () => {
     const {code} = generateCode(
       doc(

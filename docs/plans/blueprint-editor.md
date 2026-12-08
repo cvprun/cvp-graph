@@ -51,7 +51,7 @@ phase 하나를 아래 순서로 끝낸 다음에 다음 phase 로 간다.
 - [x] 10. 병렬: 동시 실행
 - [x] 11. 병렬: Web Worker 스레드
 - [x] 12. 코드 내보내기: JavaScript
-- [ ] 13. 코드 내보내기: Python
+- [x] 13. 코드 내보내기: Python
 - [ ] 14. 캔버스 바탕
 - [ ] 15. 노드와 연결선 그리기
 - [ ] 16. 편집 상태와 기본 편집
@@ -131,6 +131,16 @@ phase 하나를 아래 순서로 끝낸 다음에 다음 phase 로 간다.
   비교에 걸린다. 지금의 편집기는 읽은 문서를 쥐고 `serializeGraph(model, base)` 로 `main` 만 바꿔 내보낸다
 - (phase 4) 스키마는 `version` 으로 가르는 합(버전 1 · 2)이다. 문서 타입의 이름은 `GraphDocument` 이고
   `GraphDocumentBody` 는 그 다른 이름으로 남긴다
+- (phase 13) Python 에는 `undefined` 가 없어 `null` 과 함께 `None` 으로 쓴다. 핀 기본값은 `None` 일 때도 쓰고
+  JSON 에서는 `null` 이다. 일치 시험의 값 묶음에서 `null` · `undefined` 를 뺀다. 삼각 함수는 C 라이브러리마다 마지막
+  자리가 달라 상대 오차 1e-15 까지 같게 본다
+- (phase 13) Python 의 병렬 가지는 `asyncio.wait(FIRST_EXCEPTION)` 로 돌고 하나가 실패하면 나머지를 취소한다
+  (`_all`). 경주는 진 가지를 취소한다(`_race`). JavaScript 는 약속을 취소할 수 없어 나머지가 끝까지 돈다(안내서에 적었다)
+- (phase 13) Python 출력기는 함수마다 값을 넣는 이름을 모아 `global` · `nonlocal` 을 쓴다(노드가 쓴 문장은 줄 머리의
+  `이름 =` 으로 본다). 병렬 가지는 안쪽 `async def _branch_N()` 이다. 출력기가 쓰는 도우미(`_range` · `_all` ·
+  `_race`)는 `Backend.helpersFor` 로 생성기에 알린다
+- (phase 13) 일치 시험의 문서는 `src/codegen/equivalence.testing.ts` 에 모아 두 언어가 함께 쓴다. Python 쪽은 모든
+  문서를 한 번의 `python3` 실행으로 돌고, `python3` 가 없으면 건너뛴다. 견본의 Python 은 스냅숏으로도 본다
 - (phase 12) 만든 JavaScript 는 바깥 세상을 `$host`(log · now · random · sleep · fetch)로만 만진다. 기본은 console ·
   `Date.now` · `Math.random` · `setTimeout` · `fetch` 이고 `main(host)` 가 바꾼다. 일치 시험은 이 문으로 두 쪽에 같은
   시계 · 난수를 준다. `node <파일>.mjs` 로 바로 돌고, 가져오면 `main()` 을 부른다
@@ -530,13 +540,13 @@ export const kvGet = defineNode({
 
 ## Phase 13. 코드 내보내기: Python
 
-- [ ] 같은 구조에서 Python 3.10 이상의 `asyncio` 코드를 만든다
-- [ ] 기본 노드에 `emit.python` 을 채운다
-- [ ] 도우미: HTTP 요청(표준 라이브러리), 포맷, JavaScript 와 다른 뜻 맞추기(나눗셈 · 나머지 · 반올림 · 참거짓의 문자열)
-- [ ] 병렬 노드는 `asyncio.gather` · `asyncio.wait` 로 쓴다
-- [ ] 이름은 snake_case 로 바꾸고 예약어를 피한다
-- [ ] 시험: 스냅숏을 보고, `python3` 가 있으면 실제로 돌려 인터프리터의 기록과 견준다(없으면 건너뜀으로 표시한다)
-- [ ] 안내서: `codegen.md` 를 새로 쓴다
+- [x] 같은 구조에서 Python 3.10 이상의 `asyncio` 코드를 만든다
+- [x] 기본 노드에 `emit.python` 을 채운다
+- [x] 도우미: HTTP 요청(표준 라이브러리), 포맷, JavaScript 와 다른 뜻 맞추기(나눗셈 · 나머지 · 반올림 · 참거짓의 문자열)
+- [x] 병렬 노드는 `asyncio.gather` · `asyncio.wait` 로 쓴다
+- [x] 이름은 snake_case 로 바꾸고 예약어를 피한다
+- [x] 시험: 스냅숏을 보고, `python3` 가 있으면 실제로 돌려 인터프리터의 기록과 견준다(없으면 건너뜀으로 표시한다)
+- [x] 안내서: `codegen.md` 를 새로 쓴다
 
 ## Phase 14. 캔버스 바탕
 

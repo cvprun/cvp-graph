@@ -1,8 +1,8 @@
 # 코드 내보내기
 
-`@cvprun/graph/codegen` 의 `generateCode` 는 그래프 문서를 혼자 도는 코드 파일로 바꾼다. 지금은 JavaScript(ES 모듈)를
-만든다. 만든 코드는 바깥 패키지를 가져오지 않고, 인터프리터와 같은 기록을 남긴다(`src/codegen/js/equivalence.test.ts`
-가 견본과 노드마다 견준다).
+`@cvprun/graph/codegen` 의 `generateCode` 는 그래프 문서를 혼자 도는 코드 파일로 바꾼다. JavaScript(ES 모듈)와
+Python(3.10 이상, `asyncio`)을 만든다. 만든 코드는 바깥 패키지를 가져오지 않고, 인터프리터와 같은 기록을 남긴다
+(`src/codegen/js/equivalence.test.ts` · `src/codegen/python/equivalence.test.ts` 가 견본 · 노드마다 견준다).
 
 ```ts
 import {generateCode} from '@cvprun/graph/codegen';
@@ -13,7 +13,7 @@ if (code === '') console.error(issues); // 오류인 문제가 있으면 코드�
 
 | 옵션       | 뜻                                                                                  |
 | ---------- | ----------------------------------------------------------------------------------- |
-| `language` | `'js'`                                                                              |
+| `language` | `'js'` · `'python'`                                                                 |
 | `nodes`    | 쓸 노드 정의. 비우면 기본 노드(`baseNodes`). 커스텀 노드는 `[...baseNodes, myNode]` |
 | `name`     | 파일 머리 주석의 이름(기본 `graph`)                                                 |
 
@@ -39,42 +39,76 @@ async function fib(n) { ... }                    // 함수
 export async function main(host = {}) { ... }    // 시작 이벤트 → 틱 이벤트
 ```
 
-- `node my-graph.mjs` 로 바로 돈다. 다른 모듈에서 가져오면 돌지 않고 `main(host)` 를 부를 때 돈다
-- `main` 은 바깥 세상을 바꿀 수 있다: `main({log: (message, level) => …, now, random, sleep, fetch})`. 기본은
-  `console` · `Date.now` · `Math.random` · `setTimeout` · 전역 `fetch` 다. 오류로 멈추면 `log(message, 'error')` 로
-  알리고 그 오류를 돌려준다(명령줄에서는 종료 코드 1)
-- 이벤트 · 커스텀 이벤트는 내보낸 `async` 함수, 그래프 함수는 모듈 안의 함수, 그래프 변수는 모듈 변수, 함수의 지역
-  변수는 함수 안의 변수다. 함수의 결과가 여럿이면 핀 id 를 키로 한 객체를 돌려준다
-- 이름은 식별자로 바꾼다(`my value` → `myValue`). 겹치면 `2` · `3` 을 붙이고, 예약어면 `_` 를 붙이고, 글자가 남지
-  않으면(한글 이름 등) 종류의 이름(`variable` 등)을 쓴다. 원래 이름은 줄 끝 주석에 남긴다
-- 도우미는 `$` 로 시작한다. 사용자 이름과 겹치지 않는다
+```python
+# my-graph
+import asyncio
+import sys
+...
+_host = {"log": ..., "now": ..., "random": ..., "sleep": ..., "fetch": None}
+def _log(message, level="info"): ...
+total = 0  # 그래프 변수
+async def on_start():
+    global total
+    ...
+async def main(host=None): ...
+if __name__ == "__main__":
+    sys.exit(1 if asyncio.run(main()) is not None else 0)
+```
+
+- `node my-graph.mjs` · `python3 my-graph.py` 로 바로 돈다. 다른 모듈에서 가져오면 돌지 않고 `main(host)` 를 부를
+  때 돈다
+- `main` 은 바깥 세상을 바꿀 수 있다: `log(message, level)` · `now()`(밀리초) · `random()` · `sleep(ms)` ·
+  `fetch`. 기본은 JavaScript 가 `console` · `Date.now` · `Math.random` · `setTimeout` · 전역 `fetch`, Python 이
+  `print`(경고 · 오류는 stderr) · `time.time` · `random.random` · `asyncio.sleep` · `urllib` 이다. 오류로 멈추면
+  `log(message, 'error')` 로 알리고 그 오류를 돌려준다(명령줄에서는 종료 코드 1)
+- Python 의 `fetch` 는 `async def fetch(url, {"method", "headers", "body"})` 이고
+  `{"status", "headers", "text"}` 를 돌려준다. 비우면(`None`) `urllib.request` 를 작업자 스레드에서 쓴다
+- 이벤트 · 커스텀 이벤트는 `async` 함수(JavaScript 는 내보낸다), 그래프 함수는 모듈 안의 함수, 그래프 변수는 모듈
+  변수, 함수의 지역 변수는 함수 안의 변수다. 함수의 결과가 여럿이면 핀 id 를 키로 한 객체를 돌려준다. Python 에서
+  모듈 변수 · 둘러싼 함수의 변수를 바꾸는 함수는 `global` · `nonlocal` 을 쓴다
+- 이름은 식별자로 바꾼다: JavaScript 는 camelCase(`my value` → `myValue`), Python 은 snake_case(`my_value`). 겹치면
+  `2` · `3` 을 붙이고, 예약어 · 내장 이름이면 `_` 를 붙이고, 글자가 남지 않으면(한글 이름 등) 종류의 이름
+  (`variable` 등)을 쓴다. 원래 이름은 줄 끝 주석에 남긴다
+- 도우미는 JavaScript 가 `$`, Python 이 `_` 로 시작한다. 사용자 이름과 겹치지 않는다. Python 은 도우미가 쓰는 표준
+  모듈만 가져온다
 
 ## 실행 흐름
 
 생성기(`src/codegen/generate.ts`)는 인터프리터와 같은 차례로 문서를 따라가며 문장 나무(`src/codegen/ir.ts`)를 만들고,
-언어마다 그 나무를 글자로 쓴다(`src/codegen/js/backend.ts`).
+언어마다 그 나무를 글자로 쓴다(`src/codegen/js/backend.ts` · `src/codegen/python/backend.ts`).
 
 - 분기 · 스위치 · if-else 는 `if` 로, 시퀀스는 차례로 쓴 문장으로, 루프는 `for` · `while` · `do … while` 로 쓴다
+  (Python 의 do-while 은 `first = True` 와 `while first or 조건:` 이다)
 - 실행 출력 하나와 데이터 입력 하나에는 첫 연결선만 센다(인터프리터와 같다)
 - 여러 곳에서 들어오는 노드와 되돌아오는 실행선은 그 자리의 지역 함수로 뺀다
 - 순수 노드는 쓰는 자리의 식으로 쓴다. 인터프리터처럼 읽을 때마다 다시 계산한다
-- `break` · `continue` 가 지역 함수를 건너 루프를 나가야 하면 `$Jump` 를 던지고 루프가 잡는다. 안쪽(루프 · 병렬
-  가지)에서 함수를 끝내는 반환은 `$Return` 을 던지고 함수가 잡는다
+- `break` · `continue` 가 지역 함수를 건너 루프를 나가야 하면 `Jump` 를 던지고 루프가 잡는다. 안쪽(루프 · 병렬
+  가지)에서 함수를 끝내는 반환은 `Return` 을 던지고 함수가 잡는다
 - Try-Catch 는 노드 실패만 잡는다(루프 · 반환 신호는 다시 던진다)
-- 병렬 가지는 `Promise.all`, 경주는 `Promise.race`, 병렬 맵은 `$parallelMap`(동시 수 제한, 처음 순서 유지)이다.
+- 병렬 가지는 JavaScript 가 `Promise.all`, Python 이 `_all`(`asyncio.wait`, 하나가 실패하면 나머지를 취소한다)이다.
+  경주는 `Promise.race` · `_race`(진 가지를 취소한다), 병렬 맵은 `parallelMap`(동시 수 제한, 처음 순서 유지)이다.
   스레드로 돌던 병렬 맵(`mode: 'thread'`)은 동시 실행으로 쓰고 주석을 단다
-- 디버그 노드: 출력 · 로그는 `$log`(기본 `console`), 단언은 `throw`, 조사식은 값을 넘기기만 하고 중단점 · 값
-  미리보기는 아무것도 하지 않는다. 주석 노드와 건너뛴(`skipped`) 노드는 코드에 없다
+- 디버그 노드: 출력 · 로그는 `log`(기본 `console` · `print`), 단언은 `throw` · `raise`, 조사식은 값을 넘기기만 하고
+  중단점 · 값 미리보기는 아무것도 하지 않는다. 주석 노드와 건너뛴(`skipped`) 노드는 코드에 없다
+
+Python 도우미는 JavaScript 의 뜻을 따른다: 나눗셈 · 나머지(피제수의 부호) · 0.5 반올림 · `===`(형 변환 없음,
+배열 · 객체는 같은 것만) · 참거짓(`[]` · `{}` 는 참) · 글자 길이(UTF-16) · 수의 글자(`2` 이지 `2.0` 이 아니다,
+`1e+21`) · 객체 키 순서(정수 꼴 키가 먼저).
 
 인터프리터와 다른 점:
 
 - 걸음 수 상한 · 호출 깊이 상한 · 취소(`signal`)가 없다
 - 인터프리터만 남기는 기록(스레드 대신 동시 실행 알림 등)은 없다
+- JavaScript 에서는 실패한 병렬 가지의 나머지 · 경주에서 진 가지가 멈추지 않고 끝까지 돈다(약속은 취소할 수 없다)
+- Python 에는 `undefined` 가 없어 `null` 과 함께 `None` 이다. 핀 기본값은 값이 `None` 일 때도 쓰고, JSON 에서는
+  `null` 로 쓴다(JavaScript 는 객체의 `undefined` 값을 뺀다). 배열 만들기는 `None` 을 뺀다
+- 삼각 함수 같은 수학 함수는 C 라이브러리에 따라 마지막 자리가 다를 수 있다. 정수는 Python 에서 크기 제한이 없다
 
 ## 노드의 `emit`
 
-노드는 언어마다 코드를 쓰는 함수를 갖는다(`NodeDef.emit.js`). 기본 노드의 것은 `src/nodes/emit-js.ts` 에 모여 있다.
-흐름 · 변수 · 이벤트 · 함수 · 병렬 노드는 생성기가 직접 쓰므로 `emit` 이 없다(`GENERATOR_KINDS`).
+노드는 언어마다 코드를 쓰는 함수를 갖는다(`NodeDef.emit.js` · `emit.python`). 기본 노드의 것은
+`src/nodes/emit-js.ts` · `src/nodes/emit-python.ts` 에 모여 있다. 흐름 · 변수 · 이벤트 · 함수 · 병렬 노드는 생성기가
+직접 쓰므로 `emit` 이 없다(`GENERATOR_KINDS`).
 
 ```ts
 const twice = defineNode({
@@ -85,22 +119,23 @@ const twice = defineNode({
   inputs: {value: t.float()},
   outputs: {result: t.float()},
   run: ({inputs}) => ({result: inputs.value * 2}),
-  emit: {js: inputs => `${inputs.value} * 2`},
+  emit: {js: inputs => `${inputs.value} * 2`, python: inputs => `${inputs.value} * 2`},
 });
 ```
 
-`emit.js(inputs, context)`:
+`emit.js(inputs, context)` · `emit.python(inputs, context)`:
 
 - `inputs`: 입력 핀마다 이미 만든 식. 핀 타입에 맞춰져 있고(`run` 이 받는 값과 같다) 필요하면 괄호로 싸여 있다. 한
   식은 한 번만 쓴다(두 번 쓰면 두 번 계산된다)
 - `context.raw`: 핀 타입에 맞추기 전의 식(받은 값 그대로를 바꾸는 형 변환 노드가 쓴다)
 - `context.values`: 노드에 붙은 고정 값(선택지 등). `context.literal(value)` 는 값을 그 언어의 글자로 쓴다
-- `context.helper(name)`: 도우미를 파일에 넣고 그 이름을 돌려준다. 이름은 `src/codegen/js/helpers.ts` 의 것이다
+- `context.helper(name)`: 도우미를 파일에 넣고 그 이름을 돌려준다. 이름은 `src/codegen/js/helpers.ts` ·
+  `src/codegen/python/helpers.ts` 의 키다(두 언어가 같은 키에 같은 뜻을 둔다)
 - `context.outputs`: 출력 핀마다 값을 담을 변수 이름. 실행 노드가 값을 내면 여기에 넣는다. 실행 출력이 둘 이상이면
   실행 출력마다 참거짓 변수가 있고, 참인 쪽으로 이어진다
 - `context.temp(label)`: 그 자리에서 쓸 새 이름
 
-돌려준 글자는 값 노드면 식이고 실행 노드면 문장이다(여러 줄이어도 된다). 값 노드의 출력이 여럿이면 핀 id 를 키로
-한 객체 식을 돌려준다. 빈 글자를 돌려주면 그 노드는 코드를 남기지 않는다.
+돌려준 글자는 값 노드면 식이고 실행 노드면 문장이다(여러 줄이어도 된다. Python 은 한 줄에 한 문장). 값 노드의
+출력이 여럿이면 핀 id 를 키로 한 객체(사전) 식을 돌려준다. 빈 글자를 돌려주면 그 노드는 코드를 남기지 않는다.
 
-`emit.js` 가 없는 노드가 문서에 있으면 문제 `no-emit` 이 나오고 코드를 만들지 않는다.
+그 언어의 `emit` 이 없는 노드가 문서에 있으면 문제 `no-emit` 이 나오고 코드를 만들지 않는다.

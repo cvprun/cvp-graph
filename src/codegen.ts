@@ -4,6 +4,7 @@
  */
 import {Generator} from '@/codegen/generate';
 import {jsBackend} from '@/codegen/js/backend';
+import {pythonBackend} from '@/codegen/python/backend';
 import type {Backend} from '@/codegen/backend';
 import type {CodeLanguage, GenerateOptions, GenerateResult} from '@/codegen/types';
 import {normalizeDocument} from '@/core/serialization';
@@ -11,7 +12,9 @@ import type {GraphDocument, GraphDocumentV1} from '@/core/document';
 import {baseNodes} from '@/nodes';
 
 export {GENERATOR_KINDS} from '@/codegen/generate';
-export {isAtomic, jsLiteral} from '@/codegen/js/backend';
+export {jsLiteral} from '@/codegen/js/backend';
+export {pyLiteral} from '@/codegen/python/backend';
+export {isAtomic} from '@/codegen/printer';
 export {identifier} from '@/codegen/names';
 export type {
   CodeLanguage,
@@ -22,7 +25,7 @@ export type {
   GenerateResult,
 } from '@/codegen/types';
 
-const BACKENDS: Partial<Record<CodeLanguage, Backend>> = {js: jsBackend};
+const BACKENDS: Record<CodeLanguage, Backend> = {js: jsBackend, python: pythonBackend};
 
 /**
  * 문서를 코드로 바꾼다. 결과는 코드 · 노드와 줄의 대응 · 문제 목록이다. 오류인 문제가 있으면 코드는 빈 글자다.
