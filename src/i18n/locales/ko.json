@@ -308,6 +308,10 @@
         "label": "주석",
         "description": "시각적 메모 영역 — 실행되지 않습니다."
       },
+      "util_memo": {
+        "label": "메모",
+        "description": "캔버스에 붙이는 메모 — 실행되지 않습니다."
+      },
       "util_reroute": {
         "label": "리라우트",
         "description": "와이어 경로 정리용 통과 점"
@@ -630,6 +634,13 @@
       "pure-side-effect": "순수 함수 \"{{name}}\" 에 실행선으로 실행되는 노드가 있습니다.",
       "no-return-path": "\"{{name}}\" 에 반환에 닿지 않고 끝나는 경로가 있어 출력이 기본값으로 남습니다.",
       "host-missing": "{{label}} 은(는) 호스트의 {{capability}} 이(가) 필요한데 호스트가 주지 않습니다."
+    },
+    "canvas": {
+      "badges": {
+        "async": "기다리는 노드입니다(비동기)",
+        "frontend": "화면(브라우저)에서만 돕니다",
+        "backend": "서버에서만 돕니다"
+      }
     }
   },
   "graphs": {

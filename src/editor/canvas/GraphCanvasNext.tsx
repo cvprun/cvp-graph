@@ -7,7 +7,13 @@ import {
   useState,
 } from 'react';
 
-import {drawScene, pickDomNodes} from '@/editor/canvas/renderer';
+import NodeView from '@/editor/canvas/NodeView';
+import {
+  drawScene,
+  NO_DECOR,
+  pickDomNodes,
+  type CanvasDecor,
+} from '@/editor/canvas/renderer';
 import type {Scene, SceneNode} from '@/editor/canvas/scene';
 import {
   FALLBACK_THEME,
@@ -40,7 +46,11 @@ export interface GraphCanvasNextProps {
   selection?: readonly string[];
   /** 왼쪽 단추로 빈 곳을 끌어도 화면을 옮긴다(읽기 전용 화면). */
   panOnDrag?: boolean;
-  /** DOM 층의 노드 하나를 그린다. 없으면 기본 상자. */
+  /** 화면의 상태(고름 · 실행 중 · 오류 · 중단점). */
+  decor?: CanvasDecor;
+  /** 노드의 값(핀 값 · 선택지)을 고친다. 없으면 값 입력이 막힌다. */
+  onValueChange?(nodeId: string, key: string, value: unknown): void;
+  /** DOM 층의 노드 하나를 그린다. 없으면 `NodeView`. */
   renderNode?(node: SceneNode): ReactNode;
   className?: string;
 }
@@ -65,30 +75,14 @@ function sameList(a: readonly string[], b: readonly string[]): boolean {
   return a.length === b.length && a.every((x, i) => x === b[i]);
 }
 
-export function DefaultNodeBox({node}: {node: SceneNode}) {
-  const r = node.rect;
-  return (
-    <div
-      data-node-id={node.id}
-      className={cn(
-        'absolute overflow-hidden rounded-md border text-[12px] leading-none shadow-sm',
-        'border-(--graph-node-border) bg-(--graph-node-surface) text-(--graph-node-foreground)',
-        node.skipped && 'opacity-45'
-      )}
-      style={{left: r.x, top: r.y, width: r.width, height: r.height}}
-    >
-      <div className="h-1" style={{background: node.color}} />
-      <div className="truncate px-2.5 pt-2 font-semibold">{node.label}</div>
-    </div>
-  );
-}
-
 export default function GraphCanvasNext({
   scene,
   initialViewport,
   onViewportChange,
   selection,
   panOnDrag = false,
+  decor = NO_DECOR,
+  onValueChange,
   renderNode,
   className,
 }: GraphCanvasNextProps) {
@@ -106,9 +100,11 @@ export default function GraphCanvasNext({
   const [domIds, setDomIds] = useState<string[]>([]);
   const onViewportChangeRef = useRef(onViewportChange);
   const selectionRef = useRef(selection);
+  const decorRef = useRef(decor);
   useLayoutEffect(() => {
     onViewportChangeRef.current = onViewportChange;
     selectionRef.current = selection;
+    decorRef.current = decor;
   });
 
   const draw = useCallback(() => {
@@ -137,8 +133,11 @@ export default function GraphCanvasNext({
       dpr,
       theme: themeRef.current,
       domNodes: domRef.current.set,
+      decor: decorRef.current,
+      time: performance.now(),
     });
     container.dataset.visibleNodes = String(stats.visibleNodes);
+    container.dataset.level = stats.level;
   }, [scene]);
 
   const invalidate = useCallback(() => {
@@ -229,7 +228,18 @@ export default function GraphCanvasNext({
     return watchTheme(read);
   }, [invalidate]);
 
-  // 장면이 바뀌면 다시 그린다.
+  // 장면 · 상태가 바뀌면 다시 그린다. 실행 중인 연결선은 흐름이 움직이므로 계속 그린다.
+  useEffect(() => {
+    invalidate();
+    if (!decor.runningEdges?.size) return;
+    let id = 0;
+    const tick = () => {
+      invalidate();
+      id = raf(tick);
+    };
+    id = raf(tick);
+    return () => cancelRaf(id);
+  }, [decor, invalidate]);
   useEffect(() => {
     invalidate();
     return () => {
@@ -254,6 +264,35 @@ export default function GraphCanvasNext({
     container.addEventListener('wheel', onWheel, {passive: false});
     return () => container.removeEventListener('wheel', onWheel);
   }, [setViewport]);
+
+  // DOM 노드의 크기를 재서 장면(색인 · 연결선)을 고친다.
+  const measure = useCallback(
+    (elements: Iterable<Element>) => {
+      let changed = false;
+      for (const el of elements) {
+        if (!(el instanceof HTMLElement)) continue;
+        const id = el.dataset.nodeId;
+        if (!id || el.offsetWidth === 0) continue;
+        changed = scene.resizeNode(id, el.offsetWidth, el.offsetHeight) || changed;
+      }
+      if (changed) invalidate();
+    },
+    [scene, invalidate]
+  );
+  const resizeObserverRef = useRef<ResizeObserver | null>(null);
+  useEffect(() => {
+    const observer = new ResizeObserver(entries => measure(entries.map(e => e.target)));
+    resizeObserverRef.current = observer;
+    return () => observer.disconnect();
+  }, [measure]);
+  useLayoutEffect(() => {
+    const layer = layerRef.current;
+    const observer = resizeObserverRef.current;
+    if (!layer) return;
+    const nodes = layer.querySelectorAll('[data-node-id]');
+    measure(nodes);
+    for (const el of nodes) observer?.observe(el);
+  }, [domIds, measure]);
 
   const spaceRef = useRef(false);
   const panRef = useRef<{pointerId: number; x: number; y: number} | null>(null);
@@ -338,10 +377,20 @@ export default function GraphCanvasNext({
         {domIds.map(id => {
           const node = scene.nodes.get(id);
           if (!node) return null;
-          return renderNode ? (
-            <div key={id}>{renderNode(node)}</div>
-          ) : (
-            <DefaultNodeBox key={id} node={node} />
+          if (renderNode) return <div key={id}>{renderNode(node)}</div>;
+          return (
+            <NodeView
+              key={id}
+              node={node}
+              scene={scene}
+              onValueChange={onValueChange}
+              state={{
+                selected: decor.selectedNodes?.has(id),
+                running: decor.runningNodes?.has(id),
+                error: decor.errorNodes?.get(id),
+                breakpoint: decor.breakpoints?.has(id),
+              }}
+            />
           );
         })}
       </div>

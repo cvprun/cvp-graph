@@ -25,4 +25,16 @@ const reroute = defineNode({
   run: ({inputs}) => ({value: inputs.value}),
 });
 
-export const utilNodes: NodeDef[] = [comment, reroute];
+/** 캔버스에 붙이는 메모. 글은 `values.text` 에 든다. 실행되지 않는다. */
+const memo = defineNode({
+  kind: 'util/memo',
+  label: 'Memo',
+  category: 'Utility',
+  color: '#EAB308',
+  description: '캔버스에 붙이는 메모 — 실행되지 않습니다',
+  shape: 'memo',
+  cost: 0,
+  run: () => ({}),
+});
+
+export const utilNodes: NodeDef[] = [comment, reroute, memo];

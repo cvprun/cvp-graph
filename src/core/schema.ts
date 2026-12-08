@@ -15,7 +15,7 @@ export interface PortDef {
   variadic?: boolean;
 }
 
-export type NodeShape = 'default' | 'event' | 'pure' | 'comment' | 'reroute';
+export type NodeShape = 'default' | 'event' | 'pure' | 'comment' | 'memo' | 'reroute';
 
 /**
  * 포트가 아니라 노드에 붙는 고정 선택지 (예: filter 의 비교 연산).
@@ -126,6 +126,7 @@ export function shapeToNodeType(shape: NodeShape | undefined): string {
     case 'pure':
       return 'pure';
     case 'comment':
+    case 'memo':
       return 'comment';
     case 'reroute':
       return 'reroute';

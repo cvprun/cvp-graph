@@ -56,6 +56,7 @@ export const GENERATOR_KINDS: ReadonlySet<string> = new Set([
   'parallel/race',
   'parallel/map',
   'util/comment',
+  'util/memo',
   FUNCTION_CALL,
   FUNCTION_ENTRY,
   FUNCTION_RETURN,

@@ -2,7 +2,13 @@ import {describe, expect, it} from 'vitest';
 
 import {createDefResolver} from '@/core/functions';
 import {generateLargeDocument} from '@/editor/large-sample';
-import {buildScene, HEADER_HEIGHT, ROW_HEIGHT} from '@/editor/canvas/scene';
+import {FORMS_DOCUMENT} from '@/editor/canvas/forms.testing';
+import {
+  buildScene,
+  HEADER_HEIGHT,
+  PILL_HEIGHT,
+  ROW_HEIGHT,
+} from '@/editor/canvas/scene';
 import {drawScene, pickDomNodes, DOM_NODE_LIMIT} from '@/editor/canvas/renderer';
 import {FALLBACK_THEME} from '@/editor/canvas/theme';
 import {visibleRect} from '@/editor/canvas/viewport';
@@ -17,6 +23,44 @@ const node = (id: string, kind: string, x: number, y: number, extra = {}) => ({
   position: {x, y},
   data: {values: {}},
   ...extra,
+});
+
+describe('scene forms', () => {
+  const forms = buildScene(
+    FORMS_DOCUMENT.graphs[0],
+    createDefResolver(kind => byKind.get(kind), FORMS_DOCUMENT.functions),
+    {variables: FORMS_DOCUMENT.variables, nodeLabel: def => `[${def.label}]`}
+  );
+
+  it('names variable nodes and translates labels', () => {
+    expect(forms.nodes.get('get')?.label).toBe('total');
+    expect(forms.nodes.get('set')?.label).toBe('[Set Variable] total');
+    expect(forms.nodes.get('call')?.label).toBe('Twice');
+  });
+
+  it('puts single pins of pills and compact nodes in the middle', () => {
+    const get = forms.nodes.get('get');
+    expect(forms.portPoint('get', 'value', 'out')?.y).toBe(
+      (get?.rect.y ?? 0) + PILL_HEIGHT / 2
+    );
+    const add = forms.nodes.get('add');
+    expect(add?.rect.height).toBe(2 * ROW_HEIGHT + 12);
+    expect(forms.portPoint('add', 'result', 'out')?.y).toBe(
+      (add?.rect.y ?? 0) + (add?.rect.height ?? 0) / 2
+    );
+    expect(forms.portPoint('add', 'b', 'in')?.y).toBe(
+      (add?.rect.y ?? 0) + 6 + ROW_HEIGHT * 1.5
+    );
+  });
+
+  it('draws any edges in the type they carry and marks skipped ends', () => {
+    expect(forms.edges.get('e2')?.drawType).toBe('float');
+    expect(forms.edges.get('e3')?.drawType).toBe('float');
+    expect(forms.edges.get('e8')?.drawType).toBe('any');
+    expect(forms.edges.get('e9')?.skipped).toBe(true);
+    expect(forms.isLinked('add', 'a', 'in')).toBe(true);
+    expect(forms.isLinked('add', 'b', 'in')).toBe(false);
+  });
 });
 
 describe('scene', () => {

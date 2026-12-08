@@ -308,6 +308,10 @@
         "label": "Comment",
         "description": "Visual note area — does not execute"
       },
+      "util_memo": {
+        "label": "Memo",
+        "description": "Sticky note on the canvas — does not execute"
+      },
       "util_reroute": {
         "label": "Reroute",
         "description": "Pass-through point for wire routing"
@@ -630,6 +634,13 @@
       "pure-side-effect": "The pure function \"{{name}}\" contains a node that runs on the execution wire.",
       "no-return-path": "A path in \"{{name}}\" ends without reaching Return, so the outputs keep their defaults.",
       "host-missing": "{{label}} needs {{capability}} from the host, and the host does not provide it."
+    },
+    "canvas": {
+      "badges": {
+        "async": "Waits for something (async)",
+        "frontend": "Runs only in the browser",
+        "backend": "Runs only on the server"
+      }
     }
   },
   "graphs": {

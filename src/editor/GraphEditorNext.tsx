@@ -3,10 +3,12 @@ import {useMemo} from 'react';
 import type {GraphDocument, GraphDocumentV1} from '@/core/document';
 import {MAIN_GRAPH_ID} from '@/core/document';
 import {createDefResolver} from '@/core/functions';
+import {resolveNodeLabel, resolvePortLabel} from '@/core/i18n';
 import type {NodeDef} from '@/core/schema';
 import {normalizeDocument} from '@/core/serialization';
 import GraphCanvasNext from '@/editor/canvas/GraphCanvasNext';
 import {buildScene} from '@/editor/canvas/scene';
+import {useGraphI18n} from '@/i18n/useGraphI18n';
 import {baseNodes} from '@/nodes';
 import {cn} from '@/ui/cn';
 
@@ -31,6 +33,7 @@ export default function GraphEditorNext({
   nodes = baseNodes,
   className,
 }: GraphEditorNextProps) {
+  const {t} = useGraphI18n();
   // graphKey 가 같으면 처음 문서를 다시 읽지 않는다(GraphEditor 와 같다).
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const document = useMemo(() => normalizeDocument(initialDocument), [graphKey]);
@@ -44,8 +47,14 @@ export default function GraphEditorNext({
       viewport: {x: 0, y: 0, zoom: 1},
     };
     const fn = document.functions.find(f => f.graph === graphId);
-    return {scene: buildScene(graph, resolver, fn?.id), viewport: graph.viewport};
-  }, [document, graphId, nodes]);
+    const scene = buildScene(graph, resolver, {
+      functionId: fn?.id,
+      variables: document.variables,
+      nodeLabel: def => resolveNodeLabel(def, t),
+      portLabel: port => resolvePortLabel(port, t),
+    });
+    return {scene, viewport: graph.viewport};
+  }, [document, graphId, nodes, t]);
   const fresh = viewport.x === 0 && viewport.y === 0 && viewport.zoom === 1;
   return (
     <div

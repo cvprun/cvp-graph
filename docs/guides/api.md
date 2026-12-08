@@ -98,8 +98,10 @@ function SaveButton({onSave}: {onSave: (document: GraphDocumentBody) => void}) {
 `GraphEditorNext` 는 React Flow 없이 캔버스로 그리는 새 편집기다(docs/plans/blueprint-editor.md). 지금은 문서
 (`graphKey` · `initialDocument` · `graphId` · `nodes`)를 읽기 전용으로 그린다. 임시 이름이다: phase 22 에서
 `GraphEditor` 가 이것으로 바뀌고 이 이름은 없어진다. 캔버스 색은 CSS 변수 `--graph-canvas-background` ·
-`--graph-grid-minor` · `--graph-grid-major` · `--graph-pin-<타입>` 과 노드 · 프레임 변수에서 읽고, `<html>` 의 클래스나
-OS 설정이 바뀌면 다시 읽는다.
+`--graph-grid-minor` · `--graph-grid-major` · `--graph-pin-<타입>` · `--graph-memo-*` 과 노드 · 프레임 변수에서 읽고,
+`<html>` 의 클래스나 OS 설정이 바뀌면 다시 읽는다. 노드는 형태(이벤트 · 실행 · 순수 · 간략 · 변수 알약 · 함수 호출 ·
+리라우트 · 프레임 · 메모)마다 다르게 그리고, 핀은 타입마다 모양(실행 오각형 · 배열 둥근 사각형 · 객체 육각형 · 그 밖은
+원)과 색이 다르다. 머리 띠의 글자는 바탕과 4.5:1 이 되게 흰색 · 검은색을 고르고, 둘 다 모자라면 바탕을 어둡게 한다.
 
 ### 부품을 직접 조립하기
 

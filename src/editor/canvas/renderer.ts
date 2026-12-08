@@ -1,20 +1,43 @@
 import type {GraphPortType} from '@/core/document';
 import type {Rect} from '@/editor/canvas/geometry';
-import {HEADER_HEIGHT, type Scene, type SceneNode} from '@/editor/canvas/scene';
+import {
+  COMPACT_SYMBOLS,
+  headerColors,
+  pinPolygon,
+  pinShape,
+} from '@/editor/canvas/node-style';
+import {
+  HEADER_HEIGHT,
+  type Scene,
+  type SceneEdge,
+  type SceneNode,
+} from '@/editor/canvas/scene';
 import type {CanvasTheme} from '@/editor/canvas/theme';
 import {gridSpacing, visibleRect, type Viewport} from '@/editor/canvas/viewport';
 
 /**
  * 캔버스 한 장에 그린다: 바탕 · 격자 · 프레임 · 연결선 · DOM 으로 그리지 않는 노드. 한 프레임에 한 번 부른다
  * (`GraphCanvasNext` 가 `requestAnimationFrame` 으로 모은다). 화면 밖은 색인으로 거른다.
+ *
+ * 단계(docs/plans/blueprint-editor.md 의 "단계별 그리기"): 확대 0.6 이상은 전체(화면 안의 노드를 DOM 으로), 0.25 ~ 0.6
+ * 은 요약(머리와 핀만 캔버스에), 0.25 미만은 블록(범주 색 사각형과 곧은 연결선)이다. DOM 노드가 상한을 넘으면 요약으로
+ * 내린다.
  */
 
 /** 이 확대 이상이면 화면 안의 노드를 DOM 으로 그린다. */
 export const DOM_ZOOM = 0.6;
 /** 이 확대 미만이면 노드를 범주 색 블록으로만 그린다. */
 export const BLOCK_ZOOM = 0.25;
-/** DOM 으로 그리는 노드 수의 상한. 넘으면 캔버스로 그린다. */
+/** DOM 으로 그리는 노드 수의 상한. 넘으면 요약으로 그린다. */
 export const DOM_NODE_LIMIT = 300;
+
+export type DrawLevel = 'full' | 'summary' | 'block';
+
+export function drawLevel(zoom: number): DrawLevel {
+  if (zoom >= DOM_ZOOM) return 'full';
+  if (zoom >= BLOCK_ZOOM) return 'summary';
+  return 'block';
+}
 
 export const EDGE_WIDTH: Record<GraphPortType, number> = {
   exec: 2.5,
@@ -27,6 +50,20 @@ export const EDGE_WIDTH: Record<GraphPortType, number> = {
   any: 2,
 };
 
+/** 화면의 상태(고름 · 실행 중 · 오류 · 중단점). 문서에는 들지 않는다. */
+export interface CanvasDecor {
+  selectedNodes?: ReadonlySet<string>;
+  selectedEdges?: ReadonlySet<string>;
+  runningNodes?: ReadonlySet<string>;
+  runningEdges?: ReadonlySet<string>;
+  /** 노드 id → 오류 글. */
+  errorNodes?: ReadonlyMap<string, string>;
+  errorEdges?: ReadonlySet<string>;
+  breakpoints?: ReadonlySet<string>;
+}
+
+export const NO_DECOR: CanvasDecor = {};
+
 export interface DrawParams {
   scene: Scene;
   viewport: Viewport;
@@ -37,6 +74,9 @@ export interface DrawParams {
   theme: CanvasTheme;
   /** DOM 층이 그리는 노드. 캔버스는 건너뛴다. */
   domNodes: ReadonlySet<string>;
+  decor?: CanvasDecor;
+  /** 밀리초. 실행 중인 연결선의 흐름을 움직인다. */
+  time?: number;
 }
 
 export interface DrawStats {
@@ -44,6 +84,7 @@ export interface DrawStats {
   edges: number;
   /** 화면 안의 노드(DOM 포함). */
   visibleNodes: number;
+  level: DrawLevel;
 }
 
 type Ctx = CanvasRenderingContext2D;
@@ -79,70 +120,329 @@ function drawGrid(ctx: Ctx, p: DrawParams, area: Rect): void {
   line(major, theme.gridMajor);
 }
 
-function drawFrame(ctx: Ctx, node: SceneNode, theme: CanvasTheme, zoom: number): void {
+/** 핀 하나(세계 좌표의 가운데). 이어진 핀은 채우고 빈 핀은 테두리만 긋는다. */
+export function drawPin(
+  ctx: Ctx,
+  x: number,
+  y: number,
+  type: GraphPortType,
+  linked: boolean,
+  theme: CanvasTheme,
+  r = 4.5
+): void {
+  const color = theme.pins[type];
+  const points = pinPolygon(pinShape(type), r);
+  ctx.beginPath();
+  if (points.length === 0) ctx.arc(x, y, r, 0, Math.PI * 2);
+  else {
+    ctx.moveTo(x + points[0][0], y + points[0][1]);
+    for (const [px, py] of points.slice(1)) ctx.lineTo(x + px, y + py);
+    ctx.closePath();
+  }
+  if (linked) {
+    ctx.fillStyle = color;
+    ctx.fill();
+  } else {
+    ctx.fillStyle = theme.nodeSurface;
+    ctx.fill();
+    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = color;
+    ctx.stroke();
+  }
+}
+
+function drawFrame(
+  ctx: Ctx,
+  node: SceneNode,
+  theme: CanvasTheme,
+  zoom: number,
+  selected: boolean
+) {
   ctx.beginPath();
   roundRect(ctx, node.rect, 6);
   ctx.fillStyle = theme.frameSurface;
   ctx.fill();
-  ctx.lineWidth = Math.max(1, 1 / zoom);
-  ctx.strokeStyle = theme.frameBorder;
+  ctx.lineWidth = Math.max(selected ? 2 : 1, (selected ? 2 : 1) / zoom);
+  ctx.strokeStyle = selected ? theme.nodeSelected : theme.frameBorder;
   ctx.stroke();
-  if (zoom * 14 >= 5) {
+  // 멀리서도 읽히게 글자를 화면 기준 14px 이상으로 키운다.
+  const size = Math.max(14, 14 / zoom);
+  if (size < node.rect.height / 2) {
     ctx.fillStyle = theme.frameText;
-    ctx.font = '600 14px sans-serif';
+    ctx.font = `600 ${size}px sans-serif`;
     ctx.textBaseline = 'top';
     ctx.fillText(node.label, node.rect.x + 10, node.rect.y + 8, node.rect.width - 20);
   }
 }
 
-function drawNode(ctx: Ctx, node: SceneNode, theme: CanvasTheme, zoom: number): void {
+function wrapLines(ctx: Ctx, text: string, width: number, max: number): string[] {
+  const out: string[] = [];
+  for (const para of text.split('\n')) {
+    let line = '';
+    for (const word of para.split(/(\s+)/)) {
+      const next = line + word;
+      if (line && ctx.measureText(next).width > width) {
+        out.push(line.trimEnd());
+        line = word.trimStart();
+      } else line = next;
+      if (out.length >= max) return out;
+    }
+    out.push(line);
+    if (out.length >= max) return out;
+  }
+  return out;
+}
+
+function drawMemo(ctx: Ctx, node: SceneNode, theme: CanvasTheme, zoom: number) {
   const r = node.rect;
-  if (zoom < BLOCK_ZOOM) {
-    ctx.fillStyle = node.color;
-    ctx.globalAlpha = node.skipped ? 0.35 : 0.85;
-    ctx.fillRect(r.x, r.y, r.width, r.height);
-    ctx.globalAlpha = 1;
-    return;
-  }
-  if (node.shape === 'reroute') {
-    ctx.beginPath();
-    ctx.arc(r.x + r.width / 2, r.y + r.height / 2, r.width / 2, 0, Math.PI * 2);
-    ctx.fillStyle = theme.pins[node.inputs[0]?.type ?? 'any'];
-    ctx.fill();
-    return;
-  }
-  ctx.globalAlpha = node.skipped ? 0.45 : 1;
   ctx.beginPath();
-  roundRect(ctx, r, 6);
+  roundRect(ctx, r, 4);
+  ctx.fillStyle = theme.memoSurface;
+  ctx.fill();
+  ctx.lineWidth = Math.max(1, 1 / zoom);
+  ctx.strokeStyle = theme.memoBorder;
+  ctx.stroke();
+  if (zoom < BLOCK_ZOOM) return;
+  const text = typeof node.values.text === 'string' ? node.values.text : '';
+  ctx.fillStyle = theme.memoText;
+  ctx.font = '13px sans-serif';
+  ctx.textBaseline = 'top';
+  const lines = wrapLines(ctx, text, r.width - 20, Math.floor((r.height - 16) / 18));
+  lines.forEach((line, i) => ctx.fillText(line, r.x + 10, r.y + 10 + i * 18));
+}
+
+function drawNodeBody(
+  ctx: Ctx,
+  node: SceneNode,
+  scene: Scene,
+  theme: CanvasTheme,
+  zoom: number
+) {
+  const r = node.rect;
+  const header = node.form !== 'compact' && node.form !== 'pill';
+  ctx.beginPath();
+  roundRect(
+    ctx,
+    r,
+    node.form === 'pill' ? r.height / 2 : node.form === 'event' ? 10 : 6
+  );
   ctx.fillStyle = theme.nodeSurface;
   ctx.fill();
   ctx.lineWidth = Math.max(1, 1 / zoom);
-  ctx.strokeStyle = theme.nodeBorder;
+  ctx.strokeStyle = node.form === 'pill' ? node.color : theme.nodeBorder;
   ctx.stroke();
-  // 머리 띠(범주 색).
-  ctx.fillStyle = node.color;
-  ctx.fillRect(r.x + 1, r.y + 1, r.width - 2, Math.min(4, r.height - 2));
-  if (zoom * 12 >= 6) {
+  const textVisible = zoom * 12 >= 5;
+  if (header) {
+    ctx.save();
+    ctx.beginPath();
+    roundRect(ctx, r, node.form === 'event' ? 10 : 6);
+    ctx.clip();
+    const colors = headerColors(node.color);
+    ctx.fillStyle = colors.background;
+    ctx.fillRect(r.x, r.y, r.width, Math.min(HEADER_HEIGHT, r.height));
+    ctx.restore();
+    if (textVisible) {
+      ctx.fillStyle = colors.text;
+      ctx.font = '600 12px sans-serif';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(node.label, r.x + 10, r.y + HEADER_HEIGHT / 2, r.width - 20);
+    }
+  } else if (textVisible) {
     ctx.fillStyle = theme.nodeText;
-    ctx.font = '600 12px sans-serif';
     ctx.textBaseline = 'middle';
-    ctx.fillText(node.label, r.x + 10, r.y + HEADER_HEIGHT / 2 + 1, r.width - 20);
-  }
-  if (!node.collapsed) {
-    for (const port of node.inputs) {
-      ctx.fillStyle = theme.pins[port.type];
-      ctx.fillRect(r.x - 3, r.y + port.offsetY - 3, 6, 6);
+    ctx.textAlign = 'center';
+    if (node.form === 'compact') {
+      ctx.font = '600 18px sans-serif';
+      ctx.fillText(
+        COMPACT_SYMBOLS[node.kind] ?? node.label,
+        r.x + r.width / 2,
+        r.y + r.height / 2
+      );
+    } else {
+      ctx.font = '600 12px sans-serif';
+      ctx.fillText(node.label, r.x + r.width / 2, r.y + r.height / 2, r.width - 24);
     }
-    for (const port of node.outputs) {
-      ctx.fillStyle = theme.pins[port.type];
-      ctx.fillRect(r.x + r.width - 3, r.y + port.offsetY - 3, 6, 6);
-    }
+    ctx.textAlign = 'start';
   }
+  if (node.collapsed) return;
+  for (const port of node.inputs) {
+    const point = scene.portPoint(node.id, port.id, 'in');
+    if (point)
+      drawPin(
+        ctx,
+        point.x + 8,
+        point.y,
+        port.type,
+        scene.isLinked(node.id, port.id, 'in'),
+        theme
+      );
+  }
+  for (const port of node.outputs) {
+    const point = scene.portPoint(node.id, port.id, 'out');
+    if (point)
+      drawPin(
+        ctx,
+        point.x - 8,
+        point.y,
+        port.type,
+        scene.isLinked(node.id, port.id, 'out'),
+        theme
+      );
+  }
+}
+
+function drawNode(
+  ctx: Ctx,
+  node: SceneNode,
+  scene: Scene,
+  theme: CanvasTheme,
+  zoom: number
+) {
+  const r = node.rect;
+  if (zoom < BLOCK_ZOOM && node.form !== 'memo') {
+    ctx.fillStyle = node.color;
+    ctx.fillRect(r.x, r.y, r.width, r.height);
+    return;
+  }
+  if (node.form === 'reroute') {
+    const linked = scene.isLinked(node.id, node.inputs[0]?.id ?? '', 'in');
+    drawPin(
+      ctx,
+      r.x + r.width / 2,
+      r.y + r.height / 2,
+      node.inputs[0]?.type ?? 'any',
+      linked,
+      theme,
+      r.width / 2
+    );
+    return;
+  }
+  if (node.form === 'memo') {
+    drawMemo(ctx, node, theme, zoom);
+    return;
+  }
+  ctx.globalAlpha = node.skipped ? 0.45 : 1;
+  drawNodeBody(ctx, node, scene, theme, zoom);
   ctx.globalAlpha = 1;
+}
+
+/** 노드 위의 상태 표시(고름 · 실행 중 · 오류 · 중단점). DOM 노드는 스스로 그린다. */
+function drawNodeDecor(
+  ctx: Ctx,
+  node: SceneNode,
+  decor: CanvasDecor,
+  theme: CanvasTheme,
+  zoom: number
+) {
+  const r = node.rect;
+  const ring = (color: string, width: number, gap: number) => {
+    ctx.beginPath();
+    roundRect(
+      ctx,
+      {
+        x: r.x - gap,
+        y: r.y - gap,
+        width: r.width + gap * 2,
+        height: r.height + gap * 2,
+      },
+      8
+    );
+    ctx.lineWidth = width / zoom;
+    ctx.strokeStyle = color;
+    ctx.stroke();
+  };
+  if (decor.runningNodes?.has(node.id)) ring(theme.running, 3, 3 / zoom);
+  if (decor.errorNodes?.has(node.id)) ring(theme.error, 2, 1 / zoom);
+  if (decor.selectedNodes?.has(node.id)) ring(theme.nodeSelected, 2, 1 / zoom);
+  if (decor.breakpoints?.has(node.id)) {
+    ctx.beginPath();
+    ctx.arc(r.x, r.y, Math.max(5, 5 / zoom), 0, Math.PI * 2);
+    ctx.fillStyle = theme.error;
+    ctx.fill();
+  }
+}
+
+type EdgeState = 'normal' | 'skipped' | 'selected' | 'error' | 'running';
+
+function edgeState(edge: SceneEdge, decor: CanvasDecor): EdgeState {
+  if (decor.errorEdges?.has(edge.id)) return 'error';
+  if (decor.selectedEdges?.has(edge.id)) return 'selected';
+  if (decor.runningEdges?.has(edge.id)) return 'running';
+  if (edge.skipped) return 'skipped';
+  return 'normal';
+}
+
+function traceEdges(ctx: Ctx, edges: SceneEdge[], straight: boolean): void {
+  ctx.beginPath();
+  for (const {curve: c} of edges) {
+    ctx.moveTo(c.from.x, c.from.y);
+    if (straight) ctx.lineTo(c.to.x, c.to.y);
+    else ctx.bezierCurveTo(c.c1.x, c.c1.y, c.c2.x, c.c2.y, c.to.x, c.to.y);
+  }
+}
+
+function drawEdges(
+  ctx: Ctx,
+  p: DrawParams,
+  edges: SceneEdge[],
+  level: DrawLevel
+): void {
+  const {theme, viewport: v} = p;
+  const decor = p.decor ?? NO_DECOR;
+  const straight = level === 'block';
+  // 타입 · 상태마다 한 길로 모아 긋는다.
+  const groups = new Map<string, SceneEdge[]>();
+  for (const edge of edges) {
+    const key = `${edgeState(edge, decor)}|${edge.drawType}`;
+    let list = groups.get(key);
+    if (!list) {
+      list = [];
+      groups.set(key, list);
+    }
+    list.push(edge);
+  }
+  const order: EdgeState[] = ['skipped', 'normal', 'running', 'selected', 'error'];
+  for (const state of order) {
+    for (const [key, list] of groups) {
+      const [s, type] = key.split('|') as [EdgeState, GraphPortType];
+      if (s !== state) continue;
+      const width = Math.max(EDGE_WIDTH[type], 1 / v.zoom);
+      if (state === 'selected' || state === 'error') {
+        traceEdges(ctx, list, straight);
+        ctx.strokeStyle = state === 'error' ? theme.error : theme.nodeSelected;
+        ctx.lineWidth = width + 4;
+        ctx.globalAlpha = 0.55;
+        ctx.stroke();
+        ctx.globalAlpha = 1;
+      }
+      traceEdges(ctx, list, straight);
+      ctx.strokeStyle = state === 'error' ? theme.error : theme.pins[type];
+      ctx.lineWidth = width;
+      if (state === 'skipped') {
+        ctx.globalAlpha = 0.35;
+        ctx.setLineDash([6, 6]);
+      }
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+      ctx.setLineDash([]);
+      if (state === 'running') {
+        traceEdges(ctx, list, straight);
+        ctx.strokeStyle = theme.running;
+        ctx.lineWidth = width;
+        ctx.setLineDash([8, 12]);
+        ctx.lineDashOffset = -((p.time ?? 0) / 25) % 20;
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.lineDashOffset = 0;
+      }
+    }
+  }
 }
 
 export function drawScene(ctx: Ctx, p: DrawParams): DrawStats {
   const {scene, viewport: v, theme, dpr} = p;
+  const decor = p.decor ?? NO_DECOR;
+  const level = drawLevel(v.zoom);
   const area = visibleRect(v, p.width, p.height);
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.fillStyle = theme.background;
@@ -156,52 +456,34 @@ export function drawScene(ctx: Ctx, p: DrawParams): DrawStats {
   for (const id of visible) {
     const node = scene.nodes.get(id);
     if (!node) continue;
-    if (node.shape === 'comment') frames.push(node);
+    if (node.form === 'frame') frames.push(node);
     else if (!p.domNodes.has(id)) nodes.push(node);
   }
-  for (const frame of frames) drawFrame(ctx, frame, theme, v.zoom);
-
-  // 연결선은 타입마다 한 길로 모아 긋는다.
-  const byType = new Map<GraphPortType, string[]>();
-  const edgeIds = scene.edgeIndex.query(area);
-  for (const id of edgeIds) {
+  for (const frame of frames) {
+    drawFrame(ctx, frame, theme, v.zoom, decor.selectedNodes?.has(frame.id) === true);
+  }
+  const edges: SceneEdge[] = [];
+  for (const id of scene.edgeIndex.query(area)) {
     const edge = scene.edges.get(id);
-    if (!edge) continue;
-    let list = byType.get(edge.type);
-    if (!list) {
-      list = [];
-      byType.set(edge.type, list);
-    }
-    list.push(id);
+    if (edge) edges.push(edge);
   }
-  for (const [type, ids] of byType) {
-    ctx.beginPath();
-    for (const id of ids) {
-      const c = scene.edges.get(id)?.curve;
-      if (!c) continue;
-      ctx.moveTo(c.from.x, c.from.y);
-      if (v.zoom < BLOCK_ZOOM) ctx.lineTo(c.to.x, c.to.y);
-      else ctx.bezierCurveTo(c.c1.x, c.c1.y, c.c2.x, c.c2.y, c.to.x, c.to.y);
-    }
-    ctx.strokeStyle = theme.pins[type];
-    ctx.lineWidth = Math.max(EDGE_WIDTH[type], 1 / v.zoom);
-    ctx.stroke();
-  }
-
-  for (const node of nodes) drawNode(ctx, node, theme, v.zoom);
+  drawEdges(ctx, p, edges, level);
+  for (const node of nodes) drawNode(ctx, node, scene, theme, v.zoom);
+  for (const node of nodes) drawNodeDecor(ctx, node, decor, theme, v.zoom);
   return {
     nodes: nodes.length + frames.length,
-    edges: edgeIds.length,
+    edges: edges.length,
     visibleNodes: visible.length,
+    level,
   };
 }
 
-/** DOM 으로 그릴 노드: 확대가 `DOM_ZOOM` 이상이고 화면 안의 노드가 상한 이하일 때 그 노드들(프레임 · 리라우트 빼고). */
+/** DOM 으로 그릴 노드: 전체 단계이고 화면 안의 노드가 상한 이하일 때 그 노드들(프레임 · 리라우트 빼고). */
 export function pickDomNodes(scene: Scene, area: Rect, zoom: number): string[] {
-  if (zoom < DOM_ZOOM) return [];
+  if (drawLevel(zoom) !== 'full') return [];
   const ids = scene.nodeIndex.query(area).filter(id => {
-    const shape = scene.nodes.get(id)?.shape;
-    return shape !== 'comment' && shape !== 'reroute';
+    const form = scene.nodes.get(id)?.form;
+    return form !== 'frame' && form !== 'reroute';
   });
   return ids.length > DOM_NODE_LIMIT ? [] : ids.sort();
 }

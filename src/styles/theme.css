@@ -125,6 +125,9 @@
   --graph-pin-array: #6d4fd6;
   --graph-pin-object: #0b7f93;
   --graph-pin-any: #5f6673;
+  --graph-memo-surface: #fdf0c2;
+  --graph-memo-border: #e3c35d;
+  --graph-memo-foreground: #3d2c05;
 
   @variant dark {
     color-scheme: dark;
@@ -207,6 +210,9 @@
     --graph-pin-array: #a78bfa;
     --graph-pin-object: #22c3dd;
     --graph-pin-any: #9ca3af;
+    --graph-memo-surface: #3a3117;
+    --graph-memo-border: #6e5b22;
+    --graph-memo-foreground: #f6e9bd;
   }
 }
 

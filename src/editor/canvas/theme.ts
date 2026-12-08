@@ -16,6 +16,12 @@ export interface CanvasTheme {
   frameSurface: string;
   frameBorder: string;
   frameText: string;
+  memoSurface: string;
+  memoBorder: string;
+  memoText: string;
+  error: string;
+  /** 실행 중 표시의 색. */
+  running: string;
   pins: Record<GraphPortType, string>;
 }
 
@@ -43,6 +49,11 @@ export const FALLBACK_THEME: CanvasTheme = {
   frameSurface: 'rgba(120, 100, 40, 0.18)',
   frameBorder: 'rgba(200, 170, 80, 0.5)',
   frameText: '#f0dba0',
+  memoSurface: '#3a3117',
+  memoBorder: '#6e5b22',
+  memoText: '#f6e9bd',
+  error: '#ff6369',
+  running: 'rgb(250, 204, 21)',
   pins: {
     exec: '#F2F2F2',
     boolean: '#E5484D',
@@ -60,6 +71,7 @@ export function readCanvasTheme(element: Element): CanvasTheme {
   const read = (name: string, fallback: string) =>
     style.getPropertyValue(name).trim() || fallback;
   const f = FALLBACK_THEME;
+  const glow = style.getPropertyValue('--graph-exec-glow').trim();
   return {
     background: read('--graph-canvas-background', f.background),
     gridMinor: read('--graph-grid-minor', f.gridMinor),
@@ -72,6 +84,11 @@ export function readCanvasTheme(element: Element): CanvasTheme {
     frameSurface: read('--graph-comment-surface', f.frameSurface),
     frameBorder: read('--graph-comment-border', f.frameBorder),
     frameText: read('--graph-comment-foreground', f.frameText),
+    memoSurface: read('--graph-memo-surface', f.memoSurface),
+    memoBorder: read('--graph-memo-border', f.memoBorder),
+    memoText: read('--graph-memo-foreground', f.memoText),
+    error: read('--graph-log-error', f.error),
+    running: glow ? `rgb(${glow})` : f.running,
     pins: Object.fromEntries(
       PORT_TYPES.map(type => [type, read(`--graph-pin-${type}`, f.pins[type])])
     ) as Record<GraphPortType, string>,
