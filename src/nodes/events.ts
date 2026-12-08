@@ -42,4 +42,21 @@ const callEvent = defineNode({
   run: () => ({exec: true}),
 });
 
-export const eventNodes: NodeDef[] = [onStart, customEvent, callEvent];
+/**
+ * 간격을 두고 되풀이하는 이벤트. 실행은 엔진이 맡는다(구조 노드): 바로 한 번 돌고, interval 초씩 기다리며 count 번까지
+ * 돈다(상한 `TICK_MAX_COUNT`). 멈추면 기다림도 끝난다.
+ */
+const tick = defineNode({
+  kind: 'event/tick',
+  label: 'On Tick',
+  category: 'Events',
+  color: EVENT_COLOR,
+  description: '간격을 두고 정해진 횟수만큼 되풀이합니다',
+  event: true,
+  shape: 'event',
+  inputs: {interval: t.float({default: 1}), count: t.integer({default: 10})},
+  outputs: {exec: t.exec(), tick: t.integer()},
+  run: () => ({exec: true, tick: 0}),
+});
+
+export const eventNodes: NodeDef[] = [onStart, customEvent, callEvent, tick];

@@ -64,7 +64,35 @@
       "value2": "Value 2",
       "object": "Object",
       "found": "Found",
-      "by": "By"
+      "by": "By",
+      "cond0": "If 0",
+      "cond1": "If 1",
+      "cond2": "If 2",
+      "exec_then0": "Then 0",
+      "exec_then1": "Then 1",
+      "exec_then2": "Then 2",
+      "exec_else": "Else",
+      "case0": "Case 0",
+      "case1": "Case 1",
+      "case2": "Case 2",
+      "exec_case0": "Case 0",
+      "exec_case1": "Case 1",
+      "exec_case2": "Case 2",
+      "exec_default": "Default",
+      "exec_reset": "Reset",
+      "startClosed": "Start Closed",
+      "exec_open": "Open",
+      "exec_close": "Close",
+      "exec_toggle": "Toggle",
+      "exec_a": "A",
+      "exec_b": "B",
+      "isA": "Is A",
+      "exec_try": "Try",
+      "exec_catch": "Catch",
+      "error": "Error",
+      "interval": "Interval (s)",
+      "count": "Count",
+      "tick": "Tick"
     },
     "nodes": {
       "event_on_start": {
@@ -366,6 +394,46 @@
       "var_decrement": {
         "label": "Decrement",
         "description": "Subtracts by from the variable."
+      },
+      "flow_if_else": {
+        "label": "If-Else Chain",
+        "description": "Checks the conditions in order and takes the first true one, or Else when none is true."
+      },
+      "flow_switch": {
+        "label": "Switch",
+        "description": "Compares the value as a string with each case and takes the first match, or Default."
+      },
+      "flow_do_while": {
+        "label": "Do-While Loop",
+        "description": "Runs the body once, then repeats it while the condition is true."
+      },
+      "flow_break": {
+        "label": "Break",
+        "description": "Leaves the nearest loop and goes to its Completed output."
+      },
+      "flow_continue": {
+        "label": "Continue",
+        "description": "Ends this round of the nearest loop and starts the next one."
+      },
+      "flow_do_once": {
+        "label": "Do Once",
+        "description": "Lets the flow through only the first time. Reset opens it again."
+      },
+      "flow_gate": {
+        "label": "Gate",
+        "description": "Passes Enter to Exit only while open. Open, Close and Toggle change it."
+      },
+      "flow_flip_flop": {
+        "label": "Flip Flop",
+        "description": "Alternates between A and B each time it runs."
+      },
+      "flow_try_catch": {
+        "label": "Try-Catch",
+        "description": "Catches an error raised in Try and goes to Catch, then to Completed."
+      },
+      "event_tick": {
+        "label": "On Tick",
+        "description": "Repeats a set number of times with an interval in between."
       }
     },
     "palette": {

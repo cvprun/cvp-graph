@@ -64,7 +64,35 @@
       "value2": "값 2",
       "object": "객체",
       "found": "찾음",
-      "by": "크기"
+      "by": "크기",
+      "cond0": "조건 0",
+      "cond1": "조건 1",
+      "cond2": "조건 2",
+      "exec_then0": "그러면 0",
+      "exec_then1": "그러면 1",
+      "exec_then2": "그러면 2",
+      "exec_else": "그 밖",
+      "case0": "경우 0",
+      "case1": "경우 1",
+      "case2": "경우 2",
+      "exec_case0": "경우 0",
+      "exec_case1": "경우 1",
+      "exec_case2": "경우 2",
+      "exec_default": "기본",
+      "exec_reset": "초기화",
+      "startClosed": "닫힌 채 시작",
+      "exec_open": "열기",
+      "exec_close": "닫기",
+      "exec_toggle": "뒤집기",
+      "exec_a": "A",
+      "exec_b": "B",
+      "isA": "A 인가",
+      "exec_try": "시도",
+      "exec_catch": "잡음",
+      "error": "오류",
+      "interval": "간격(초)",
+      "count": "횟수",
+      "tick": "차례"
     },
     "nodes": {
       "event_on_start": {
@@ -366,6 +394,46 @@
       "var_decrement": {
         "label": "감소",
         "description": "변수에서 by 를 뺍니다."
+      },
+      "flow_if_else": {
+        "label": "If-Else 체인",
+        "description": "조건을 차례로 보고 처음 참인 것의 출력으로 갑니다. 모두 거짓이면 Else 로 갑니다."
+      },
+      "flow_switch": {
+        "label": "스위치",
+        "description": "값을 문자열로 바꿔 경우들과 견주고 처음 같은 것의 출력으로 갑니다. 없으면 Default 로 갑니다."
+      },
+      "flow_do_while": {
+        "label": "Do-While 루프",
+        "description": "본문을 한 번 돈 뒤 조건이 참인 동안 되풀이합니다."
+      },
+      "flow_break": {
+        "label": "중단",
+        "description": "가장 가까운 루프를 빠져나가 그 루프의 완료로 갑니다."
+      },
+      "flow_continue": {
+        "label": "계속",
+        "description": "가장 가까운 루프의 이번 차례를 끝내고 다음 차례로 갑니다."
+      },
+      "flow_do_once": {
+        "label": "한 번만",
+        "description": "처음 한 번만 지나갑니다. Reset 으로 다시 열립니다."
+      },
+      "flow_gate": {
+        "label": "게이트",
+        "description": "열려 있을 때만 Enter 를 Exit 로 지나보냅니다. Open · Close · Toggle 로 열고 닫습니다."
+      },
+      "flow_flip_flop": {
+        "label": "플립플롭",
+        "description": "들어올 때마다 A 와 B 를 번갈아 갑니다."
+      },
+      "flow_try_catch": {
+        "label": "Try-Catch",
+        "description": "Try 에서 난 오류를 잡아 Catch 로 갑니다. 그 뒤 완료로 갑니다."
+      },
+      "event_tick": {
+        "label": "틱 이벤트",
+        "description": "간격을 두고 정해진 횟수만큼 되풀이합니다."
       }
     },
     "palette": {

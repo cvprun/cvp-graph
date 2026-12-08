@@ -13,21 +13,51 @@ graph.cvp.run 이 저장하는 문서가 같은 형식이라 서로 오갈 수 �
 | 변수   | 그래프의 이름 붙은 값. 변수 패널에서 만들고 캔버스로 끌어 '변수 읽기' 노드를 만든다                                                                       |
 | 실행   | 브라우저에서 한다(`src/runtime/engine.ts`). 실행 단추는 모든 '시작 이벤트' 를 차례로, 드롭다운은 고른 커스텀 이벤트 하나를 실행한다. 최대 10,000 걸음이다 |
 
-노드는 범주 11개 · 75종이다(`src/nodes/registry.test.ts` 가 수를 고정한다).
+노드는 범주 11개 · 85종이다(`src/nodes/registry.test.ts` 가 수를 고정한다).
 
-| 범주             | kind                                                                                                                                                                               |
-| ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Events (3)       | `event/on-start` · `event/custom` · `event/call`                                                                                                                                   |
-| Flow Control (6) | `flow/branch` · `flow/for-loop` · `flow/for-each` · `flow/while` · `flow/sequence` · `flow/delay`                                                                                  |
-| Variables (4)    | `var/get` · `var/set` · `var/increment` · `var/decrement`                                                                                                                          |
-| Math (18)        | `math/add` · `subtract` · `multiply` · `divide` · `modulo` · `negate` · `abs` · `min` · `max` · `clamp` · `random` · `power` · `sqrt` · `round` · `floor` · `ceil` · `sin` · `cos` |
-| Comparison (6)   | `compare/equal` · `not-equal` · `greater` · `less` · `gte` · `lte`                                                                                                                 |
-| Logic (5)        | `logic/and` · `logic/or` · `logic/not` · `logic/xor` · `logic/select`                                                                                                              |
-| String (10)      | `string/concat` · `length` · `contains` · `format` · `to-string` · `split` · `join` · `substring` · `replace` · `case`                                                             |
-| Array (10)       | `array/create` · `get` · `length` · `push` · `filter` · `map` · `set` · `remove` · `reduce` · `sort`                                                                               |
-| Object (5)       | `object/create` · `get` · `set` · `keys` · `merge`                                                                                                                                 |
-| Utility (7)      | `cast/float-to-int` · `cast/to-string` · `cast/to-bool` · `cast/string-to-int` · `cast/string-to-float` · `util/comment` · `util/reroute`                                          |
-| Debug (1)        | `debug/print`                                                                                                                                                                      |
+| 범주              | kind                                                                                                                                                                                 |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Events (4)        | `event/on-start` · `event/custom` · `event/call` · `event/tick`                                                                                                                      |
+| Flow Control (15) | `flow/branch` · `for-loop` · `for-each` · `while` · `sequence` · `delay` · `if-else` · `switch` · `do-while` · `break` · `continue` · `do-once` · `gate` · `flip-flop` · `try-catch` |
+| Variables (4)     | `var/get` · `var/set` · `var/increment` · `var/decrement`                                                                                                                            |
+| Math (18)         | `math/add` · `subtract` · `multiply` · `divide` · `modulo` · `negate` · `abs` · `min` · `max` · `clamp` · `random` · `power` · `sqrt` · `round` · `floor` · `ceil` · `sin` · `cos`   |
+| Comparison (6)    | `compare/equal` · `not-equal` · `greater` · `less` · `gte` · `lte`                                                                                                                   |
+| Logic (5)         | `logic/and` · `logic/or` · `logic/not` · `logic/xor` · `logic/select`                                                                                                                |
+| String (10)       | `string/concat` · `length` · `contains` · `format` · `to-string` · `split` · `join` · `substring` · `replace` · `case`                                                               |
+| Array (10)        | `array/create` · `get` · `length` · `push` · `filter` · `map` · `set` · `remove` · `reduce` · `sort`                                                                                 |
+| Object (5)        | `object/create` · `get` · `set` · `keys` · `merge`                                                                                                                                   |
+| Utility (7)       | `cast/float-to-int` · `cast/to-string` · `cast/to-bool` · `cast/string-to-int` · `cast/string-to-float` · `util/comment` · `util/reroute`                                            |
+| Debug (1)         | `debug/print`                                                                                                                                                                        |
+
+## 제어 흐름
+
+제어 흐름 노드의 목록과 뜻은 `src/core/control.ts` 의 표(`CONTROL_FLOW`) 하나에 있다. 인터프리터와 코드 내보내기가
+같은 표를 본다. 구조 노드(표의 `structural`)는 실행을 엔진이 맡는다.
+
+| 노드                        | 뜻                                                                                                                                                                  |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| If-Else 체인 · 스위치       | 처음 참인 조건 · 처음 같은 경우의 출력으로 간다. 없으면 Else · Default. 스위치는 값을 문자열로 바꿔 견준다                                                          |
+| For · For Each · While      | 본문을 되풀이한 뒤 Completed 로 간다. 차례마다 한 걸음을 센다                                                                                                       |
+| Do-While                    | 본문을 한 번 돈 뒤 조건이 참인 동안 되풀이한다                                                                                                                      |
+| 중단 · 계속                 | 가장 가까운 루프를 빠져나가거나(그 루프의 Completed 로 간다) 다음 차례로 간다. 루프 밖이면 `jump-outside-loop` 오류다. 커스텀 이벤트 호출 · 함수 호출을 넘지 않는다 |
+| 한 번만 · 게이트 · 플립플롭 | 한 번 실행하는 동안 상태를 가진다. 들어온 실행 입력(Reset · Open · Close · Toggle)으로 상태를 바꾼다                                                                |
+| Try-Catch                   | Try 에서 난 오류를 잡아 `error` 에 문구를 싣고 Catch 로 간다. 그 뒤 늘 Completed 로 간다                                                                            |
+| 틱 이벤트                   | 바로 한 번 돌고 `interval` 초씩 기다리며 `count` 번까지 돈다(상한 10,000). 실행 단추는 시작 이벤트들 다음에 틱 이벤트들을 돈다                                      |
+
+오류:
+
+- Try-Catch 는 Try 로 이어진 실행(그 안의 이벤트 호출 · 순수 노드 계산을 포함한다)에서 난 오류를 잡는다. 멈춤
+  신호 · 걸음 수 상한(`max-steps`) · 중단 · 계속은 잡지 않는다. 잡은 오류는 기록에 경고로 남는다
+- 잡지 않은 오류는 실행을 끝낸다. 결과의 `error` 에 담기고 기록에 오류로 남는다
+
+건너뜀(`data.skipped`):
+
+- 실행하지 않고 실행 출력 하나로 지나간다. 보통은 첫 실행 출력이고, 루프 · Try-Catch 는 Completed, If-Else 체인은
+  Else, 스위치는 Default 다(표의 `skipTo`)
+- 값 출력은 같은 타입의 첫 값 입력을 넘기고, 없으면 그 타입의 빈 값(거짓 · 0 · 빈 문자열 · 빈 배열 · 빈 객체)이다
+- 건너뛴 이벤트는 시작하지 않는다. 건너뛴 순수 노드도 같은 규칙으로 값을 넘긴다
+
+## 값 노드
 
 값 노드는 내보낸 JavaScript · Python 과 결과가 같도록 규칙을 하나로 정했다.
 

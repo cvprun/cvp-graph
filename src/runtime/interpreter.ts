@@ -1,3 +1,4 @@
+import {CONTROL_FLOW_BY_KIND, skippedOutputs, TICK_MAX_COUNT} from '@/core/control';
 import type {GraphVariable} from '@/core/document';
 import type {ExecutionLogEntry, GraphEdge, GraphNode} from '@/core/graph';
 import type {ResolvedHost} from '@/core/host';
@@ -46,6 +47,31 @@ export class GraphRuntimeError extends Error {
 
 export const DEFAULT_MAX_STEPS = 10000;
 
+/** 중단 · 계속 노드가 가장 가까운 루프에 보내는 신호. 루프 밖으로 나가면 오류가 된다. */
+export class LoopSignal extends Error {
+  readonly jump: 'break' | 'continue';
+  readonly nodeId: string;
+
+  constructor(jump: 'break' | 'continue', nodeId: string) {
+    super(`${jump === 'break' ? 'Break' : 'Continue'} outside a loop`);
+    this.name = 'LoopSignal';
+    this.jump = jump;
+    this.nodeId = nodeId;
+  }
+}
+
+/** 루프 밖에 닿은 중단 · 계속을 오류로 바꾼다. */
+function jumpError(signal: LoopSignal): GraphRuntimeError {
+  return new GraphRuntimeError(signal.message, signal.nodeId, 'jump-outside-loop');
+}
+
+/** Try-Catch 가 잡는 오류인가. 멈춤 · 걸음 수 상한 · 루프 신호는 잡지 않는다. */
+export function isCatchable(err: unknown): err is Error {
+  if (!(err instanceof Error) || err instanceof LoopSignal) return false;
+  if (err.message === 'aborted') return false;
+  return !(err instanceof GraphRuntimeError && err.code === 'max-steps');
+}
+
 /** 노드 · 연결선을 id 와 핀으로 바로 찾는 색인. 한 번 실행할 때 한 번 만든다. */
 export interface GraphIndex {
   nodes: Map<string, GraphNode>;
@@ -77,6 +103,8 @@ export function indexGraph(nodes: GraphNode[], edges: GraphEdge[]): GraphIndex {
 export interface Frame {
   index: GraphIndex;
   outputs: Map<string, Record<string, unknown>>;
+  /** 한 번만 · 게이트 · 플립플롭의 상태(노드 id → 값). */
+  state: Map<string, unknown>;
 }
 
 /** 구조 노드 처리기. 노드의 실행을 통째로 맡는다. */
@@ -84,7 +112,9 @@ export type StructuralHandler = (
   run: Interpreter,
   node: GraphNode,
   def: NodeDef,
-  frame: Frame
+  frame: Frame,
+  /** 들어온 실행 입력. */
+  via: string
 ) => Promise<void>;
 
 export interface InterpreterOptions {
@@ -138,28 +168,41 @@ export class Interpreter {
     if (this.signal?.aborted) throw new Error('aborted');
   }
 
-  countStep(): void {
+  countStep(nodeId = ''): void {
     this.stepCount++;
     if (this.stepCount > this.maxSteps) {
-      throw new Error(`Max execution steps exceeded (${this.maxSteps})`);
+      throw new GraphRuntimeError(
+        `Max execution steps exceeded (${this.maxSteps})`,
+        nodeId,
+        'max-steps'
+      );
     }
   }
 
-  /** 실행선을 따라 `nodeId` 부터 돈다. */
-  async runFrom(nodeId: string, frame: Frame): Promise<void> {
+  /** 실행선을 따라 `nodeId` 부터 돈다. `via` 는 들어온 실행 입력이다. */
+  async runFrom(nodeId: string, frame: Frame, via = 'exec'): Promise<void> {
     this.checkAbort();
-    this.countStep();
+    this.countStep(nodeId);
     const node = frame.index.nodes.get(nodeId);
     if (!node) return;
     const def = this.lookup(node.data.kind);
     if (!def) return;
+    // 건너뛴 이벤트는 시작하지 않는다.
+    if (node.data.skipped && def.isEvent) return;
 
     this.hooks.onNodeStart?.(nodeId);
     try {
+      if (node.data.skipped) {
+        const inputs = await this.resolveInputs(node, def, frame);
+        const {outputs, exec} = skippedOutputs(def, inputs);
+        mergeOutputs(frame, node.id, outputs);
+        if (exec) await this.followExec(node.id, exec, frame);
+        return;
+      }
       const handler = STRUCTURAL.get(def.kind);
       if (handler) {
         this.charge(def);
-        await handler(this, node, def, frame);
+        await handler(this, node, def, frame, via);
         return;
       }
       const inputs = await this.resolveInputs(node, def, frame);
@@ -178,7 +221,7 @@ export class Interpreter {
     const edge = frame.index.execOut.get(key(sourceId, handle));
     if (!edge) return;
     this.hooks.onEdgeActive?.(edge.id);
-    await this.runFrom(edge.target, frame);
+    await this.runFrom(edge.target, frame, edge.targetHandle ?? 'exec');
   }
 
   /** 노드의 입력: 붙은 고정 값 → 이어진 출력(순수 노드는 지금 계산한다) → 핀 기본값. */
@@ -224,7 +267,9 @@ export class Interpreter {
     this.pureStack.add(node.id);
     try {
       const inputs = await this.resolveInputs(node, def, frame);
-      const outputs = await this.invoke(node, def, inputs);
+      const outputs = node.data.skipped
+        ? skippedOutputs(def, inputs).outputs
+        : await this.invoke(node, def, inputs);
       mergeOutputs(frame, node.id, outputs);
       return outputs;
     } finally {
@@ -282,11 +327,16 @@ export class Interpreter {
 
   /** 진입점들을 차례로 돈다. 오류는 결과에 담는다. */
   async execute(index: GraphIndex, entries: string[]): Promise<EngineResult> {
-    const frame: Frame = {index, outputs: new Map()};
+    const frame: Frame = {index, outputs: new Map(), state: new Map()};
     try {
       for (const entry of entries) await this.runFrom(entry, frame);
     } catch (err) {
-      const error = err instanceof Error ? err : new Error(String(err));
+      const error =
+        err instanceof LoopSignal
+          ? jumpError(err)
+          : err instanceof Error
+            ? err
+            : new Error(String(err));
       if (error.message !== 'aborted') {
         this.log(
           error instanceof GraphRuntimeError ? error.nodeId : '',
@@ -324,6 +374,25 @@ export function customEventName(node: GraphNode): string {
   return String(node.data.values.eventName ?? '').trim();
 }
 
+/**
+ * 루프 본문을 한 번 돈다. 중단이면 false 를 돌려준다. 차례마다 한 걸음을 센다(본문이 비어도 상한에 걸리게).
+ */
+async function iterate(
+  run: Interpreter,
+  node: GraphNode,
+  frame: Frame
+): Promise<boolean> {
+  run.checkAbort();
+  run.countStep(node.id);
+  try {
+    await run.followExec(node.id, 'exec-body', frame);
+  } catch (err) {
+    if (!(err instanceof LoopSignal)) throw err;
+    if (err.jump === 'break') return false;
+  }
+  return true;
+}
+
 async function runForLoop(
   run: Interpreter,
   node: GraphNode,
@@ -334,9 +403,8 @@ async function runForLoop(
   const first = Math.trunc(Number(inputs.first ?? 0));
   const last = Math.trunc(Number(inputs.last ?? 0));
   for (let i = first; i <= last; i++) {
-    run.checkAbort();
     mergeOutputs(frame, node.id, {index: i});
-    await run.followExec(node.id, 'exec-body', frame);
+    if (!(await iterate(run, node, frame))) break;
   }
   await run.followExec(node.id, 'exec-completed', frame);
 }
@@ -350,24 +418,125 @@ async function runForEach(
   const inputs = await run.resolveInputs(node, def, frame);
   const array = Array.isArray(inputs.array) ? inputs.array : [];
   for (let i = 0; i < array.length; i++) {
-    run.checkAbort();
     mergeOutputs(frame, node.id, {element: array[i], index: i});
-    await run.followExec(node.id, 'exec-body', frame);
+    if (!(await iterate(run, node, frame))) break;
   }
   await run.followExec(node.id, 'exec-completed', frame);
 }
 
 async function runWhile(run: Interpreter, node: GraphNode, def: NodeDef, frame: Frame) {
-  while (true) {
-    run.checkAbort();
-    if (run.stepCount > run.maxSteps) {
-      throw new Error(`Max execution steps exceeded (${run.maxSteps})`);
-    }
-    const inputs = await run.resolveInputs(node, def, frame);
-    if (!inputs.condition) break;
-    await run.followExec(node.id, 'exec-body', frame);
+  while ((await run.resolveInputs(node, def, frame)).condition) {
+    if (!(await iterate(run, node, frame))) break;
   }
   await run.followExec(node.id, 'exec-completed', frame);
+}
+
+async function runDoWhile(
+  run: Interpreter,
+  node: GraphNode,
+  def: NodeDef,
+  frame: Frame
+) {
+  do {
+    if (!(await iterate(run, node, frame))) break;
+  } while ((await run.resolveInputs(node, def, frame)).condition);
+  await run.followExec(node.id, 'exec-completed', frame);
+}
+
+async function runJump(_run: Interpreter, node: GraphNode, def: NodeDef) {
+  throw new LoopSignal(def.kind === 'flow/break' ? 'break' : 'continue', node.id);
+}
+
+/** 본문에서 난 오류를 잡아 Catch 로 간다. 그 뒤(잡았든 아니든) Completed 로 간다. */
+async function runTryCatch(
+  run: Interpreter,
+  node: GraphNode,
+  _def: NodeDef,
+  frame: Frame
+) {
+  try {
+    await run.followExec(node.id, 'exec-try', frame);
+  } catch (err) {
+    if (!isCatchable(err)) throw err;
+    const at = err instanceof GraphRuntimeError ? err.nodeId : node.id;
+    run.log(at, err.message, 'warn');
+    mergeOutputs(frame, node.id, {error: err.message});
+    await run.followExec(node.id, 'exec-catch', frame);
+  }
+  await run.followExec(node.id, 'exec-completed', frame);
+}
+
+/** 처음 한 번만 지나간다. `exec-reset` 으로 다시 연다. */
+async function runDoOnce(
+  run: Interpreter,
+  node: GraphNode,
+  def: NodeDef,
+  frame: Frame,
+  via: string
+) {
+  if (!frame.state.has(node.id)) {
+    const inputs = await run.resolveInputs(node, def, frame);
+    frame.state.set(node.id, Boolean(inputs.startClosed));
+  }
+  if (via === 'exec-reset') {
+    frame.state.set(node.id, false);
+    return;
+  }
+  if (frame.state.get(node.id)) return;
+  frame.state.set(node.id, true);
+  await run.followExec(node.id, 'exec', frame);
+}
+
+/** 열려 있을 때만 들어온 실행을 지나보낸다. */
+async function runGate(
+  run: Interpreter,
+  node: GraphNode,
+  def: NodeDef,
+  frame: Frame,
+  via: string
+) {
+  if (!frame.state.has(node.id)) {
+    const inputs = await run.resolveInputs(node, def, frame);
+    frame.state.set(node.id, !inputs.startClosed);
+  }
+  const open = frame.state.get(node.id) === true;
+  if (via === 'exec-open') frame.state.set(node.id, true);
+  else if (via === 'exec-close') frame.state.set(node.id, false);
+  else if (via === 'exec-toggle') frame.state.set(node.id, !open);
+  else if (open) await run.followExec(node.id, 'exec', frame);
+}
+
+/** A 와 B 를 번갈아 간다. 처음은 A 다. */
+async function runFlipFlop(
+  run: Interpreter,
+  node: GraphNode,
+  _def: NodeDef,
+  frame: Frame
+) {
+  const isA = frame.state.get(node.id) !== true;
+  frame.state.set(node.id, isA);
+  mergeOutputs(frame, node.id, {isA});
+  await run.followExec(node.id, isA ? 'exec-a' : 'exec-b', frame);
+}
+
+/** 바로 한 번 돌고, interval 초씩 기다리며 count 번까지 돈다. 기다림은 멈춤 신호를 따른다. */
+async function runTick(run: Interpreter, node: GraphNode, def: NodeDef, frame: Frame) {
+  const inputs = await run.resolveInputs(node, def, frame);
+  const wanted = Math.trunc(Number(inputs.count ?? 0));
+  const count = Number.isFinite(wanted)
+    ? Math.max(0, Math.min(TICK_MAX_COUNT, wanted))
+    : 0;
+  const seconds = Number(inputs.interval ?? 0);
+  const ms = Number.isFinite(seconds) ? Math.max(0, seconds) * 1000 : 0;
+  for (let i = 0; i < count; i++) {
+    if (i > 0) {
+      await run.host.sleep(ms, run.signal);
+      run.countStep(node.id);
+    }
+    run.checkAbort();
+    mergeOutputs(frame, node.id, {exec: true, tick: i});
+    await run.followExec(node.id, 'exec', frame);
+  }
 }
 
 async function runSequence(
@@ -404,6 +573,9 @@ async function runCall(run: Interpreter, node: GraphNode, def: NodeDef, frame: F
     run.variables.set(EVENT_PAYLOAD_VARIABLE, inputs.payload);
     try {
       await run.runFrom(target.id, frame);
+    } catch (err) {
+      // 중단 · 계속은 호출을 넘지 않는다.
+      throw err instanceof LoopSignal ? jumpError(err) : err;
     } finally {
       run.variables.set(EVENT_PAYLOAD_VARIABLE, previous);
     }
@@ -412,11 +584,26 @@ async function runCall(run: Interpreter, node: GraphNode, def: NodeDef, frame: F
   await run.followExec(node.id, 'exec', frame);
 }
 
-/** 실행을 엔진이 맡는 구조 노드. */
+/** 실행을 엔진이 맡는 구조 노드. 목록은 `core/control.ts` 의 표(`STRUCTURAL_KINDS`)와 같다. */
 export const STRUCTURAL = new Map<string, StructuralHandler>([
   ['flow/for-loop', runForLoop],
   ['flow/for-each', runForEach],
   ['flow/while', runWhile],
+  ['flow/do-while', runDoWhile],
   ['flow/sequence', runSequence],
+  ['flow/break', runJump],
+  ['flow/continue', runJump],
+  ['flow/try-catch', runTryCatch],
+  ['flow/do-once', runDoOnce],
+  ['flow/gate', runGate],
+  ['flow/flip-flop', runFlipFlop],
   ['event/call', runCall],
+  ['event/tick', runTick],
 ]);
+
+/** 표에 없는 kind 를 처리기에 넣지 않았는가(시험이 본다). */
+export function structuralMatchesTable(): boolean {
+  return [...STRUCTURAL.keys()].every(
+    kind => CONTROL_FLOW_BY_KIND.get(kind)?.structural
+  );
+}

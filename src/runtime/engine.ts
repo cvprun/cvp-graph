@@ -21,6 +21,7 @@ export {
   customEventName,
   GraphRuntimeError,
   DEFAULT_MAX_STEPS,
+  LoopSignal,
 } from '@/runtime/interpreter';
 export type {EngineHooks, EngineResult} from '@/runtime/interpreter';
 
@@ -31,9 +32,12 @@ export function findEventEntries<N extends GraphNode>(
   return nodes.filter(n => getDef(n.data.kind)?.isEvent === true);
 }
 
-/** ▶ 를 눌렀을 때 실행되는 진입점: On Start 는 전부 순서대로 실행한다. */
+/** ▶ 를 눌렀을 때 실행되는 진입점: 시작 이벤트를 모두 차례로, 그 뒤 틱 이벤트를 차례로 돈다. */
 export function findDefaultEntries<N extends GraphNode>(nodes: N[]): N[] {
-  return nodes.filter(n => n.data.kind === 'event/on-start');
+  return [
+    ...nodes.filter(n => n.data.kind === 'event/on-start'),
+    ...nodes.filter(n => n.data.kind === 'event/tick'),
+  ];
 }
 
 export function findCustomEvents<N extends GraphNode>(nodes: N[]): N[] {
