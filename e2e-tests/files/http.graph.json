@@ -1,0 +1,148 @@
+{
+  "version": 2,
+  "graphs": [
+    {
+      "id": "main",
+      "nodes": [
+        {
+          "id": "start",
+          "kind": "event/on-start",
+          "position": {"x": 0, "y": 0},
+          "data": {"values": {}}
+        },
+        {
+          "id": "sample",
+          "kind": "net/http",
+          "position": {"x": 240, "y": 0},
+          "data": {"values": {"url": "/samples/http/user.json", "method": "GET"}}
+        },
+        {
+          "id": "name",
+          "kind": "object/get",
+          "position": {"x": 520, "y": 160},
+          "data": {"values": {"key": "name"}}
+        },
+        {
+          "id": "ok",
+          "kind": "debug/print",
+          "position": {"x": 760, "y": 0},
+          "data": {"values": {}}
+        },
+        {
+          "id": "fail1",
+          "kind": "debug/print",
+          "position": {"x": 760, "y": 240},
+          "data": {"values": {}}
+        },
+        {
+          "id": "outside",
+          "kind": "net/http",
+          "position": {"x": 1000, "y": 0},
+          "data": {
+            "values": {
+              "url": "https://example.com/samples/http/user.json",
+              "method": "GET"
+            }
+          }
+        },
+        {
+          "id": "ok2",
+          "kind": "debug/print",
+          "position": {"x": 1280, "y": 0},
+          "data": {"values": {"message": "outside succeeded"}}
+        },
+        {
+          "id": "fail2",
+          "kind": "debug/print",
+          "position": {"x": 1280, "y": 240},
+          "data": {"values": {}}
+        }
+      ],
+      "edges": [
+        {
+          "id": "e1",
+          "source": "start",
+          "sourceHandle": "exec",
+          "target": "sample",
+          "targetHandle": "exec",
+          "portType": "exec"
+        },
+        {
+          "id": "e2",
+          "source": "sample",
+          "sourceHandle": "exec-success",
+          "target": "ok",
+          "targetHandle": "exec",
+          "portType": "exec"
+        },
+        {
+          "id": "e3",
+          "source": "sample",
+          "sourceHandle": "data",
+          "target": "name",
+          "targetHandle": "object",
+          "portType": "any"
+        },
+        {
+          "id": "e4",
+          "source": "name",
+          "sourceHandle": "value",
+          "target": "ok",
+          "targetHandle": "message",
+          "portType": "any"
+        },
+        {
+          "id": "e5",
+          "source": "sample",
+          "sourceHandle": "exec-failure",
+          "target": "fail1",
+          "targetHandle": "exec",
+          "portType": "exec"
+        },
+        {
+          "id": "e6",
+          "source": "sample",
+          "sourceHandle": "error",
+          "target": "fail1",
+          "targetHandle": "message",
+          "portType": "string"
+        },
+        {
+          "id": "e7",
+          "source": "ok",
+          "sourceHandle": "exec",
+          "target": "outside",
+          "targetHandle": "exec",
+          "portType": "exec"
+        },
+        {
+          "id": "e8",
+          "source": "outside",
+          "sourceHandle": "exec-success",
+          "target": "ok2",
+          "targetHandle": "exec",
+          "portType": "exec"
+        },
+        {
+          "id": "e9",
+          "source": "outside",
+          "sourceHandle": "exec-failure",
+          "target": "fail2",
+          "targetHandle": "exec",
+          "portType": "exec"
+        },
+        {
+          "id": "e10",
+          "source": "outside",
+          "sourceHandle": "error",
+          "target": "fail2",
+          "targetHandle": "message",
+          "portType": "string"
+        }
+      ],
+      "viewport": {"x": 0, "y": 0, "zoom": 0.6}
+    }
+  ],
+  "functions": [],
+  "variables": []
+}

@@ -30,6 +30,9 @@ export interface NodeOptionDef {
 
 export type LogLevel = 'info' | 'warn' | 'error';
 
+/** 노드가 쓸 수 있는 호스트 기능. */
+export type HostCapability = 'fetch' | 'spawnWorker' | 'callBackend';
+
 /**
  * 노드 compute 가 받는 실행 문맥. 바깥 세상(시각 · 난수 · 기다림 · 요청 · 서버)은 `host` 로만 만진다.
  */
@@ -90,6 +93,8 @@ export interface NodeDef {
   cost?: number;
   /** 코드 내보내기. 없으면 그 노드는 내보낼 수 없다. */
   emit?: NodeEmit;
+  /** 노드가 쓰는 호스트 기능. 호스트에 없으면 검증이 `host-missing` 으로 알린다. */
+  requires?: readonly HostCapability[];
   compute: (
     inputs: Record<string, unknown>,
     context: ExecutionContext
@@ -141,5 +146,6 @@ export const CATEGORY_COLORS: Record<string, string> = {
   Array: '#3B7A3B',
   Object: '#0E7490',
   Debug: '#2563EB',
+  Network: '#0F766E',
   Utility: '#6B7280',
 };

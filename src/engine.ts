@@ -75,6 +75,18 @@ export {
   type SignatureChange,
 } from '@/core/functions';
 
+// HTTP 요청
+export {
+  DEFAULT_FETCH_MAX_BYTES,
+  DEFAULT_FETCH_TIMEOUT_MS,
+  FetchPolicyError,
+  restrictFetch,
+  type FetchPolicy,
+  type FetchPolicyCode,
+  type StandardFetch,
+} from '@/core/fetch';
+export {HTTP_MAX_RESPONSE_BYTES} from '@/nodes/network';
+
 // 호스트
 export {
   defaultSleep,
@@ -114,6 +126,7 @@ export {
   portTypeToEdgeType,
   shapeToNodeType,
   type ExecutionContext,
+  type HostCapability,
   type LogLevel,
   type NodeDef,
   type NodeEmit,

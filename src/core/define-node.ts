@@ -2,6 +2,7 @@ import type {NodeRuntime, ResolvedHost} from '@/core/host';
 import {
   CATEGORY_COLORS,
   type ExecutionContext,
+  type HostCapability,
   type LogLevel,
   type NodeDef,
   type NodeEmit,
@@ -117,6 +118,8 @@ export interface NodeSpec<I extends PortSpecs, O extends PortSpecs> {
   options?: NodeOptionDef[];
   /** 한 번 실행할 때 `host.meter` 에 넘기는 계량 단위. 기본 1. */
   cost?: number;
+  /** 쓰는 호스트 기능(`fetch` 등). 호스트에 없으면 실행 전에 문제로 알린다. */
+  requires?: readonly HostCapability[];
   /**
    * 노드가 하는 일. 출력 핀의 값을 돌려준다. 실행 출력은 참인 것을 따라가고, 하나도 돌려주지 않으면 첫 실행 출력을
    * 따라간다. Promise 를 돌려주면 비동기 노드다.
@@ -240,5 +243,6 @@ export function defineNode<
   if (spec.runtime && spec.runtime !== 'any') def.runtime = spec.runtime;
   if (spec.cost !== undefined) def.cost = spec.cost;
   if (spec.emit) def.emit = spec.emit;
+  if (spec.requires && spec.requires.length > 0) def.requires = spec.requires;
   return def;
 }

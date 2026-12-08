@@ -4,9 +4,13 @@ import {useTranslation} from 'react-i18next';
 import {GraphEditor, type GraphDocumentBody} from '@cvprun/graph';
 
 import {useTheme} from '~/chrome/theme';
+import {createDemoHost} from '~/host';
 import type {OpenGraph} from '~/store/graph';
 import {Button} from '~/ui/button';
 import {cn} from '~/ui/cn';
+
+/** HTTP 요청 노드가 같은 출처의 견본 응답만 받는 호스트(`demo/host.ts`). */
+const DEMO_HOST = createDemoHost(window.location.origin);
 
 /** 패널 크기는 이 탭을 닫아도 기억한다. 저장소를 쓸 수 없으면 기억하지 않는다. */
 function layoutStorage(): Pick<Storage, 'getItem' | 'setItem'> | undefined {
@@ -41,6 +45,7 @@ export default function EditorScreen({
       graphKey={graph.key}
       initialDocument={graph.document}
       onDocumentChange={onDocumentChange}
+      host={DEMO_HOST}
       colorMode={theme}
       layoutStorage={layoutStorage()}
       toolbarEnd={

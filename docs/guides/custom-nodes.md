@@ -23,20 +23,21 @@ export const kvGet = defineNode({
 });
 ```
 
-| 칸         | 뜻                                                                                          |
-| ---------- | ------------------------------------------------------------------------------------------- |
-| `kind`     | 겹치지 않는 이름. `회사/이름` 처럼 앞에 이름공간을 붙인다. 문서에 이 이름으로 저장된다      |
-| `label`    | 화면 이름. 번역이 있으면(`graph.nodes.<kind>.label`) 번역을 쓴다                            |
-| `category` | 팔레트의 범주. 색을 주지 않으면 범주 색(`CATEGORY_COLORS`), 없으면 회색이다                 |
-| `inputs`   | 입력 핀. 키가 핀 id 이고 값은 `t.<타입>({label?, default?})` 다. 키의 순서가 화면의 순서다  |
-| `outputs`  | 출력 핀. 입력과 같다                                                                        |
-| `runtime`  | 돌 수 있는 곳. 아래 "실행 위치"                                                             |
-| `pure`     | 실행 핀이 없는 값 노드인가. 비우면 실행 핀이 없을 때 참이다                                 |
-| `event`    | 실행이 시작되는 노드인가                                                                    |
-| `cost`     | 계량 단위. 기본 1, 0 이면 계량하지 않는다                                                   |
-| `run`      | 노드가 하는 일. Promise 를 돌려주면 비동기 노드다                                           |
-| `emit`     | 코드 내보내기(`{js, python}`). 없으면 그 언어로 내보낼 수 없다([코드 내보내기](codegen.md)) |
-| `options`  | 핀이 아닌 고정 선택지(`{id, label, choices, default}`). 값은 `values[id]` 로 받는다         |
+| 칸         | 뜻                                                                                                     |
+| ---------- | ------------------------------------------------------------------------------------------------------ |
+| `kind`     | 겹치지 않는 이름. `회사/이름` 처럼 앞에 이름공간을 붙인다. 문서에 이 이름으로 저장된다                 |
+| `label`    | 화면 이름. 번역이 있으면(`graph.nodes.<kind>.label`) 번역을 쓴다                                       |
+| `category` | 팔레트의 범주. 색을 주지 않으면 범주 색(`CATEGORY_COLORS`), 없으면 회색이다                            |
+| `inputs`   | 입력 핀. 키가 핀 id 이고 값은 `t.<타입>({label?, default?})` 다. 키의 순서가 화면의 순서다             |
+| `outputs`  | 출력 핀. 입력과 같다                                                                                   |
+| `runtime`  | 돌 수 있는 곳. 아래 "실행 위치"                                                                        |
+| `pure`     | 실행 핀이 없는 값 노드인가. 비우면 실행 핀이 없을 때 참이다                                            |
+| `event`    | 실행이 시작되는 노드인가                                                                               |
+| `cost`     | 계량 단위. 기본 1, 0 이면 계량하지 않는다                                                              |
+| `run`      | 노드가 하는 일. Promise 를 돌려주면 비동기 노드다                                                      |
+| `requires` | 쓰는 호스트 기능(`'fetch'` · `'spawnWorker'` · `'callBackend'`). 호스트에 없으면 `host-missing` 문제다 |
+| `emit`     | 코드 내보내기(`{js, python}`). 없으면 그 언어로 내보낼 수 없다([코드 내보내기](codegen.md))            |
+| `options`  | 핀이 아닌 고정 선택지(`{id, label, choices, default}`). 값은 `values[id]` 로 받는다                    |
 
 `run` 이 받는 것:
 
@@ -98,7 +99,7 @@ const result = await runtime.run(doc, {signal});
 | 이름                | 쓰임                                                                                               | 기본                       |
 | ------------------- | -------------------------------------------------------------------------------------------------- | -------------------------- |
 | `environment`       | `'browser'` · `'worker'` · `'server'`                                                              | 전역을 보고 고른다         |
-| `fetch`             | HTTP 요청 노드. 없으면 그 노드를 쓸 수 없다                                                        | 없음                       |
+| `fetch`             | HTTP 요청 노드. 없으면 그 노드는 `host-missing` 문제가 된다(아래 "HTTP 요청")                      | 없음                       |
 | `log`               | 실행 기록 한 줄마다 불린다                                                                         | 없음                       |
 | `now` · `random`    | 시각 · 난수. 시험에서 고정한다                                                                     | `Date.now` · `Math.random` |
 | `sleep(ms, signal)` | 기다림(지연 노드). 시험에서 가짜 시계로 바꾼다                                                     | `setTimeout`               |
@@ -109,3 +110,40 @@ const result = await runtime.run(doc, {signal});
 
 계량 훅은 구조 노드 · 값 노드를 포함해 실행되는 노드마다 한 번 불린다(`cost` 가 0 인 노드는 빼고). 주석 · 리라우트는
 `cost: 0` 이다.
+
+## HTTP 요청
+
+HTTP 요청 노드(`net/http`)는 `host.fetch` 로만 요청한다. 표준 `fetch` 를 그대로 주면 무엇이든 요청하므로, 사용자가
+그래프를 만드는 곳에서는 `restrictFetch` 로 좁혀서 준다.
+
+```ts
+import {restrictFetch} from '@cvprun/graph/engine';
+
+const host = {
+  fetch: restrictFetch((url, init) => fetch(url, init), {
+    base: location.origin, // 상대 주소를 풀 기준
+    origins: ['https://api.example.com'], // 허용하는 출처
+    methods: ['GET', 'POST'], // 기본 GET 만
+    pathPrefixes: ['/v1/'], // 비우면 경로를 보지 않는다
+    maxBytes: 1024 * 1024, // 응답 본문 상한(기본 1 MiB)
+    timeoutMs: 10000, // 시간 제한(기본 10 초)
+  }),
+};
+```
+
+`restrictFetch` 는 http · https 만, 주소에 든 자격 증명 없이, 정한 출처 · 메서드 · 경로(`..` 조각 거부)만 보낸다.
+요청은 자격 증명 없이(`credentials: 'omit'`) 리다이렉트를 받지 않고(`redirect: 'error'`) 보낸다. 맞지 않으면 보내지
+않고 `FetchPolicyError`(`code`: `blocked` · `redirect` · `too-large` · `timeout`)를 던진다.
+
+노드의 동작:
+
+| 상황                                            | 나가는 곳 | 출력                                                               |
+| ----------------------------------------------- | --------- | ------------------------------------------------------------------ |
+| 2xx 응답                                        | 성공      | `status` · `data`(JSON 이면 값, 아니면 문자열) · `responseHeaders` |
+| 그 밖의 응답                                    | 실패      | 위와 같고 `error` 는 `HTTP <상태>`                                 |
+| 네트워크 오류 · 정책 거부 · 시간 초과 · 큰 응답 | 실패      | `status` 0, `error` 에 까닭                                        |
+| 실행 멈춤                                       | —         | 요청을 취소하고 실행이 `aborted` 로 끝난다                         |
+
+메서드는 노드의 선택지(GET · POST · PUT · PATCH · DELETE)다. 본문은 GET 이 아니면 보내고, 문자열이 아니면 JSON 으로
+바꿔 `content-type: application/json` 을 붙인다. 시간 제한은 입력 `timeout`(초, 0.1 ~ 300, 기본 30), 응답 상한은
+4 MiB(`HTTP_MAX_RESPONSE_BYTES`)다. 호스트의 정책이 더 좁으면 그것이 먼저다.

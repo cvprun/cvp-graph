@@ -9,6 +9,7 @@
 | ----------------------- | -------------------------------------------------------------------------------------------------------------------------- |
 | `demo/App.tsx`          | 화면 하나(라우터 없음). 위 띠 · 빈 화면 또는 편집 화면 · 바꾸기 확인 · 놓기 덮개 · 토스트를 조립한다                       |
 | `demo/EditorScreen.tsx` | 편집 화면. 라이브러리의 `GraphEditor` 와 도구 줄 끝의 바뀜 표시 · 내보내기 단추. 처음 쓸 때 읽는다(`lazy`)                 |
+| `demo/host.ts`          | 편집기에 주는 호스트. HTTP 요청 노드의 `fetch` 를 같은 출처 · GET · `/samples/http/` 로 좁힌다(아래 "HTTP 요청")           |
 | `demo/store/graph.ts`   | 지금 그래프(`{key, name, document}`)와 바뀜 표시(`dirty`)의 메모리 스토어(`useSyncExternalStore`)                          |
 | `demo/intake/`          | 파일 읽기(`ingest.ts`: `.json` · 8 MiB · 문서 스키마(버전 1 · 2)) · 견본 목록(`samples.ts`) · 견본 받기(`demo-samples.ts`) |
 | `demo/chrome/`          | 위 띠 · 빈 화면 · 견본 카드 · 확인 창 · 놓기 · 내려받기 · 테마 · 떠나기 확인                                               |
@@ -85,9 +86,27 @@ ESLint `no-restricted-imports` 가 편집 중에 알리고, `src/boundary.test.t
 루트 `package.json` 의 `"sideEffects": ["**/*.css"]` 는 라이브러리 소비자를 위한 값이다. 데모 파일까지 부수 효과가
 없다고 읽히면 데모 빌드가 비어 버리므로 `demo/package.json` 이 `"sideEffects": true` 로 덮는다.
 
+## HTTP 요청
+
+데모의 서버 호출은 HTTP 요청 노드 하나뿐이고, 같은 출처에 올린 정적 JSON 을 읽는 것만 된다. `demo/host.ts` 가
+`restrictFetch` 로 `host.fetch` 를 좁힌다.
+
+| 정책       | 값                                                                 |
+| ---------- | ------------------------------------------------------------------ |
+| 출처       | 페이지와 같은 출처(`location.origin`)                              |
+| 메서드     | GET                                                                |
+| 경로       | `/samples/http/` 아래(`..` 조각은 퍼센트 인코딩이어도 거부한다)    |
+| 자격 증명  | 보내지 않는다(`credentials: 'omit'`)                               |
+| 리다이렉트 | 받지 않는다(`redirect: 'error'`, 다른 출처의 응답 주소도 거부한다) |
+| 응답 크기  | 256 kB 까지                                                        |
+| 시간 제한  | 10 초                                                              |
+
+정책에 맞지 않는 요청은 보내지 않고 노드의 실패(`Blocked by policy: …`)로 나간다. 견본 응답은
+`public/samples/http/` 에 있다(`user.json` · `todos.json`). CSP 는 그대로 `connect-src 'self'` 다.
+
 ## 헤더
 
-`public/_headers` 가 Cloudflare Pages 의 응답 헤더(CSP 등)다. 바깥과 통신하지 않으므로 `default-src 'self'` 이고,
+`public/_headers` 가 Cloudflare Pages 의 응답 헤더(CSP 등)다. 같은 출처하고만 통신하므로 `default-src 'self'` 이고,
 워커는 같은 출처의 파일만 띄운다(`worker-src 'self'`). `script-src` 에 `'unsafe-eval'` 이 없으므로 파일 읽기
 모듈이 `configureStrictCsp()` 를 부른다. `./dev` 는 이 파일을 쓰지 않으므로 E2E 는 `npm run preview`(`wrangler pages
 dev dist`)로 띄운 결과를 본다.

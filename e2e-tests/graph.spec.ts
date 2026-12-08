@@ -201,3 +201,20 @@ test('runs every sample to its expected last log line', async ({page}) => {
     await expect(page.getByRole('button', {name: '그래프 실행'})).toBeEnabled();
   }
 });
+
+test('lets the HTTP node read the sample responses and refuses other origins', async ({
+  page,
+}) => {
+  await openFixture(page, 'http.graph.json');
+  const requests: string[] = [];
+  page.on('request', request => requests.push(request.url()));
+  await page.getByRole('button', {name: '그래프 실행'}).click();
+  await expect(log(page).getByText('Ada Lovelace', {exact: true})).toBeVisible();
+  await expect(
+    log(page).getByText('Blocked by policy: origin https://example.com', {exact: true})
+  ).toBeVisible();
+  await expect(log(page).getByText('outside succeeded')).toHaveCount(0);
+  // 바깥 주소로는 요청을 보내지 않는다.
+  expect(requests.filter(url => url.includes('example.com'))).toEqual([]);
+  expect(requests.some(url => url.endsWith('/samples/http/user.json'))).toBe(true);
+});

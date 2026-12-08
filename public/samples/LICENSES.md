@@ -16,3 +16,5 @@
 | `loop-and-variables.graph.json`  | For 반복 · 나머지 · 분기 · 변수로 1 ~ 5 의 짝수 합           | `sum of even numbers = 6` |
 | `arrays.graph.json`              | 배열 만들기 · 길이 · For Each · 요소 읽기 · 형 변환 · 곱셈   | `second item x 2 = 40`    |
 | `comments-and-layout.graph.json` | 코멘트 · 리라우트 · 커스텀 이벤트 호출 · 변수(흐트러진 배치) | `called greet 2 times`    |
+
+`http/` 는 HTTP 요청 노드가 데모에서 읽는 견본 응답이다(`user.json` · `todos.json`, 같은 CC0 1.0).

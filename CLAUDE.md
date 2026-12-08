@@ -26,7 +26,8 @@ cvp-graph: Blueprint 그래프 편집기 · 실행 엔진 npm 라이브러리(`@
   `@/core` · `@/nodes` 만, `src/runtime/`(실행)은 `@/core` · `@/runtime` 만 가져온다. 셋 다 React · xyflow 같은 화면
   라이브러리를 타입으로도 가져오지 않는다(시험 파일은 뺀다)
 - ESLint 와 `src/boundary.test.ts` 가 지킨다
-- 데모 앱의 데이터는 메모리에만 있다. 서버 호출을 더하지 않는다
+- 데모 앱의 데이터는 메모리에만 있다. 서버 호출을 더하지 않는다. 예외는 HTTP 요청 노드가 같은 출처의
+  `/samples/http/` 아래 정적 JSON 을 GET 하는 것 하나다(`demo/host.ts`)
 
 ## 안내서
 

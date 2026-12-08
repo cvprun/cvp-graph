@@ -29,6 +29,7 @@ export type GraphIssueCode =
   | 'unknown-port'
   | 'backend-unavailable'
   | 'frontend-only'
+  | 'host-missing'
   | 'unknown-function'
   | 'duplicate-function-name'
   | 'function-graph-missing'
@@ -146,6 +147,18 @@ export function validateGraph(
           'error',
           `${def.label} runs only on a server, and no server is connected.`,
           {kind, label: def.label},
+          {nodeId: node.id}
+        )
+      );
+    }
+    for (const capability of def.requires ?? []) {
+      if (options.host?.[capability]) continue;
+      issues.push(
+        issue(
+          'host-missing',
+          'error',
+          `${def.label} needs ${capability} from the host, and the host does not provide it.`,
+          {kind, label: def.label, capability},
           {nodeId: node.id}
         )
       );

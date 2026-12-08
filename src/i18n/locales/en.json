@@ -12,7 +12,8 @@
       "debug": "Debug",
       "utility": "Utility",
       "object": "Object",
-      "functions": "Functions"
+      "functions": "Functions",
+      "network": "Network"
     },
     "ports": {
       "a": "A",
@@ -95,7 +96,16 @@
       "count": "Count",
       "tick": "Tick",
       "label": "Label",
-      "ms": "ms"
+      "ms": "ms",
+      "url": "URL",
+      "headers": "Headers",
+      "body": "Body",
+      "timeout": "Timeout (s)",
+      "status": "Status",
+      "data": "Body",
+      "responseHeaders": "Headers",
+      "exec_success": "Success",
+      "exec_failure": "Failure"
     },
     "nodes": {
       "event_on_start": {
@@ -473,6 +483,10 @@
       "debug_log": {
         "label": "Log",
         "description": "Writes a line to the run log as info, a warning or an error."
+      },
+      "net_http": {
+        "label": "HTTP Request",
+        "description": "Sends an HTTP request. A 2xx response goes to Success; any other response, a network error, a policy refusal or a timeout goes to Failure."
       }
     },
     "palette": {
@@ -544,7 +558,8 @@
     },
     "nodeOptions": {
       "op": "Operation",
-      "level": "Level"
+      "level": "Level",
+      "method": "Method"
     },
     "nodeChoices": {
       "truthy": "is truthy",
@@ -572,7 +587,12 @@
       "descending": "descending",
       "info": "info",
       "warn": "warning",
-      "error": "error"
+      "error": "error",
+      "GET": "GET",
+      "POST": "POST",
+      "PUT": "PUT",
+      "PATCH": "PATCH",
+      "DELETE": "DELETE"
     },
     "issues": {
       "unknown-node": "Unknown node \"{{kind}}\"",
@@ -585,7 +605,8 @@
       "function-graph-missing": "The body of \"{{name}}\" is missing.",
       "function-pin-invalid": "\"{{name}}\" has an empty, repeated or reserved pin id.",
       "pure-side-effect": "The pure function \"{{name}}\" contains a node that runs on the execution wire.",
-      "no-return-path": "A path in \"{{name}}\" ends without reaching Return, so the outputs keep their defaults."
+      "no-return-path": "A path in \"{{name}}\" ends without reaching Return, so the outputs keep their defaults.",
+      "host-missing": "{{label}} needs {{capability}} from the host, and the host does not provide it."
     }
   },
   "graphs": {

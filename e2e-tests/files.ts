@@ -4,7 +4,7 @@ import {join} from 'node:path';
 import type {Page} from '@playwright/test';
 
 /**
- * E2E 준비물 폴더. `two-nodes.graph.json` 은 두 노드가 같은 자리에 겹친 정상 문서다. 깨진 JSON 은 형식 검사(Prettier)가
+ * E2E 준비물 폴더. `two-nodes.graph.json` 은 두 노드가 같은 자리에 겹친 정상 문서(버전 1)이고, `http.graph.json` 은 견본 응답과 바깥 주소를 요청하는 문서다. 깨진 JSON 은 형식 검사(Prettier)가
  * 읽지 못하므로 파일로 두지 않고 시험이 내용으로 준다(`dropFiles`).
  */
 export const FILES_DIR = join(import.meta.dirname, 'files');

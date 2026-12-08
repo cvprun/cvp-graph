@@ -47,7 +47,7 @@ phase 하나를 아래 순서로 끝낸 다음에 다음 phase 로 간다.
 - [x] 6. 제어 흐름과 건너뜀
 - [x] 7. 함수(실행)
 - [x] 8. 디버그 제어와 디버그 노드
-- [ ] 9. HTTP 요청 노드
+- [x] 9. HTTP 요청 노드
 - [ ] 10. 병렬: 동시 실행
 - [ ] 11. 병렬: Web Worker 스레드
 - [ ] 12. 코드 내보내기: JavaScript
@@ -131,6 +131,10 @@ phase 하나를 아래 순서로 끝낸 다음에 다음 phase 로 간다.
   비교에 걸린다. 지금의 편집기는 읽은 문서를 쥐고 `serializeGraph(model, base)` 로 `main` 만 바꿔 내보낸다
 - (phase 4) 스키마는 `version` 으로 가르는 합(버전 1 · 2)이다. 문서 타입의 이름은 `GraphDocument` 이고
   `GraphDocumentBody` 는 그 다른 이름으로 남긴다
+- (phase 9) 노드가 쓰는 호스트 기능은 `NodeDef.requires` 로 밝히고, 호스트에 없으면 검증이 `host-missing` 으로
+  알린다(`host.fetch` 만의 규칙을 두지 않았다). HTTP 요청 노드의 출력 핀 id 는 입력과 겹치지 않게 `data` ·
+  `responseHeaders` 로 했다(화면 이름은 본문 · 헤더). 응답은 2xx 만 성공이다. JSON 은 content-type 이 json 이거나
+  본문이 `{` · `[` 로 시작하면 읽는다
 - (phase 8) 디버그는 실행 옵션 `debug`(`DebugSession`)로 켠다. 인터프리터는 실행 노드마다 `beforeNode`, 노드마다
   `afterNode` 를 부를 뿐이고 멈춤 · 한 단계 · 조사식은 세션이 맡는다. 멈추는 곳은 실행 노드뿐이다. 한 단계는
   프레임 깊이로 가린다. 구간 시간 노드는 본문을 감싸는 구조 노드다. 기록 항목에 `graphId` 를 더했다. 노드가 이유를
@@ -445,17 +449,17 @@ export const kvGet = defineNode({
 
 ## Phase 9. HTTP 요청 노드
 
-- [ ] 노드: 입력 실행 · URL · 메서드(GET · POST · PUT · PATCH · DELETE) · 헤더 · 본문, 출력 성공 · 상태 · 본문 ·
+- [x] 노드: 입력 실행 · URL · 메서드(GET · POST · PUT · PATCH · DELETE) · 헤더 · 본문, 출력 성공 · 상태 · 본문 ·
       헤더 · 실패
-- [ ] 성공은 2xx 응답이다. 그 밖의 응답 · 네트워크 오류 · 정책 거부 · 시간 초과는 실패로 나간다
-- [ ] 응답 본문은 JSON 이면 값으로, 아니면 문자열로 준다. 크기 상한과 시간 제한을 두고 멈춤 신호로 취소한다
-- [ ] `host.fetch` 가 없으면 실행 전에 문제로 알린다
-- [ ] `restrictFetch(fetch, {origins, methods, pathPrefixes, maxBytes, timeoutMs})` 를 엔진 진입점에 둔다
-- [ ] 데모의 호스트: 같은 출처 · GET · `/samples/http/` 아래 · 자격 증명 없음 · 리다이렉트 거부 · 응답 256 kB 이하만
+- [x] 성공은 2xx 응답이다. 그 밖의 응답 · 네트워크 오류 · 정책 거부 · 시간 초과는 실패로 나간다
+- [x] 응답 본문은 JSON 이면 값으로, 아니면 문자열로 준다. 크기 상한과 시간 제한을 두고 멈춤 신호로 취소한다
+- [x] `host.fetch` 가 없으면 실행 전에 문제로 알린다
+- [x] `restrictFetch(fetch, {origins, methods, pathPrefixes, maxBytes, timeoutMs})` 를 엔진 진입점에 둔다
+- [x] 데모의 호스트: 같은 출처 · GET · `/samples/http/` 아래 · 자격 증명 없음 · 리다이렉트 거부 · 응답 256 kB 이하만
       허용한다
-- [ ] 견본 응답을 `public/samples/http/` 에 둔다. CSP(`connect-src 'self'`)는 그대로 둔다
-- [ ] CLAUDE.md 의 데모 규칙 문장과 `demo-app.md` 를 고친다
-- [ ] 시험: 가짜 fetch 로 성공 · 실패 · 취소 · 정책 거부
+- [x] 견본 응답을 `public/samples/http/` 에 둔다. CSP(`connect-src 'self'`)는 그대로 둔다
+- [x] CLAUDE.md 의 데모 규칙 문장과 `demo-app.md` 를 고친다
+- [x] 시험: 가짜 fetch 로 성공 · 실패 · 취소 · 정책 거부
 
 추가 점검: `./e2e`(데모에서 견본 주소는 성공하고 바깥 주소는 거부된다. CSP 위반은 0 이다)
 
