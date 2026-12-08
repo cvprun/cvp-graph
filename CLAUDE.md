@@ -22,6 +22,9 @@ cvp-graph: Blueprint 그래프 편집기 · 실행 엔진 npm 라이브러리(`@
 - `src/`(라이브러리)는 `@/…`(자기 `src/`)와 npm 패키지만 가져온다. 상대 경로 · `~/…` · 자기 패키지 이름은 안 된다
 - `demo/`(데모 앱)는 `~/…`(자기 `demo/`) · 자기 패키지 이름(공개 진입점) · npm 패키지만 가져온다
 - `src/engine.ts`(엔진 진입점)에서 닿는 모듈은 React · DOM 전역을 쓰지 않고, 실행 중에 가져오는 npm 패키지는 `zod` 뿐이다
+- 엔진 쪽은 층으로 나뉜다: `src/core/`(문서 · 그래프 모델 · 검증)는 `@/core` 만, `src/nodes/`(기본 노드)는
+  `@/core` · `@/nodes` 만, `src/runtime/`(실행)은 `@/core` · `@/runtime` 만 가져온다. 셋 다 React · xyflow 같은 화면
+  라이브러리를 타입으로도 가져오지 않는다(시험 파일은 뺀다)
 - ESLint 와 `src/boundary.test.ts` 가 지킨다
 - 데모 앱의 데이터는 메모리에만 있다. 서버 호출을 더하지 않는다
 

@@ -3,7 +3,7 @@ import {beforeEach, describe, expect, it, vi} from 'vitest';
 
 import GraphEditor from '@/GraphEditor';
 import {useGraphEditor} from '@/store/graph-editor';
-import type {GraphDocumentBody} from '@/types/document';
+import type {GraphDocumentBody} from '@/core/document';
 
 /** 시작 이벤트 → 출력. */
 function helloDocument(message = '안녕'): GraphDocumentBody {

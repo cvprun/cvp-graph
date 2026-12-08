@@ -5,7 +5,7 @@ import {useShallow} from 'zustand/react/shallow';
 import {useGraphI18n} from '@/i18n/useGraphI18n';
 import InlineSelectInput from '@/components/inputs/InlineSelectInput';
 import InlineStringInput from '@/components/inputs/InlineStringInput';
-import {customEventName, findCustomEvents} from '@/lib/engine';
+import {customEventName, findCustomEvents} from '@/runtime/engine';
 import {useGraphEditor} from '@/store/graph-editor';
 
 interface NodeEventNameProps {

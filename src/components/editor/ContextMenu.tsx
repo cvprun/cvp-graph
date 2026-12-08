@@ -3,10 +3,10 @@ import {useEffect, useMemo, useRef, useState} from 'react';
 import {Search} from 'lucide-react';
 
 import {useGraphI18n} from '@/i18n/useGraphI18n';
-import {resolveCategoryLabel, resolveNodeLabel} from '@/lib/i18n';
-import {getAllNodeDefs} from '@/lib/registry';
-import type {NodeDef, PortType} from '@/lib/schema';
-import {areTypesCompatible} from '@/lib/validation';
+import {resolveCategoryLabel, resolveNodeLabel} from '@/core/i18n';
+import {getAllNodeDefs} from '@/nodes/registry';
+import type {NodeDef, PortType} from '@/core/schema';
+import {areTypesCompatible} from '@/core/validation';
 import {cn} from '@/ui/cn';
 
 import type {TFunction} from 'i18next';

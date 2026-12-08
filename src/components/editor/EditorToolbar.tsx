@@ -7,7 +7,7 @@ import {GraphReadOnlyContext, useGraphReadOnly} from '@/components/read-only';
 import {useGraphI18n} from '@/i18n/useGraphI18n';
 import InlineSelectInput from '@/components/inputs/InlineSelectInput';
 import {Button} from '@/ui/button';
-import {customEventName, findCustomEvents} from '@/lib/engine';
+import {customEventName, findCustomEvents} from '@/runtime/engine';
 import {useGraphEditor} from '@/store/graph-editor';
 
 export default function EditorToolbar() {

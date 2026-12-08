@@ -13,6 +13,9 @@
 | 문구        | `src/react-app/i18n/locales/{ko,en}/common.json` 의 `graph.*` → `src/i18n/locales/{ko,en}.json`(키는 그대로)                     |
 | 화면 토큰   | `src/react-app/index.css` → `src/styles/theme.css`(Tailwind 가져오기 · 자동 아이콘 · 로딩 골격 · 표 스택을 뺐다)                 |
 
+옮긴 뒤에 엔진 쪽을 층으로 나눴다(`docs/plans/blueprint-editor.md` 의 phase 1). 위 표의 `src/lib/` · `src/types/document.ts`
+는 지금 `src/core/`(문서 · 검증 · 직렬화) · `src/nodes/`(노드 정의 · 레지스트리) · `src/runtime/`(실행 엔진)에 있다.
+
 옮기며 바꾼 것:
 
 - 엔진 진입점(`src/engine.ts`)을 새로 두었다. React · DOM 없이 돌고 실행 중에 `zod` 만 가져온다

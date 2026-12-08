@@ -10,9 +10,9 @@ import {
   resolveCategoryLabel,
   resolveNodeDescription,
   resolveNodeLabel,
-} from '@/lib/i18n';
-import {getAllNodeDefs} from '@/lib/registry';
-import type {NodeDef} from '@/lib/schema';
+} from '@/core/i18n';
+import {getAllNodeDefs} from '@/nodes/registry';
+import type {NodeDef} from '@/core/schema';
 import {cn} from '@/ui/cn';
 
 import type {TFunction} from 'i18next';

@@ -2,7 +2,7 @@ import {memo} from 'react';
 
 import {BaseEdge, getBezierPath} from '@xyflow/react';
 
-import {PORT_COLORS} from '@/lib/schema';
+import {PORT_COLORS} from '@/core/schema';
 import type {BlueprintEdge as BlueprintEdgeType} from '@/types/graph';
 
 import type {EdgeProps} from '@xyflow/react';

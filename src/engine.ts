@@ -13,12 +13,12 @@ export {
   GraphEngine,
   type EngineHooks,
   type EngineResult,
-} from '@/lib/engine';
+} from '@/runtime/engine';
 
 // 노드 정의와 레지스트리
-export {allNodeDefs} from '@/lib/nodes';
-export {findConversion} from '@/lib/nodes/cast';
-export {getAllNodeDefs, getNodeDef, getNodeDefsByCategory} from '@/lib/registry';
+export {allNodeDefs} from '@/nodes';
+export {findConversion} from '@/nodes/cast';
+export {getAllNodeDefs, getNodeDef, getNodeDefsByCategory} from '@/nodes/registry';
 export {
   CATEGORY_COLORS,
   EVENT_PAYLOAD_VARIABLE,
@@ -31,7 +31,7 @@ export {
   type NodeShape,
   type PortDef,
   type PortType,
-} from '@/lib/schema';
+} from '@/core/schema';
 
 // 문서
 export {
@@ -39,15 +39,15 @@ export {
   emptyGraphDocument,
   graphDocumentSchema,
   type GraphDocumentInput,
-} from '@/lib/document-schema';
+} from '@/core/document-schema';
 export {
   deserializeGraph,
   migrateKind,
   normalizeDocument,
   serializeGraph,
   type DeserializedGraph,
-} from '@/lib/serialization';
-export {hasDocumentChange, type EditorDocument} from '@/lib/document-change';
+} from '@/core/serialization';
+export {hasDocumentChange, type EditorDocument} from '@/core/document-change';
 export {
   GRAPH_DOCUMENT_MAX_BYTES,
   GRAPH_DOCUMENT_VERSION,
@@ -60,18 +60,25 @@ export {
   type GraphViewport,
   type SerializedEdge,
   type SerializedNode,
-} from '@/types/document';
+} from '@/core/document';
+export type {
+  ExecutionLogEntry,
+  GraphConnection,
+  GraphEdge,
+  GraphEdgeData,
+  GraphNode,
+  GraphNodeData,
+} from '@/core/graph';
 export type {
   BlueprintEdge,
   BlueprintEdgeData,
   BlueprintNode,
   BlueprintNodeData,
-  ExecutionLogEntry,
 } from '@/types/graph';
 
 // 검증 · 변수
-export {areTypesCompatible, hasPath, isValidConnection} from '@/lib/validation';
-export {defaultValueForType, nextVariableName, VARIABLE_TYPES} from '@/lib/variables';
+export {areTypesCompatible, hasPath, isValidConnection} from '@/core/validation';
+export {defaultValueForType, nextVariableName, VARIABLE_TYPES} from '@/core/variables';
 
 // 문구 해석(`t` 를 받는 순수 함수)
 export {
@@ -81,4 +88,4 @@ export {
   resolveNodeLabel,
   resolveOptionLabel,
   resolvePortLabel,
-} from '@/lib/i18n';
+} from '@/core/i18n';

@@ -2,7 +2,7 @@ import {ReactFlow, ReactFlowProvider} from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
 
 import DataEdge from '@/components/edges/DataEdge';
-import type {PortType} from '@/lib/schema';
+import type {PortType} from '@/core/schema';
 
 import type {Meta, StoryObj} from '@storybook/react-vite';
 

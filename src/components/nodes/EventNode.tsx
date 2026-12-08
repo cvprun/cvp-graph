@@ -1,8 +1,8 @@
 import {memo} from 'react';
 
 import {useGraphI18n} from '@/i18n/useGraphI18n';
-import {resolveNodeLabel, resolvePortLabel} from '@/lib/i18n';
-import {getNodeDef} from '@/lib/registry';
+import {resolveNodeLabel, resolvePortLabel} from '@/core/i18n';
+import {getNodeDef} from '@/nodes/registry';
 import {useGraphEditor} from '@/store/graph-editor';
 import type {BlueprintNode as BlueprintNodeType} from '@/types/graph';
 

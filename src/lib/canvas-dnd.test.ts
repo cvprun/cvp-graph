@@ -8,7 +8,7 @@ import {
   VARIABLE_DRAG_MIME,
   type PendingPinDrop,
 } from '@/lib/canvas-dnd';
-import {getNodeDef} from '@/lib/registry';
+import {getNodeDef} from '@/nodes/registry';
 
 function transfer(entries: Record<string, string>) {
   return {getData: (type: string) => entries[type] ?? ''};

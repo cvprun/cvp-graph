@@ -4,7 +4,7 @@ import {useShallow} from 'zustand/react/shallow';
 
 import {useGraphI18n} from '@/i18n/useGraphI18n';
 import InlineSelectInput from '@/components/inputs/InlineSelectInput';
-import {PORT_COLORS} from '@/lib/schema';
+import {PORT_COLORS} from '@/core/schema';
 import {useGraphEditor} from '@/store/graph-editor';
 
 interface NodeVariableSelectProps {

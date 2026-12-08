@@ -10,11 +10,15 @@ import NodePalette from '@/components/editor/NodePalette';
 import VariablesPanel from '@/components/editor/VariablesPanel';
 import {GraphReadOnlyContext} from '@/components/read-only';
 import {useGraphI18n} from '@/i18n/useGraphI18n';
-import {hasDocumentChange} from '@/lib/document-change';
-import {getNodeDef} from '@/lib/registry';
-import {deserializeGraph, normalizeDocument, serializeGraph} from '@/lib/serialization';
+import {hasDocumentChange} from '@/core/document-change';
+import {getNodeDef} from '@/nodes/registry';
+import {
+  deserializeGraph,
+  normalizeDocument,
+  serializeGraph,
+} from '@/core/serialization';
 import {useGraphEditor} from '@/store/graph-editor';
-import type {GraphDocumentBody} from '@/types/document';
+import type {GraphDocumentBody} from '@/core/document';
 import {cn} from '@/ui/cn';
 
 // 패널 크기 저장 키는 graph.cvp.run(과 app.cvp.run)과 같다.

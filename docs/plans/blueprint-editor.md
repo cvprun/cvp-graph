@@ -39,7 +39,7 @@ phase 하나를 아래 순서로 끝낸 다음에 다음 phase 로 간다.
 ## 진행 상황
 
 - [x] 0. 목업 정리
-- [ ] 1. 엔진 쪽을 층으로 옮긴다
+- [x] 1. 엔진 쪽을 층으로 옮긴다
 - [ ] 2. 자동 정렬 자체 구현, elkjs 제거
 - [ ] 3. 노드 정의 · 등록부 · 호스트
 - [ ] 4. 문서 형식 v2
@@ -126,6 +126,8 @@ phase 하나를 아래 순서로 끝낸 다음에 다음 phase 로 간다.
 - 함수로 묶을 수 있는 것은 들어오는 실행선이 1개 이하이고 나가는 실행선이 1개 이하인 선택이다
 - 스레드에서 도는 함수 안의 중단점에서는 멈추지 않는다
 - 문서 바이트 상한(지금 1 MiB)은 phase 4 에서 5,000 노드 견본의 크기를 재고 다시 정한다
+- (phase 1) 기본 노드 레지스트리는 phase 3 에서 값으로 바뀔 때까지 `src/nodes/registry.ts` 에 둔다(`core` 가 `nodes`
+  를 가져오지 않게)
 
 ## 구조
 
@@ -309,16 +311,17 @@ export const kvGet = defineNode({
 
 동작은 그대로 두고 자리만 옮긴다. 엔진이 xyflow 의 타입에 기대지 않게 한다.
 
-- [ ] `src/core/` 로 옮긴다: `types/document.ts` 와 `lib/` 의 `schema` · `document-schema` · `serialization` ·
-      `registry` · `validation` · `variables` · `i18n` · `document-change`
-- [ ] `src/lib/nodes/` 를 `src/nodes/` 로, `src/lib/engine.ts` 를 `src/runtime/` 으로 옮긴다
-- [ ] `core` 에 xyflow 에 기대지 않는 그래프 모델(노드 · 연결선)을 두고 엔진 · 검증 · 직렬화가 그것만 쓰게 한다
-- [ ] xyflow 타입은 지금의 편집기 쪽(`src/types/graph.ts`)에만 남긴다
-- [ ] ESLint 와 `src/boundary.test.ts` 에 층 규칙을 더한다(`core` · `nodes` · `runtime` 은 React · DOM · xyflow 를
+- [x] `src/core/` 로 옮긴다: `types/document.ts` 와 `lib/` 의 `schema` · `document-schema` · `serialization` ·
+      `validation` · `variables` · `i18n` · `document-change`. 변환 표(`findConversion`)도 `core/conversions.ts` 로
+      옮긴다. 기본 노드를 담는 레지스트리는 노드를 가져와야 하므로 phase 3 까지 `src/nodes/registry.ts` 에 둔다
+- [x] `src/lib/nodes/` 를 `src/nodes/` 로, `src/lib/engine.ts` 를 `src/runtime/` 으로 옮긴다
+- [x] `core` 에 xyflow 에 기대지 않는 그래프 모델(노드 · 연결선)을 두고 엔진 · 검증 · 직렬화가 그것만 쓰게 한다
+- [x] xyflow 타입은 지금의 편집기 쪽(`src/types/graph.ts`)에만 남긴다
+- [x] ESLint 와 `src/boundary.test.ts` 에 층 규칙을 더한다(`core` · `nodes` · `runtime` 은 React · DOM · xyflow 를
       타입으로도 가져오지 않는다)
-- [ ] `scripts/build-lib.mjs` · Storybook · 시험 설정의 경로를 고친다
-- [ ] 공개 내보내기(`src/index.ts` · `src/engine.ts`)의 이름은 그대로 둔다
-- [ ] CLAUDE.md 의 "경계"와 안내서의 경로를 고친다
+- [x] `scripts/build-lib.mjs` · Storybook · 시험 설정의 경로를 고친다
+- [x] 공개 내보내기(`src/index.ts` · `src/engine.ts`)의 이름은 그대로 둔다
+- [x] CLAUDE.md 의 "경계"와 안내서의 경로를 고친다
 
 추가 점검: `./check-all.sh`
 

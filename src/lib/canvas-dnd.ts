@@ -1,6 +1,6 @@
-import {areTypesCompatible} from '@/lib/validation';
+import {areTypesCompatible} from '@/core/validation';
 
-import type {NodeDef, PortType} from '@/lib/schema';
+import type {NodeDef, PortType} from '@/core/schema';
 import type {Connection} from '@xyflow/react';
 
 /** 팔레트에서 캔버스로 노드를 끌어 놓을 때 쓰는 drag payload MIME. */

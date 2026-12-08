@@ -38,8 +38,8 @@ import {
   readCanvasDropPayload,
   type PendingPinDrop,
 } from '@/lib/canvas-dnd';
-import {getNodeDef} from '@/lib/registry';
-import {isValidConnection} from '@/lib/validation';
+import {getNodeDef} from '@/nodes/registry';
+import {isValidConnection} from '@/core/validation';
 import {useGraphEditor} from '@/store/graph-editor';
 import type {BlueprintEdge as BlueprintEdgeT} from '@/types/graph';
 

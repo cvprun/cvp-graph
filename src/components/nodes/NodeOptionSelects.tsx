@@ -2,8 +2,8 @@ import {memo, useCallback} from 'react';
 
 import {useGraphI18n} from '@/i18n/useGraphI18n';
 import InlineSelectInput from '@/components/inputs/InlineSelectInput';
-import {resolveChoiceLabel, resolveOptionLabel} from '@/lib/i18n';
-import type {NodeOptionDef} from '@/lib/schema';
+import {resolveChoiceLabel, resolveOptionLabel} from '@/core/i18n';
+import type {NodeOptionDef} from '@/core/schema';
 import {useGraphEditor} from '@/store/graph-editor';
 
 interface NodeOptionSelectsProps {

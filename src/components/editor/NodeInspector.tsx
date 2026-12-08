@@ -13,9 +13,9 @@ import {
   resolveNodeDescription,
   resolveNodeLabel,
   resolvePortLabel,
-} from '@/lib/i18n';
-import {getNodeDef} from '@/lib/registry';
-import type {PortDef} from '@/lib/schema';
+} from '@/core/i18n';
+import {getNodeDef} from '@/nodes/registry';
+import type {PortDef} from '@/core/schema';
 import {useGraphEditor} from '@/store/graph-editor';
 
 function formatValue(value: unknown): string {

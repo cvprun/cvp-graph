@@ -9,11 +9,11 @@ import {
 import {temporal} from 'zundo';
 import {create} from 'zustand';
 
-import {findDefaultEntries, GraphEngine} from '@/lib/engine';
-import {findConversion} from '@/lib/nodes/cast';
-import {getNodeDef} from '@/lib/registry';
-import {portTypeToEdgeType, shapeToNodeType, type PortType} from '@/lib/schema';
-import {isValidConnection} from '@/lib/validation';
+import {findDefaultEntries, GraphEngine} from '@/runtime/engine';
+import {findConversion} from '@/nodes/cast';
+import {getNodeDef} from '@/nodes/registry';
+import {portTypeToEdgeType, shapeToNodeType, type PortType} from '@/core/schema';
+import {isValidConnection} from '@/core/validation';
 import type {
   BlueprintEdge,
   BlueprintNode,

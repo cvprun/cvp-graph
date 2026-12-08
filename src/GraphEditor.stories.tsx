@@ -3,7 +3,7 @@ import {useState} from 'react';
 import {fn} from 'storybook/test';
 
 import GraphEditor from '@/GraphEditor';
-import type {GraphDocumentBody} from '@/types/document';
+import type {GraphDocumentBody} from '@/core/document';
 
 import type {Meta, StoryObj} from '@storybook/react-vite';
 

@@ -17,6 +17,38 @@ const GUIDE = 'docs/guides/demo-app.md 를 본다.';
  */
 const COMPILER_EXCEPTIONS = [];
 
+const LIBRARY_PATTERNS = [
+  {regex: '^~/', message: `라이브러리는 데모 앱(~/…)을 가져오지 않는다. ${GUIDE}`},
+  {
+    regex: '^@cvprun/graph(/|$)',
+    message: `라이브러리 안에서는 패키지 이름 대신 @/… 를 쓴다. ${GUIDE}`,
+  },
+  {
+    regex: '^\\.\\.?/',
+    message: `라이브러리 안에서는 상대 경로 대신 @/… 를 쓴다. ${GUIDE}`,
+  },
+];
+
+const LAYER_GUIDE = 'docs/plans/blueprint-editor.md 의 "구조"를 본다.';
+
+/** 엔진 쪽 층과 그 층이 가져올 수 있는 src/ 의 폴더. src/boundary.test.ts 의 `LAYERS` 와 같다. */
+const LAYERS = [
+  {dir: 'core', allowed: ['core']},
+  {dir: 'nodes', allowed: ['core', 'nodes']},
+  {dir: 'runtime', allowed: ['core', 'runtime']},
+];
+
+/** 엔진 쪽 층이 타입으로도 가져오지 않는 패키지. */
+const UI_PACKAGES = [
+  'react',
+  'react-dom',
+  'react-i18next',
+  '@xyflow/react',
+  'zustand',
+  'zundo',
+  'elkjs',
+];
+
 export default defineConfig([
   globalIgnores([
     'dist',
@@ -75,28 +107,32 @@ export default defineConfig([
   // 라이브러리: 자기 src/(@/…)와 npm 패키지만 가져온다.
   {
     files: ['src/**/*.{ts,tsx}'],
+    rules: {'no-restricted-imports': ['error', {patterns: LIBRARY_PATTERNS}]},
+  },
+  // 엔진 쪽 층(docs/plans/blueprint-editor.md 의 "구조"): 위 층은 아래 층만 가져오고, 화면 라이브러리는 타입으로도
+  // 가져오지 않는다. 시험 파일은 뺀다.
+  ...LAYERS.map(({dir, allowed}) => ({
+    files: [`src/${dir}/**/*.{ts,tsx}`],
+    ignores: ['src/**/*.test.{ts,tsx}'],
     rules: {
       'no-restricted-imports': [
         'error',
         {
+          paths: UI_PACKAGES.map(name => ({
+            name,
+            message: `src/${dir}/ 는 화면 라이브러리를 가져오지 않는다. ${LAYER_GUIDE}`,
+          })),
           patterns: [
+            ...LIBRARY_PATTERNS,
             {
-              regex: '^~/',
-              message: `라이브러리는 데모 앱(~/…)을 가져오지 않는다. ${GUIDE}`,
-            },
-            {
-              regex: '^@cvprun/graph(/|$)',
-              message: `라이브러리 안에서는 패키지 이름 대신 @/… 를 쓴다. ${GUIDE}`,
-            },
-            {
-              regex: '^\\.\\.?/',
-              message: `라이브러리 안에서는 상대 경로 대신 @/… 를 쓴다. ${GUIDE}`,
+              regex: `^@/(?!(${allowed.join('|')})(/|$))`,
+              message: `src/${dir}/ 는 ${allowed.map(a => `@/${a}`).join(' · ')} 만 가져온다. ${LAYER_GUIDE}`,
             },
           ],
         },
       ],
     },
-  },
+  })),
   // 데모 앱: 자기 demo/(~/…)와 라이브러리의 공개 진입점(패키지 이름) · npm 패키지만 가져온다.
   {
     files: ['demo/**/*.{ts,tsx}'],

@@ -4,7 +4,7 @@ import {afterAll, beforeAll, beforeEach, describe, expect, it} from 'vitest';
 
 import i18n from 'i18next';
 import NodeOptionSelects from '@/components/nodes/NodeOptionSelects';
-import type {NodeOptionDef} from '@/lib/schema';
+import type {NodeOptionDef} from '@/core/schema';
 import {useGraphEditor} from '@/store/graph-editor';
 
 const OPTIONS: NodeOptionDef[] = [

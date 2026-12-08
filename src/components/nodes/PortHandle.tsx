@@ -4,10 +4,10 @@ import {Handle, Position, useConnection} from '@xyflow/react';
 
 import DataPinIcon from '@/components/nodes/DataPinIcon';
 import ExecPinIcon from '@/components/nodes/ExecPinIcon';
-import {getNodeDef} from '@/lib/registry';
-import {PORT_COLORS} from '@/lib/schema';
-import type {PortDef, PortType} from '@/lib/schema';
-import {areTypesCompatible} from '@/lib/validation';
+import {getNodeDef} from '@/nodes/registry';
+import {PORT_COLORS} from '@/core/schema';
+import type {PortDef, PortType} from '@/core/schema';
+import {areTypesCompatible} from '@/core/validation';
 
 interface PortHandleProps {
   port: PortDef;

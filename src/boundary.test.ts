@@ -345,3 +345,53 @@ describe('engine entry', () => {
     expect(offenders.map(file => relative(REPO_DIR, file))).toEqual([]);
   });
 });
+
+/**
+ * 엔진 쪽 층과 그 층이 가져올 수 있는 src/ 의 폴더(docs/plans/blueprint-editor.md 의 "구조"). eslint.config.js 의
+ * `LAYERS` 와 같다. 시험 파일은 빼고, 타입 전용 가져오기도 센다.
+ */
+const LAYERS: readonly {dir: string; allowed: readonly string[]}[] = [
+  {dir: 'core', allowed: ['core']},
+  {dir: 'nodes', allowed: ['core', 'nodes']},
+  {dir: 'runtime', allowed: ['core', 'runtime']},
+];
+
+/** 엔진 쪽 층이 타입으로도 가져오지 않는 패키지. */
+const UI_PACKAGES = new Set([
+  'react',
+  'react-dom',
+  'react-i18next',
+  '@xyflow/react',
+  'zustand',
+  'zundo',
+  'elkjs',
+]);
+
+function packageName(path: string): string {
+  const parts = path.split('/');
+  return path.startsWith('@') ? parts.slice(0, 2).join('/') : parts[0];
+}
+
+describe('engine layers', () => {
+  for (const {dir, allowed} of LAYERS) {
+    it(`src/${dir}/ imports only ${allowed.map(a => `@/${a}`).join(', ')} and no UI package`, () => {
+      const files = sourceFiles(join(REPO_DIR, 'src', dir)).filter(
+        file => !/\.test\.tsx?$/.test(file)
+      );
+      expect(files.length).toBeGreaterThan(0);
+      const offenders: string[] = [];
+      for (const file of files) {
+        for (const spec of importSpecifiers(readFileSync(file, 'utf8'))) {
+          const bad = spec.path.startsWith('@/')
+            ? !allowed.some(
+                a => spec.path === `@/${a}` || spec.path.startsWith(`@/${a}/`)
+              )
+            : UI_PACKAGES.has(packageName(spec.path));
+          if (bad)
+            offenders.push(`${relative(REPO_DIR, file)}:${spec.line} ${spec.path}`);
+        }
+      }
+      expect(offenders).toEqual([]);
+    });
+  }
+});

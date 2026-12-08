@@ -1,31 +1,17 @@
-import type {PortType} from '@/lib/schema';
-import type {GraphVariable, SerializedEdge, SerializedNode} from '@/types/document';
+import type {GraphVariable, SerializedEdge, SerializedNode} from '@/core/document';
+import type {ExecutionLogEntry, GraphEdgeData, GraphNodeData} from '@/core/graph';
 
 import type {Edge, Node} from '@xyflow/react';
 
 /**
- * 편집기(xyflow)의 노드 · 연결선 타입. 저장 형식(`SerializedNode` · `SerializedEdge` · `GraphVariable`)은
- * `@/types/document` 에 있고 여기서 다시 내보낸다.
+ * 편집기(xyflow)의 노드 · 연결선 타입. 엔진이 다루는 모델(`@/core/graph`)을 xyflow 의 타입으로 넓힌 것이다.
+ * 저장 형식(`SerializedNode` · `SerializedEdge` · `GraphVariable`)은 `@/core/document` 에 있고 여기서 다시
+ * 내보낸다.
  */
-export type {GraphVariable, SerializedEdge, SerializedNode};
+export type {ExecutionLogEntry, GraphVariable, SerializedEdge, SerializedNode};
 
-export interface BlueprintNodeData extends Record<string, unknown> {
-  kind: string;
-  values: Record<string, unknown>;
-  label?: string;
-  collapsed?: boolean;
-}
-
-export interface BlueprintEdgeData extends Record<string, unknown> {
-  portType: PortType;
-}
+export type BlueprintNodeData = GraphNodeData;
+export type BlueprintEdgeData = GraphEdgeData;
 
 export type BlueprintNode = Node<BlueprintNodeData>;
 export type BlueprintEdge = Edge<BlueprintEdgeData>;
-
-export interface ExecutionLogEntry {
-  nodeId: string;
-  message: string;
-  level: 'info' | 'warn' | 'error';
-  timestamp: number;
-}
