@@ -1,7 +1,8 @@
 import {describe, expect, it} from 'vitest';
 
 import {getNodeDef} from '@/nodes/registry';
-import type {BlueprintEdge, BlueprintNode, GraphVariable} from '@/types/graph';
+import type {GraphEdge, GraphNode} from '@/core/graph';
+import type {GraphVariable} from '@/core/document';
 
 import {
   deserializeGraph,
@@ -27,7 +28,7 @@ describe('serialization', () => {
   });
 
   it('serializes and deserializes nodes with default data', () => {
-    const nodes: BlueprintNode[] = [
+    const nodes: GraphNode[] = [
       {
         id: 'n1',
         type: 'event',
@@ -58,7 +59,7 @@ describe('serialization', () => {
   });
 
   it('preserves exec edges with portType and restores type=exec', () => {
-    const edges: BlueprintEdge[] = [
+    const edges: GraphEdge[] = [
       {
         id: 'e1',
         source: 'n1',
@@ -85,7 +86,7 @@ describe('serialization', () => {
   });
 
   it('restores data edges with type=data based on portType', () => {
-    const edges: BlueprintEdge[] = [
+    const edges: GraphEdge[] = [
       {
         id: 'e2',
         source: 'n1',
@@ -114,7 +115,7 @@ describe('serialization', () => {
   });
 
   it('preserves size and parentId (comment nodes)', () => {
-    const nodes: BlueprintNode[] = [
+    const nodes: GraphNode[] = [
       {
         id: 'c1',
         type: 'comment',
@@ -251,7 +252,7 @@ describe('serializeGraph with a base document', () => {
       ],
       variables: [],
     });
-    const nodes: BlueprintNode[] = [
+    const nodes: GraphNode[] = [
       {
         id: 'n1',
         type: 'event',
@@ -269,7 +270,7 @@ describe('serializeGraph with a base document', () => {
   });
 
   it('writes and reads skipped nodes', () => {
-    const nodes: BlueprintNode[] = [
+    const nodes: GraphNode[] = [
       {
         id: 'n1',
         type: 'blueprint',

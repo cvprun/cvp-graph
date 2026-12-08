@@ -362,11 +362,15 @@ const UI_PACKAGES = new Set([
   'react',
   'react-dom',
   'react-i18next',
-  '@xyflow/react',
   'zustand',
-  'zundo',
   'elkjs',
 ]);
+
+/** 편집기 층과 그 층이 가져올 수 있는 src/ 의 폴더. eslint.config.js 의 `EDITOR_LAYER` 와 같다. */
+const EDITOR_LAYER = {
+  dir: 'editor',
+  allowed: ['core', 'nodes', 'runtime', 'codegen', 'editor', 'i18n', 'ui'],
+};
 
 function packageName(path: string): string {
   const parts = path.split('/');
@@ -395,4 +399,38 @@ describe('engine layers', () => {
       expect(offenders).toEqual([]);
     });
   }
+});
+
+describe('editor layer', () => {
+  it(`src/editor/ imports only ${EDITOR_LAYER.allowed.map(a => `@/${a}`).join(', ')}`, () => {
+    const files = sourceFiles(join(REPO_DIR, 'src', EDITOR_LAYER.dir)).filter(
+      file => !/\.test\.tsx?$/.test(file)
+    );
+    expect(files.length).toBeGreaterThan(0);
+    const offenders: string[] = [];
+    for (const file of files) {
+      for (const spec of importSpecifiers(readFileSync(file, 'utf8'))) {
+        if (!spec.path.startsWith('@/')) continue;
+        const ok = EDITOR_LAYER.allowed.some(
+          a => spec.path === `@/${a}` || spec.path.startsWith(`@/${a}/`)
+        );
+        if (!ok)
+          offenders.push(`${relative(REPO_DIR, file)}:${spec.line} ${spec.path}`);
+      }
+    }
+    expect(offenders).toEqual([]);
+  });
+
+  it('no engine layer imports the editor', () => {
+    const offenders: string[] = [];
+    for (const dir of ['core', 'nodes', 'runtime', 'codegen']) {
+      for (const file of sourceFiles(join(REPO_DIR, 'src', dir))) {
+        for (const spec of importSpecifiers(readFileSync(file, 'utf8'))) {
+          if (spec.path === '@/editor' || spec.path.startsWith('@/editor/'))
+            offenders.push(`${relative(REPO_DIR, file)}:${spec.line} ${spec.path}`);
+        }
+      }
+    }
+    expect(offenders).toEqual([]);
+  });
 });

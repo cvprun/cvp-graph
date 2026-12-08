@@ -1,16 +1,18 @@
 import {describe, expect, it} from 'vitest';
 
 import type {PortType} from '@/core/schema';
-import type {BlueprintEdge, BlueprintNode, GraphVariable} from '@/types/graph';
+import type {GraphEdge, GraphNode} from '@/core/graph';
+import type {GraphVariable} from '@/core/document';
 
-import {GraphEngine} from '@/runtime/engine';
-import {getNodeDef} from '@/nodes/registry';
+import type {EngineHooks} from '@/runtime/engine';
+import {createRuntime} from '@/runtime/engine';
+import {baseNodes} from '@/nodes';
 
 function node(
   id: string,
   kind: string,
   values: Record<string, unknown> = {}
-): BlueprintNode {
+): GraphNode {
   return {
     id,
     type: 'blueprint',
@@ -26,7 +28,7 @@ function edge(
   target: string,
   targetHandle: string,
   portType: PortType = 'exec'
-): BlueprintEdge {
+): GraphEdge {
   return {
     id,
     source,
@@ -38,11 +40,21 @@ function edge(
   };
 }
 
+/** 이벤트 그래프의 노드 · 연결선을 `createRuntime` 으로 돌린다. */
 function newEngine() {
-  return new GraphEngine(getNodeDef);
+  const runtime = createRuntime({nodes: baseNodes});
+  return {
+    execute: (
+      nodes: GraphNode[],
+      edges: GraphEdge[],
+      variables: GraphVariable[],
+      entry: string | string[],
+      hooks: EngineHooks = {}
+    ) => runtime.run({nodes, edges, variables}, {...hooks, entry}),
+  };
 }
 
-describe('GraphEngine', () => {
+describe('runtime', () => {
   it('runs OnStart → Print and captures log', async () => {
     const nodes = [
       node('s', 'event/on-start'),

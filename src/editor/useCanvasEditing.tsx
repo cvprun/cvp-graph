@@ -30,7 +30,7 @@ import {
 } from '@/editor/document-ops';
 import {curveCrosses, snapRect, type Guide} from '@/editor/snap';
 import type {EditorStore} from '@/editor/store';
-import {NODE_DRAG_MIME, VARIABLE_DRAG_MIME} from '@/lib/canvas-dnd';
+import {NODE_DRAG_MIME, VARIABLE_DRAG_MIME} from '@/editor/canvas-dnd';
 
 /**
  * 새 캔버스의 기본 편집: 고르기(누르기 · Shift · 상자 · Ctrl A) · 끌어 옮기기(프레임은 안의 노드와 함께) · 잇기 ·

@@ -4,7 +4,7 @@ import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
 import type {GraphDocument} from '@/core/document';
 import {defineNode, t} from '@/core/define-node';
 import type {NodeDef} from '@/core/schema';
-import GraphEditorNext from '@/editor/GraphEditorNext';
+import GraphEditor from '@/editor/GraphEditor';
 import {baseNodes} from '@/nodes';
 
 // 화면 = 세계 + (100, 100).
@@ -129,11 +129,11 @@ beforeEach(() => {
 afterEach(() => vi.restoreAllMocks());
 
 async function setup(doc: GraphDocument, nodes?: readonly NodeDef[]) {
-  render(<GraphEditorNext graphKey="g" initialDocument={doc} nodes={nodes} />);
+  render(<GraphEditor graphKey="g" initialDocument={doc} nodes={nodes} />);
   await act(async () => {
     await new Promise(resolve => setTimeout(resolve, 20));
   });
-  const canvas = screen.getByTestId('graph-canvas-next');
+  const canvas = screen.getByTestId('graph-canvas');
   const click = (p: {clientX: number; clientY: number}, extra = {}) => {
     fireEvent.pointerDown(canvas, {button: 0, pointerId: 1, ...p, ...extra});
     fireEvent.pointerUp(canvas, {pointerId: 1, ...p});

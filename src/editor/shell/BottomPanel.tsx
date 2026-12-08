@@ -1,7 +1,7 @@
 import {AlertTriangle, CircleX} from 'lucide-react';
 import {useStore} from 'zustand';
 
-import {ExecutionLogView} from '@/components/editor/ExecutionLog';
+import {ExecutionLogView} from '@/editor/shell/ExecutionLog';
 import type {GraphIssue} from '@/core/issues';
 import type {RunStore} from '@/editor/run-store';
 import {

@@ -40,15 +40,16 @@ const LAYERS = [
 ];
 
 /** 엔진 쪽 층이 타입으로도 가져오지 않는 패키지. */
-const UI_PACKAGES = [
-  'react',
-  'react-dom',
-  'react-i18next',
-  '@xyflow/react',
-  'zustand',
-  'zundo',
-  'elkjs',
-];
+const UI_PACKAGES = ['react', 'react-dom', 'react-i18next', 'zustand', 'elkjs'];
+
+/**
+ * 편집기 층(src/editor/): 엔진 쪽 층 · 문구 · 화면 부품 · 자기 것만 가져온다. 화면 라이브러리는 된다. 엔진 쪽 층은
+ * 편집기를 가져오지 못한다(위의 `LAYERS`). src/boundary.test.ts 의 `EDITOR_LAYER` 와 같다.
+ */
+const EDITOR_LAYER = {
+  dir: 'editor',
+  allowed: ['core', 'nodes', 'runtime', 'codegen', 'editor', 'i18n', 'ui'],
+};
 
 export default defineConfig([
   globalIgnores([
@@ -134,6 +135,24 @@ export default defineConfig([
       ],
     },
   })),
+  {
+    files: [`src/${EDITOR_LAYER.dir}/**/*.{ts,tsx}`],
+    ignores: ['src/**/*.test.{ts,tsx}'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            ...LIBRARY_PATTERNS,
+            {
+              regex: `^@/(?!(${EDITOR_LAYER.allowed.join('|')})(/|$))`,
+              message: `src/editor/ 는 ${EDITOR_LAYER.allowed.map(a => `@/${a}`).join(' · ')} 만 가져온다. ${LAYER_GUIDE}`,
+            },
+          ],
+        },
+      ],
+    },
+  },
   // 데모 앱: 자기 demo/(~/…)와 라이브러리의 공개 진입점(패키지 이름) · npm 패키지만 가져온다.
   {
     files: ['demo/**/*.{ts,tsx}'],

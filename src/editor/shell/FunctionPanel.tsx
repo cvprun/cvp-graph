@@ -3,8 +3,8 @@ import {useMemo} from 'react';
 import {ArrowDown, ArrowUp, Copy, Plus, Trash2} from 'lucide-react';
 import {useStore} from 'zustand';
 
-import {VariablesList} from '@/components/editor/VariablesPanel';
-import InlineSelectInput from '@/components/inputs/InlineSelectInput';
+import {VariablesList} from '@/editor/shell/VariablesList';
+import InlineSelectInput from '@/editor/inputs/InlineSelectInput';
 import type {FunctionPin, GraphFunction, GraphPortType} from '@/core/document';
 import type {SignatureChange} from '@/core/functions';
 import type {NodeDef} from '@/core/schema';

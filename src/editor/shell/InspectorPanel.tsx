@@ -3,10 +3,10 @@ import {useMemo} from 'react';
 import {Check, X} from 'lucide-react';
 import {useStore} from 'zustand';
 
-import InlineBoolInput from '@/components/inputs/InlineBoolInput';
-import InlineFloatInput from '@/components/inputs/InlineFloatInput';
-import InlineSelectInput from '@/components/inputs/InlineSelectInput';
-import InlineStringInput from '@/components/inputs/InlineStringInput';
+import InlineBoolInput from '@/editor/inputs/InlineBoolInput';
+import InlineFloatInput from '@/editor/inputs/InlineFloatInput';
+import InlineSelectInput from '@/editor/inputs/InlineSelectInput';
+import InlineStringInput from '@/editor/inputs/InlineStringInput';
 import type {GraphDocument, SerializedNode} from '@/core/document';
 import {calledFunctionId} from '@/core/functions';
 import type {RuntimeHost} from '@/core/host';

@@ -5,8 +5,6 @@ import {act, render, screen, waitFor} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import {afterEach, describe, expect, it, vi} from 'vitest';
 
-import {useGraphEditor} from '@cvprun/graph';
-
 import App from '~/App';
 import {setTheme} from '~/chrome/theme';
 import {i18n} from '~/i18n';
@@ -22,6 +20,13 @@ const HELLO = {
   variables: [],
   viewport: {x: 0, y: 0, zoom: 1},
 };
+
+/** 팔레트에서 두 번 눌러 시작 이벤트를 더한다. */
+async function addStartNode(user: ReturnType<typeof userEvent.setup>) {
+  await user.dblClick(
+    document.querySelector('[data-node-kind="event/on-start"]') as HTMLElement
+  );
+}
 
 function jsonFile(name: string, body: unknown): File {
   return new File([JSON.stringify(body)], name, {type: 'application/json'});
@@ -99,7 +104,7 @@ describe('App', () => {
     );
     expect(await screen.findByTestId('graph-editor')).toBeInTheDocument();
     expect(screen.getByRole('textbox', {name: '그래프 이름'})).toHaveValue('hello');
-    expect(useGraphEditor.getState().nodes.map(n => n.id)).toEqual(['start', 'print']);
+    expect(screen.getByTestId('status-bar')).toHaveTextContent('노드 2');
     expect(await screen.findByText('그래프를 열었습니다: hello')).toBeInTheDocument();
   });
 
@@ -135,7 +140,7 @@ describe('App', () => {
     const indicator = await screen.findByTestId('dirty-indicator');
     expect(indicator).toHaveTextContent('변경 없음');
 
-    act(() => useGraphEditor.getState().addNode('event/on-start', {x: 0, y: 0}));
+    await addStartNode(user);
     expect(indicator).toHaveTextContent('내보내지 않은 변경');
     expect(graphStore.getState().graph?.document.graphs[0].nodes).toHaveLength(1);
 
@@ -152,7 +157,7 @@ describe('App', () => {
     render(<App />);
     await user.click(screen.getByRole('button', {name: '빈 그래프로 시작'}));
     await screen.findByTestId('graph-editor');
-    act(() => useGraphEditor.getState().addNode('event/on-start', {x: 0, y: 0}));
+    await addStartNode(user);
     const key = graphStore.getState().graph?.key;
 
     await user.click(screen.getByRole('button', {name: '새 그래프'}));
@@ -167,7 +172,7 @@ describe('App', () => {
     await user.click(await screen.findByRole('button', {name: '바꾸기'}));
     expect(graphStore.getState().graph?.key).not.toBe(key);
     expect(graphStore.getState().dirty).toBe(false);
-    expect(useGraphEditor.getState().nodes).toEqual([]);
+    expect(screen.getByTestId('status-bar')).toHaveTextContent('노드 0');
   });
 
   it('opens a sample from its card and from the top bar', async () => {
@@ -184,7 +189,7 @@ describe('App', () => {
     expect(await screen.findByTestId('graph-editor')).toBeInTheDocument();
     expect(fetch).toHaveBeenCalledWith('/samples/hello.graph.json');
     expect(screen.getByRole('textbox', {name: '그래프 이름'})).toHaveValue('Hello');
-    expect(useGraphEditor.getState().nodes).toHaveLength(3);
+    expect(screen.getByTestId('status-bar')).toHaveTextContent('노드 3');
 
     await user.selectOptions(
       screen.getByRole('combobox', {name: '견본 열기'}),

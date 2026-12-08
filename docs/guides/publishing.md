@@ -5,11 +5,12 @@
 `npm run build:lib`(`scripts/build-lib.mjs`)가 `dist-lib/` 를 만든다.
 
 1. JS: vite lib 모드(`vite.lib.config.ts`). 진입점은 `package.json` 의 `exports` 를 따르고(`"./x"` → `src/x.ts`),
-   `dependencies` · `peerDependencies` 는 묶지 않는다
+   `dependencies` · `peerDependencies` 는 묶지 않는다. 편집기는 코드 생성 모듈을 내보내기 창을 열 때 `import()` 로
+   읽으므로 `index.js` 는 `codegen.js` 를 늦게 가져온다
 2. 타입 선언: `tsc -p tsconfig.lib.json`. 선언 파일의 `@/…` 별칭을 상대 경로로 바꾸고 Node ESM 이 읽도록 `.js`
    확장자(폴더면 `/index.js`)를 붙인다
 3. CSS: `style.css`(Tailwind CLI 로 컴파일, Tailwind 를 쓰지 않는 소비자용) · `theme.css`(Tailwind v4 원본,
-   Tailwind 를 쓰는 소비자가 자기 CSS 에서 가져온다)
+   Tailwind 를 쓰는 소비자가 자기 CSS 에서 가져온다). 캔버스는 직접 그리므로 다른 패키지의 CSS 는 들지 않는다
 
 ## 점검
 

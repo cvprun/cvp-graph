@@ -4,10 +4,8 @@ import {join} from 'node:path';
 import {describe, expect, it} from 'vitest';
 
 import {
-  deserializeGraph,
-  findDefaultEntries,
-  getNodeDef,
-  GraphEngine,
+  baseNodes,
+  createRuntime,
   graphDocumentSchema,
   normalizeDocument,
 } from '@cvprun/graph/engine';
@@ -41,17 +39,9 @@ describe('demo samples', () => {
   });
 
   it.each(DEMO_SAMPLES)('$id runs to the expected last log line', async sample => {
-    const {nodes, edges, variables} = deserializeGraph(
-      normalizeDocument(read(sample.file)),
-      getNodeDef
-    );
     // 편집기가 실행 단추로 하는 것과 같다: 시작 이벤트마다 실행한다.
-    const entries = findDefaultEntries(nodes).map(n => n.id);
-    const result = await new GraphEngine(getNodeDef).execute(
-      nodes,
-      edges,
-      variables,
-      entries
+    const result = await createRuntime({nodes: baseNodes}).run(
+      normalizeDocument(read(sample.file))
     );
     expect(result.error).toBeUndefined();
     expect(result.logs.at(-1)?.message).toBe(LAST_LOG[sample.id]);

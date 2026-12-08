@@ -2,12 +2,7 @@ import type {GraphDocument, GraphDocumentV1, GraphVariable} from '@/core/documen
 import type {GraphEdge, GraphNode} from '@/core/graph';
 import {resolveHost, type ResolvedHost, type RuntimeHost} from '@/core/host';
 import {validateDocument, validateGraph, type GraphIssue} from '@/core/issues';
-import {
-  createNodeRegistry,
-  lookupOf,
-  type NodeLookup,
-  type NodeRegistry,
-} from '@/core/registry';
+import {createNodeRegistry, type NodeRegistry} from '@/core/registry';
 import type {NodeDef} from '@/core/schema';
 import {
   deserializeBody,
@@ -54,40 +49,6 @@ export function findDefaultEntries<N extends GraphNode>(nodes: N[]): N[] {
 
 export function findCustomEvents<N extends GraphNode>(nodes: N[]): N[] {
   return nodes.filter(n => n.data.kind === 'event/custom');
-}
-
-/**
- * 옛 실행 API. `createRuntime` 위의 얇은 층이다. 노드는 `getDef` 함수나 등록부로, 호스트는 두 번째 인자로 받는다.
- */
-export class GraphEngine {
-  private readonly lookup: (kind: string) => NodeDef | undefined;
-  private readonly host: ResolvedHost;
-
-  constructor(nodes: NodeLookup, host: RuntimeHost = {}) {
-    this.lookup = lookupOf(nodes);
-    this.host = resolveHost(host);
-  }
-
-  execute(
-    nodes: GraphNode[],
-    edges: GraphEdge[],
-    variables: GraphVariable[],
-    entry: string | string[],
-    hooks: EngineHooks = {},
-    functions: readonly FunctionModel[] = []
-  ): Promise<EngineResult> {
-    const interpreter = new Interpreter({
-      lookup: this.lookup,
-      host: this.host,
-      hooks,
-      variables,
-      functions,
-    });
-    return interpreter.execute(
-      indexGraph(nodes, edges),
-      Array.isArray(entry) ? entry : [entry]
-    );
-  }
 }
 
 /** 실행할 그래프: 실행 모델(노드 · 연결선 · 변수)이나 저장 형식의 문서(버전 1 · 2). */

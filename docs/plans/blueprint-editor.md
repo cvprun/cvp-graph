@@ -60,7 +60,7 @@ phase 하나를 아래 순서로 끝낸 다음에 다음 phase 로 간다.
 - [x] 19. 실행과 디버그 화면
 - [x] 20. 함수 화면
 - [x] 21. 내보내기 화면과 병렬 화면
-- [ ] 22. 교체: React Flow 제거
+- [x] 22. 교체: React Flow 제거
 - [ ] 23. 성능 기준
 - [ ] 24. 견본 · 문서 · 버전
 
@@ -131,6 +131,18 @@ phase 하나를 아래 순서로 끝낸 다음에 다음 phase 로 간다.
   비교에 걸린다. 지금의 편집기는 읽은 문서를 쥐고 `serializeGraph(model, base)` 로 `main` 만 바꿔 내보낸다
 - (phase 4) 스키마는 `version` 으로 가르는 합(버전 1 · 2)이다. 문서 타입의 이름은 `GraphDocument` 이고
   `GraphDocumentBody` 는 그 다른 이름으로 남긴다
+- (phase 22) 공개 진입점 `@cvprun/graph` 는 `GraphEditor` · 문구 묶음 · 자동 정렬과 엔진만 내보낸다. 옛 부품
+  (`GraphCanvas` · `NodeInspector` 등)과 모듈 수준 스토어(`useGraphEditor`) · `hasDocumentChange` 는 이어 내보내지 않는다.
+  편집 상태가 편집기마다 따로라 바깥에서 조립할 길이 없고, 저장 단추는 `onDocumentChange` 로 받은 문서로 한다
+- (phase 22) `GraphEngine` 얇은 층은 두지 않고 지웠다. 실행은 `createRuntime` 하나다. 레지스트리 함수(`getNodeDef` 등)는
+  기본 노드만 보는 고정된 것이 되고, 전역 레지스트리를 바꾸는 `setActiveNodeDefs` · `registerNodeDef` 는 지웠다
+- (phase 22) `colorMode` prop 을 지웠다. 캔버스는 `<html>` 의 `.dark` · `.light` 와 OS 설정을 스스로 따른다
+- (phase 22) 노드 팔레트 · 실행 로그 · 변수 목록 · 인라인 입력은 지우지 않고 `src/editor/` 아래로 옮겨 이어 쓴다. 스토어를
+  읽던 부분은 지우고 값과 콜백을 받는 부품만 남겼다. 쓰지 않게 된 `zundo` 의존성과 문구 · 화면 토큰도 함께 지웠다
+- (phase 22) 팔레트 · 변수를 끌 때 `effectAllowed` 를 `copy` 로 둔다. 캔버스가 `dropEffect = 'copy'` 를 두므로
+  `move` 면 브라우저가 놓기를 받지 않는다(E2E 에서 찾았다)
+- (phase 22) 편집기 층(`src/editor/`)은 `@/core` · `@/nodes` · `@/runtime` · `@/codegen` · `@/i18n` · `@/ui` 와 자기 것만
+  가져오고, 엔진 쪽 층은 `@/editor` 를 가져오지 못한다(ESLint · `src/boundary.test.ts`)
 - (phase 21) 내보내기 창은 편집기 위에 겹쳐 띄운다(Esc · 바깥 누르기로 닫는다). 코드 생성 모듈은 `import('@/codegen')`
   로 창을 열 때 읽는다(데모 · 라이브러리 모두 따로 떨어진 묶음). 주석 넣기는 `generateCode` 의 새 옵션
   `comments`(기본 true)이고, 끄면 주석 문장 · 함수 설명 · 원래 이름 주석을 뺀다(머리 주석은 남긴다)
@@ -749,15 +761,15 @@ export const kvGet = defineNode({
 
 ## Phase 22. 교체: React Flow 제거
 
-- [ ] `GraphEditor` 를 새 편집기로 바꾸고 임시 내보내기와 데모의 `?editor=next` 를 지운다
-- [ ] 옛 편집기를 지운다: `src/components/` · `src/store/` · `src/hooks/` · `src/types/graph.ts` · `src/lib/` 의 남은 파일
-- [ ] `@xyflow/react` 의존성을 지운다
-- [ ] CSS 에서 xyflow 것을 지우고 `style.css` · `theme.css` 를 다시 맞춘다
-- [ ] 공개 API 를 정리한다(부품의 이름, `GraphEngine` 얇은 층을 둘지)
-- [ ] ESLint 와 `src/boundary.test.ts` 에 `editor` 층 규칙을 더한다
-- [ ] E2E 를 새 캔버스에 맞춘다. 지금의 시나리오를 지키고 함수 만들기 · 중단점에서 멈추기 · 코드 내보내기를 더한다
-- [ ] Storybook 과 시험 설정에서 xyflow 것을 지운다
-- [ ] 안내서: `api.md` · `demo-app.md`(덩어리 크기 표) · `origin.md` · `publishing.md`
+- [x] `GraphEditor` 를 새 편집기로 바꾸고 임시 내보내기와 데모의 `?editor=next` 를 지운다
+- [x] 옛 편집기를 지운다: `src/components/` · `src/store/` · `src/hooks/` · `src/types/graph.ts` · `src/lib/` 의 남은 파일
+- [x] `@xyflow/react` 의존성을 지운다
+- [x] CSS 에서 xyflow 것을 지우고 `style.css` · `theme.css` 를 다시 맞춘다
+- [x] 공개 API 를 정리한다(부품의 이름, `GraphEngine` 얇은 층을 둘지)
+- [x] ESLint 와 `src/boundary.test.ts` 에 `editor` 층 규칙을 더한다
+- [x] E2E 를 새 캔버스에 맞춘다. 지금의 시나리오를 지키고 함수 만들기 · 중단점에서 멈추기 · 코드 내보내기를 더한다
+- [x] Storybook 과 시험 설정에서 xyflow 것을 지운다
+- [x] 안내서: `api.md` · `demo-app.md`(덩어리 크기 표) · `origin.md` · `publishing.md`
 
 추가 점검: `./check-all.sh`
 

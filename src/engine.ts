@@ -13,7 +13,6 @@ export {
   findDefaultEntries,
   findEventEntries,
   functionModels,
-  GraphEngine,
   GraphRuntimeError,
   LoopSignal,
   ReturnSignal,
@@ -185,7 +184,6 @@ export {
   serializeGraph,
   type DeserializedGraph,
 } from '@/core/serialization';
-export {hasDocumentChange, type EditorDocument} from '@/core/document-change';
 export {
   DEFAULT_VIEWPORT,
   GRAPH_DESCRIPTION_MAX,
@@ -221,12 +219,6 @@ export type {
   GraphNode,
   GraphNodeData,
 } from '@/core/graph';
-export type {
-  BlueprintEdge,
-  BlueprintEdgeData,
-  BlueprintNode,
-  BlueprintNodeData,
-} from '@/types/graph';
 
 // 검증 · 변수
 export {areTypesCompatible, hasPath, isValidConnection} from '@/core/validation';

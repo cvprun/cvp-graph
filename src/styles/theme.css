@@ -101,12 +101,7 @@
   --graph-node-border-selected: oklch(0.55 0.18 255);
   --graph-node-foreground: oklch(0.2 0.02 255);
   --graph-node-muted: oklch(0.4 0.03 255);
-  --graph-reroute-dot: oklch(0.88 0.01 255);
-  --graph-exec-line: oklch(0.3 0.02 255);
   --graph-exec-glow: 250, 204, 21;
-  --graph-badge-foreground: oklch(0.45 0.14 80);
-  --graph-badge-background: oklch(0.95 0.08 85 / 0.6);
-  --graph-badge-border: oklch(0.7 0.12 85 / 0.55);
   --graph-comment-surface: oklch(0.98 0.07 85 / 0.35);
   --graph-comment-border: oklch(0.78 0.12 85 / 0.55);
   --graph-comment-foreground: oklch(0.4 0.1 80);
@@ -186,19 +181,14 @@
     --highlight-pink: #ff4c8d;
     --selection-bg: #2e2e2e;
     --selection-fg: #ededed;
-    /* 그래프 편집기(다크). 노드는 xyflow 의 어두운 캔버스 위에 얹히므로 popover 높이(#242424)까지 올리고,
-       나머지는 테두리가 가른다. 캔버스는 그대로 두어 편집기가 앱 배경보다 움푹 들어가 보이게 한다. */
+    /* 그래프 편집기(다크). 노드는 어두운 캔버스 위에 얹히므로 popover 높이(#242424)까지 올리고, 나머지는
+       테두리가 가른다. */
     --graph-node-surface: #242424;
     --graph-node-border: #3d3d3d;
     --graph-node-border-selected: #52a8ff;
     --graph-node-foreground: #ededed;
     --graph-node-muted: #a1a1a1;
-    --graph-reroute-dot: #454545;
-    --graph-exec-line: #ededed;
     --graph-exec-glow: 250, 204, 21;
-    --graph-badge-foreground: oklch(0.9 0.12 85);
-    --graph-badge-background: oklch(0.32 0.08 85 / 0.25);
-    --graph-badge-border: oklch(0.7 0.12 85 / 0.5);
     --graph-comment-surface: oklch(0.28 0.08 85 / 0.3);
     --graph-comment-border: oklch(0.55 0.12 85 / 0.6);
     --graph-comment-foreground: oklch(0.88 0.1 85);

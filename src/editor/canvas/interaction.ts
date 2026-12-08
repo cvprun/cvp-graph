@@ -35,7 +35,7 @@ export function isEditableTarget(target: EventTarget | null): boolean {
   );
 }
 
-/** 캔버스를 밖에서 움직이는 손잡이(`GraphCanvasNext` 의 `handleRef`). */
+/** 캔버스를 밖에서 움직이는 손잡이(`GraphCanvas` 의 `handleRef`). */
 export interface CanvasHandle {
   /** 노드들(비우면 전체)이 화면에 다 보이게 한다. */
   fitTo(ids?: readonly string[]): void;

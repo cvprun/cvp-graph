@@ -1,9 +1,9 @@
 import type {CSSProperties, ReactNode} from 'react';
 
-import InlineBoolInput from '@/components/inputs/InlineBoolInput';
-import InlineFloatInput from '@/components/inputs/InlineFloatInput';
-import InlineSelectInput from '@/components/inputs/InlineSelectInput';
-import InlineStringInput from '@/components/inputs/InlineStringInput';
+import InlineBoolInput from '@/editor/inputs/InlineBoolInput';
+import InlineFloatInput from '@/editor/inputs/InlineFloatInput';
+import InlineSelectInput from '@/editor/inputs/InlineSelectInput';
+import InlineStringInput from '@/editor/inputs/InlineStringInput';
 import {resolveChoiceLabel, resolveOptionLabel} from '@/core/i18n';
 import {
   COMPACT_SYMBOLS,

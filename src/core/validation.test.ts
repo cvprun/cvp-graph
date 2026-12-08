@@ -2,9 +2,9 @@ import {describe, expect, it} from 'vitest';
 
 import {getNodeDef} from '@/nodes/registry';
 import {areTypesCompatible, hasPath, isValidConnection} from '@/core/validation';
-import type {BlueprintEdge, BlueprintNode} from '@/types/graph';
+import type {GraphEdge, GraphNode} from '@/core/graph';
 
-function node(id: string, kind: string): BlueprintNode {
+function node(id: string, kind: string): GraphNode {
   return {id, type: 'blueprint', position: {x: 0, y: 0}, data: {kind, values: {}}};
 }
 
@@ -14,11 +14,11 @@ function edge(
   sourceHandle: string,
   target: string,
   targetHandle: string
-): BlueprintEdge {
+): GraphEdge {
   return {id, source, sourceHandle, target, targetHandle};
 }
 
-const deps = (nodes: BlueprintNode[], edges: BlueprintEdge[] = []) => ({
+const deps = (nodes: GraphNode[], edges: GraphEdge[] = []) => ({
   nodes,
   edges,
   getNodeDef,

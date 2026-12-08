@@ -2,7 +2,7 @@ import {act, fireEvent, render, screen} from '@testing-library/react';
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
 
 import type {GraphDocument} from '@/core/document';
-import GraphEditorNext from '@/editor/GraphEditorNext';
+import GraphEditor from '@/editor/GraphEditor';
 
 // 화면 = 세계 + (100, 100).
 const DOC: GraphDocument = {
@@ -78,7 +78,7 @@ afterEach(() => {
 async function setup(doc: GraphDocument = DOC) {
   const onDocumentChange = vi.fn<(doc: GraphDocument) => void>();
   render(
-    <GraphEditorNext
+    <GraphEditor
       graphKey="g"
       initialDocument={doc}
       onDocumentChange={onDocumentChange}
@@ -87,7 +87,7 @@ async function setup(doc: GraphDocument = DOC) {
   await act(async () => {
     await vi.advanceTimersByTimeAsync(20);
   });
-  const canvas = screen.getByTestId('graph-canvas-next');
+  const canvas = screen.getByTestId('graph-canvas');
   const body = () => onDocumentChange.mock.lastCall?.[0].graphs[0];
   const node = (id: string) => body()?.nodes.find(n => n.id === id);
   const down = (p: {clientX: number; clientY: number}, extra = {}) =>

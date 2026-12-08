@@ -3,8 +3,8 @@ import {useState} from 'react';
 import {CircleDot, Trash2, X} from 'lucide-react';
 import {useStore} from 'zustand';
 
-import InlineSelectInput from '@/components/inputs/InlineSelectInput';
-import {GraphReadOnlyContext} from '@/components/read-only';
+import InlineSelectInput from '@/editor/inputs/InlineSelectInput';
+import {GraphReadOnlyContext} from '@/editor/read-only';
 import type {RunStore} from '@/editor/run-store';
 import {formatValue} from '@/editor/shell/format-value';
 import type {EditorStore} from '@/editor/store';

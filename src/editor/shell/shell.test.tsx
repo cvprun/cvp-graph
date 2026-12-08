@@ -2,7 +2,7 @@ import {act, fireEvent, render, screen, waitFor, within} from '@testing-library/
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
 
 import type {GraphDocument} from '@/core/document';
-import GraphEditorNext from '@/editor/GraphEditorNext';
+import GraphEditor from '@/editor/GraphEditor';
 
 // 화면 = 세계 + (100, 100).
 const DOC: GraphDocument = {
@@ -84,7 +84,7 @@ async function setup(doc: GraphDocument = DOC, props: {readOnly?: boolean} = {})
     setItem: (key: string, value: string) => void saved.set(key, value),
   };
   render(
-    <GraphEditorNext
+    <GraphEditor
       graphKey="g"
       initialDocument={doc}
       onDocumentChange={onDocumentChange}
@@ -96,7 +96,7 @@ async function setup(doc: GraphDocument = DOC, props: {readOnly?: boolean} = {})
   await act(async () => {
     await new Promise(resolve => setTimeout(resolve, 20));
   });
-  const canvas = screen.getByTestId('graph-canvas-next');
+  const canvas = screen.getByTestId('graph-canvas');
   const last = () => onDocumentChange.mock.lastCall?.[0];
   const click = (p: {clientX: number; clientY: number}, extra = {}) => {
     fireEvent.pointerDown(canvas, {button: 0, pointerId: 1, ...p, ...extra});

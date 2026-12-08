@@ -519,21 +519,7 @@
     },
     "palette": {
       "search": "Search nodes...",
-      "noMatches": "No matches",
-      "filteredByInput": "Filtered by input type",
-      "filteredByOutput": "Filtered by output type"
-    },
-    "nodeErrors": {
-      "unknownNode": "Unknown node",
-      "unknownEvent": "Unknown event",
-      "unknownPure": "Unknown pure"
-    },
-    "nodeActions": {
-      "expand": "Expand node",
-      "collapse": "Collapse node",
-      "commentText": "Comment text",
-      "commentPlaceholder": "Comment",
-      "reroute": "Reroute"
+      "noMatches": "No matches"
     },
     "toolbar": {
       "run": "Run",
@@ -558,7 +544,6 @@
       "label": "Label",
       "kind": "Kind",
       "category": "Category",
-      "description": "Description",
       "inputValues": "Input values",
       "connected": "Connected"
     },
@@ -573,16 +558,7 @@
       "valueAria": "Variable default value",
       "delete": "Delete variable",
       "select": "Select variable",
-      "none": "No variables",
-      "missing": "Deleted variable",
       "unsupportedValue": "Type not editable here"
-    },
-    "events": {
-      "name": "Event name",
-      "namePlaceholder": "Event name",
-      "selectEvent": "Select event",
-      "noEvents": "No custom events",
-      "missing": "Unknown event"
     },
     "nodeOptions": {
       "op": "Operation",

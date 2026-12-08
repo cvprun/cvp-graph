@@ -5,9 +5,15 @@ import type {Locator, Page} from '@playwright/test';
 import {dropFiles, fixture} from './files';
 import {expect, test} from './fixtures';
 
-const nodes = (page: Page) => page.locator('.react-flow__node');
-const edges = (page: Page) => page.locator('.react-flow__edge');
+// 노드는 캔버스 위 DOM 층에 그린다(가까이 볼 때). 연결선은 캔버스에 그리므로 상태 줄의 수로 센다.
+const nodes = (page: Page) =>
+  page.locator('[data-testid="graph-canvas"] [data-node-id]');
+const status = (page: Page) => page.getByTestId('status-bar');
 const log = (page: Page) => page.getByTestId('execution-log');
+const startNode = (page: Page) => nodes(page).filter({hasText: '시작 이벤트'});
+const printNode = (page: Page) => nodes(page).filter({hasText: '출력'});
+const pin = (node: Locator, id: string, side: 'in' | 'out') =>
+  node.locator(`[data-pin="${id}:${side}"]`);
 
 async function startEmptyGraph(page: Page) {
   await page.goto('/');
@@ -62,14 +68,10 @@ test('draws two nodes, wires them and runs the graph', async ({page}) => {
   await addFromPalette(page, 'debug/print');
   await expect(nodes(page)).toHaveCount(2);
 
-  const print = nodes(page).nth(1);
+  const print = printNode(page);
   await dragBy(page, print, 260, -120);
-  await connect(
-    page,
-    nodes(page).nth(0).locator('.react-flow__handle.source[data-handleid="exec"]'),
-    print.locator('.react-flow__handle.target[data-handleid="exec"]')
-  );
-  await expect(edges(page)).toHaveCount(1);
+  await connect(page, pin(startNode(page), 'exec', 'out'), pin(print, 'exec', 'in'));
+  await expect(status(page)).toContainText('연결 1');
 
   await page.getByRole('button', {name: '그래프 실행'}).click();
   await expect(log(page).getByText(/^아직 출력이 없습니다/)).toBeHidden();
@@ -83,12 +85,13 @@ test('adds a variable and drops it on the canvas as a Get node', async ({page}) 
   const grip = page.locator('[data-testid^="variable-grip-"]');
   await expect(grip).toHaveCount(1);
 
-  const pane = page.locator('.react-flow__pane');
-  const box = await pane.boundingBox();
-  if (!box) throw new Error('no pane box');
-  await grip.dragTo(pane, {targetPosition: {x: box.width / 2, y: box.height / 2}});
+  const canvas = page.getByTestId('graph-canvas');
+  const box = await canvas.boundingBox();
+  if (!box) throw new Error('no canvas box');
+  await grip.dragTo(canvas, {targetPosition: {x: box.width / 2, y: box.height / 2}});
   await expect(nodes(page)).toHaveCount(1);
-  await expect(nodes(page).first()).toContainText('변수 읽기');
+  // 변수 노드는 변수 이름을 보인다.
+  await expect(nodes(page).first()).toContainText('var1');
 });
 
 test('undoes and redoes adding a node', async ({page}) => {
@@ -98,7 +101,7 @@ test('undoes and redoes adding a node', async ({page}) => {
   await expect(nodes(page)).toHaveCount(2);
 
   // 단축키는 입력란 밖에서만 듣는다. 빈 캔버스를 눌러 초점을 옮긴다.
-  await page.locator('.react-flow__pane').click({position: {x: 10, y: 10}});
+  await page.getByTestId('graph-canvas').click({position: {x: 10, y: 10}});
   await page.keyboard.press('Control+z');
   await expect(nodes(page)).toHaveCount(1);
   await page.keyboard.press('Control+y');
@@ -124,17 +127,18 @@ test('exports the graph and opens the export in a new tab', async ({page, contex
   await startEmptyGraph(page);
   await addFromPalette(page, 'event/on-start');
   await addFromPalette(page, 'debug/print');
-  await dragBy(page, nodes(page).nth(1), 260, -120);
+  await dragBy(page, printNode(page), 260, -120);
   await connect(
     page,
-    nodes(page).nth(0).locator('.react-flow__handle.source[data-handleid="exec"]'),
-    nodes(page).nth(1).locator('.react-flow__handle.target[data-handleid="exec"]')
+    pin(startNode(page), 'exec', 'out'),
+    pin(printNode(page), 'exec', 'in')
   );
-  await expect(edges(page)).toHaveCount(1);
+  await expect(status(page)).toContainText('연결 1');
   await page.getByRole('textbox', {name: '그래프 이름'}).fill('내보내기 시험');
 
   const download = page.waitForEvent('download');
-  await page.getByRole('button', {name: '내보내기'}).click();
+  // 편집기의 "코드 내보내기" 와 다른, 데모의 파일 내보내기 단추다.
+  await page.getByRole('button', {name: '내보내기', exact: true}).click();
   const exported = await download;
   expect(exported.suggestedFilename()).toBe('내보내기 시험.graph.json');
   const file = await exported.path();
@@ -161,7 +165,7 @@ test('exports the graph and opens the export in a new tab', async ({page, contex
   });
   await expect(other.getByTestId('graph-editor')).toBeVisible();
   await expect(nodes(other)).toHaveCount(2);
-  await expect(edges(other)).toHaveCount(1);
+  await expect(status(other)).toContainText('연결 1');
   await expect(other.getByRole('textbox', {name: '그래프 이름'})).toHaveValue(
     '내보내기 시험'
   );
@@ -231,4 +235,57 @@ test('runs a parallel map on real Web Workers', async ({page}) => {
   const origin = new URL(page.url()).origin;
   for (const url of workers)
     expect(url.startsWith(`${origin}/assets/graph-worker-`)).toBe(true);
+});
+
+test('creates a function and edits its signature', async ({page}) => {
+  await startEmptyGraph(page);
+  await page.getByRole('button', {name: '새 함수'}).click();
+  await expect(page.getByRole('tab', {name: '새함수'})).toHaveAttribute(
+    'aria-selected',
+    'true'
+  );
+  const panel = page.getByTestId('function-panel');
+  await panel.getByRole('textbox', {name: '이름'}).fill('double');
+  await panel.getByRole('button', {name: '입력 더하기'}).click();
+  await expect(panel.locator('[data-pin-row]')).toHaveCount(1);
+  await expect(page.getByRole('tab', {name: 'double'})).toBeVisible();
+  // 함수 본문에는 입력 · 반환 노드가 있다.
+  await expect(nodes(page)).toHaveCount(2);
+  await expect(page.getByTestId('dirty-indicator')).toHaveText('내보내지 않은 변경');
+});
+
+test('pauses at a breakpoint and continues', async ({page}) => {
+  await page.goto('/');
+  await page.getByRole('button', {name: /^Hello/}).click();
+  const print = page.locator('[data-node-id="print"]');
+  await expect(print).toBeVisible();
+  const box = await print.boundingBox();
+  if (!box) throw new Error('no node box');
+  await page.mouse.click(box.x + 30, box.y + 10);
+  await page.keyboard.press('F9');
+  await expect(print.locator('[data-breakpoint]')).toBeVisible();
+
+  await page.getByRole('button', {name: '그래프 실행'}).click();
+  await expect(print).toHaveAttribute('data-paused', 'true');
+  await expect(log(page).getByText('Hello, graph!', {exact: true})).toHaveCount(0);
+  await page.getByRole('button', {name: '계속'}).click();
+  await expect(log(page).getByText('Hello, graph!', {exact: true})).toBeVisible();
+  await expect(print).not.toHaveAttribute('data-paused');
+});
+
+test('exports the graph as JavaScript and Python code', async ({page}) => {
+  await page.goto('/');
+  await page.getByRole('button', {name: /^Hello/}).click();
+  await expect(page.locator('[data-node-id="print"]')).toBeVisible();
+  await page.getByRole('button', {name: '코드 내보내기'}).click();
+  const dialog = page.getByRole('dialog', {name: '코드 내보내기'});
+  await expect(dialog.getByTestId('export-code-js')).toContainText(
+    'export async function main'
+  );
+  await dialog.getByRole('button', {name: 'Python'}).click();
+  await expect(dialog.getByTestId('export-code-python')).toContainText(
+    'async def main'
+  );
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
 });

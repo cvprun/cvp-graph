@@ -17,7 +17,7 @@ import {gridSpacing, visibleRect, type Viewport} from '@/editor/canvas/viewport'
 
 /**
  * 캔버스 한 장에 그린다: 바탕 · 격자 · 프레임 · 연결선 · DOM 으로 그리지 않는 노드. 한 프레임에 한 번 부른다
- * (`GraphCanvasNext` 가 `requestAnimationFrame` 으로 모은다). 화면 밖은 색인으로 거른다.
+ * (`GraphCanvas` 가 `requestAnimationFrame` 으로 모은다). 화면 밖은 색인으로 거른다.
  *
  * 단계(docs/plans/blueprint-editor.md 의 "단계별 그리기"): 확대 0.6 이상은 전체(화면 안의 노드를 DOM 으로), 0.25 ~ 0.6
  * 은 요약(머리와 핀만 캔버스에), 0.25 미만은 블록(범주 색 사각형과 곧은 연결선)이다. DOM 노드가 상한을 넘으면 요약으로

@@ -14,10 +14,10 @@ import {
   Square,
 } from 'lucide-react';
 
-import InlineSelectInput from '@/components/inputs/InlineSelectInput';
+import InlineSelectInput from '@/editor/inputs/InlineSelectInput';
 import type {RuntimeEnvironment} from '@/core/host';
 import type {DebugCommand} from '@/runtime/debug';
-import {GraphReadOnlyContext} from '@/components/read-only';
+import {GraphReadOnlyContext} from '@/editor/read-only';
 import {useGraphI18n} from '@/i18n/useGraphI18n';
 import {Button} from '@/ui/button';
 

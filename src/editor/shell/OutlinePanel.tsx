@@ -1,7 +1,7 @@
 import {FunctionSquare, Plus, Workflow} from 'lucide-react';
 import {useStore} from 'zustand';
 
-import {VariablesList} from '@/components/editor/VariablesPanel';
+import {VariablesList} from '@/editor/shell/VariablesList';
 import {MAIN_GRAPH_ID} from '@/core/document';
 import type {EditorStore} from '@/editor/store';
 import {useGraphName} from '@/editor/shell/useGraphName';

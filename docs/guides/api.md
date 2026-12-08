@@ -4,12 +4,12 @@
 때) `@cvprun/graph/engine` 만 가져온다. 작업자 스레드 파일은 `@cvprun/graph/worker` 를, 문서를 코드로 바꾸는 쪽은
 `@cvprun/graph/codegen` 을 쓴다.
 
-| 진입점                  | 내용                                                                                           | 실행 중에 가져오는 패키지                         |
-| ----------------------- | ---------------------------------------------------------------------------------------------- | ------------------------------------------------- |
-| `@cvprun/graph`         | `GraphEditor` · 편집기 부품 · 스토어(`useGraphEditor`) · 단축키 · 문구 묶음 · 자동 정렬 + 엔진 | React · xyflow · zustand 등 `dependencies` · peer |
-| `@cvprun/graph/engine`  | 실행 엔진 · 노드 정의와 레지스트리 · 문서 형식(타입 · 스키마 · 직렬화) · 검증 · 문구 해석      | `zod` 뿐. React · DOM 전역을 쓰지 않는다          |
-| `@cvprun/graph/worker`  | 작업자 스레드 안에서 함수를 받아 실행하는 쪽(`startGraphWorker`) · 작업자 규약                 | `zod` 뿐. React · DOM 전역을 쓰지 않는다          |
-| `@cvprun/graph/codegen` | 코드 내보내기(`generateCode`): 문서를 JavaScript · Python 으로 바꾼다                          | `zod` 뿐. React · DOM 전역을 쓰지 않는다          |
+| 진입점                  | 내용                                                                                      | 실행 중에 가져오는 패키지                |
+| ----------------------- | ----------------------------------------------------------------------------------------- | ---------------------------------------- |
+| `@cvprun/graph`         | `GraphEditor` · 문구 묶음 · 자동 정렬 + 엔진                                              | React · zustand 등 `dependencies` · peer |
+| `@cvprun/graph/engine`  | 실행 엔진 · 노드 정의와 레지스트리 · 문서 형식(타입 · 스키마 · 직렬화) · 검증 · 문구 해석 | `zod` 뿐. React · DOM 전역을 쓰지 않는다 |
+| `@cvprun/graph/worker`  | 작업자 스레드 안에서 함수를 받아 실행하는 쪽(`startGraphWorker`) · 작업자 규약            | `zod` 뿐. React · DOM 전역을 쓰지 않는다 |
+| `@cvprun/graph/codegen` | 코드 내보내기(`generateCode`): 문서를 JavaScript · Python 으로 바꾼다                     | `zod` 뿐. React · DOM 전역을 쓰지 않는다 |
 
 문서 형식은 [문서 형식](document-format.md) 을 본다.
 
@@ -34,81 +34,55 @@ function Editor({id, saved}: {id: string; saved: GraphDocumentBody | null}) {
         graphKey={id}
         initialDocument={saved ?? emptyGraphDocument()}
         onDocumentChange={document => queueSave(id, document)}
-        colorMode="dark"
+        layoutStorage={localStorage}
       />
     </div>
   );
 }
 ```
 
-| prop               | 형                                      | 뜻                                                                                                                  |
-| ------------------ | --------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| `graphKey`         | `string`                                | 그래프를 가리키는 키. 바뀌면 `initialDocument` 를 다시 읽고 되돌리기 기록 · 실행 기록을 비운다                      |
-| `initialDocument`  | `GraphDocumentBody`                     | 처음 문서(버전 1 도 받는다). 같은 `graphKey` 로는 다시 읽지 않는다(편집 중에 host 가 넘기는 문서가 바뀌어도 괜찮다) |
-| `readOnly`         | `boolean`                               | 읽기 전용. 아래 "읽기 전용"                                                                                         |
-| `onDocumentChange` | `(document: GraphDocumentBody) => void` | 문서가 바뀔 때마다 정규화한 버전 2 문서로 부른다. 고르기 · 크기 재기 · 실행처럼 문서가 그대로면 부르지 않는다       |
-| `toolbarEnd`       | `ReactNode`                             | 도구 줄 오른쪽 끝에 그릴 것(저장 단추 · 저장 상태 등)                                                               |
-| `colorMode`        | `'light' \| 'dark' \| 'system'`         | 캔버스(xyflow)의 색 모드. 기본 `'system'`. 나머지 색은 CSS 의 `.dark` 를 따른다(아래 "CSS")                         |
-| `layoutStorage`    | `Pick<Storage, 'getItem' \| 'setItem'>` | 패널 크기를 기억할 저장소(`localStorage` 등). 주지 않으면 기억하지 않는다                                           |
-| `nodes`            | `readonly NodeDef[]`                    | 쓸 노드. 기본 `baseNodes`. 커스텀 노드는 `[...baseNodes, myNode]`([커스텀 노드](custom-nodes.md))                   |
-| `host`             | `RuntimeHost`                           | 실행에 쓸 호스트(계량 · 서버 호출 · 요청 등). 기본은 이 브라우저다                                                  |
-| `className`        | `string`                                | 바깥 상자의 클래스                                                                                                  |
+| prop               | 형                                      | 뜻                                                                                                                    |
+| ------------------ | --------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| `graphKey`         | `string`                                | 그래프를 가리키는 키. 바뀌면 `initialDocument` 를 다시 읽고 되돌리기 기록 · 실행 기록을 비운다                        |
+| `initialDocument`  | `GraphDocumentBody`                     | 처음 문서(버전 1 이면 올린다). 같은 `graphKey` 로는 다시 읽지 않는다(편집 중에 host 가 넘기는 문서가 바뀌어도 괜찮다) |
+| `graphId`          | `string`                                | 처음 열 그래프. 기본 `main`                                                                                           |
+| `readOnly`         | `boolean`                               | 읽기 전용. 아래 "읽기 전용"                                                                                           |
+| `onDocumentChange` | `(document: GraphDocumentBody) => void` | 문서가 바뀔 때마다 버전 2 문서 전체로 부른다. 고르기 · 화면 옮기기 · 실행처럼 문서가 그대로면 부르지 않는다           |
+| `toolbarEnd`       | `ReactNode`                             | 도구 줄 오른쪽 끝에 그릴 것(저장 단추 · 저장 상태 등)                                                                 |
+| `layoutStorage`    | `Pick<Storage, 'getItem' \| 'setItem'>` | 패널 크기 · 미니맵을 기억할 저장소(`cvp-graph-shell-*` 키). 주지 않으면 기억하지 않는다                               |
+| `nodes`            | `readonly NodeDef[]`                    | 쓸 노드. 기본 `baseNodes`. 커스텀 노드는 `[...baseNodes, myNode]`([커스텀 노드](custom-nodes.md))                     |
+| `host`             | `RuntimeHost`                           | 실행에 쓸 호스트(계량 · 서버 호출 · 요청 등). 기본은 이 브라우저다                                                    |
+| `className`        | `string`                                | 바깥 상자의 클래스                                                                                                    |
 
-편집기는 부모를 꽉 채운다(`flex-1`). 부모가 높이를 정해야 한다(위 예처럼 세로 flex).
+편집기는 부모를 꽉 채운다(`flex-1`). 부모가 높이를 정해야 한다(위 예처럼 세로 flex). 편집 상태는 편집기마다 따로라
+한 페이지에 여럿을 둘 수 있다. 클립보드는 편집기 사이에 함께 쓴다. 색은 CSS 의 `.dark` 를 따른다(아래 "CSS").
 
 ### 저장 단추
 
-`onDocumentChange` 는 바뀔 때마다 부르므로 자동 저장의 디바운스는 host 가 한다. 단추를 누를 때 지금 문서를 바로 읽으려면
-스토어에서 직렬화한다.
+`onDocumentChange` 는 바뀔 때마다 부르므로 자동 저장의 디바운스는 host 가 한다. 단추로 저장하려면 마지막으로 받은
+문서를 들고 있다가 쓴다.
 
 ```tsx
-import {GraphEditor, serializeGraph, useGraphEditor} from '@cvprun/graph';
-
-function SaveButton({onSave}: {onSave: (document: GraphDocumentBody) => void}) {
+function Editor({id, saved, save}: Props) {
+  const latest = useRef(saved);
   return (
-    <button
-      type="button"
-      onClick={() => onSave(serializeGraph(useGraphEditor.getState()))}
-    >
-      저장
-    </button>
+    <GraphEditor
+      graphKey={id}
+      initialDocument={saved}
+      onDocumentChange={document => (latest.current = document)}
+      toolbarEnd={<button onClick={() => save(latest.current)}>저장</button>}
+    />
   );
 }
-
-<GraphEditor
-  graphKey={id}
-  initialDocument={saved}
-  toolbarEnd={<SaveButton onSave={save} />}
-/>;
 ```
 
 ### 읽기 전용
 
-`readOnly` 면 노드를 더하거나 옮기거나 잇거나 지우지 못하고, 노드 · 검사기 · 변수 패널의 입력과 자동 정렬 단추가
-막히며, 편집 단축키(되돌리기 · 붙여넣기 · 복제 · 지우기 등)를 무시한다. 고르기 · 확대 · 복사 · 실행과 실행 진입점
-고르기는 된다. 도구 줄 아래에 "보기 전용" 안내가 보인다. 부품을 직접 조립할 때는 `GraphReadOnlyContext` 를 쓴다.
+`readOnly` 면 노드를 더하거나 옮기거나 잇거나 지우지 못하고, 인스펙터 · 변수 · 함수 패널의 입력과 자동 정렬이 막히며,
+편집 단축키(되돌리기 · 붙여넣기 · 복제 · 지우기 등)를 무시한다. 고르기 · 확대 · 복사 · 실행 · 함수 그래프로 들어가기는
+된다.
 
-### 편집기는 한 페이지에 하나
-
-편집 상태(노드 · 연결선 · 변수 · 되돌리기 기록 · 실행 기록)는 모듈 수준의 zustand 스토어(`useGraphEditor`) 하나에
-있다. `GraphEditor` 를 한 페이지에 둘 그리면 같은 그래프를 보인다. 그래프를 바꿀 때는 `graphKey` 를 바꾼다.
-
-### 새 편집기(만드는 중)
-
-`GraphEditorNext` 는 React Flow 없이 캔버스로 그리는 새 편집기다(docs/plans/blueprint-editor.md). 임시 이름이다:
-phase 22 에서 `GraphEditor` 가 이것으로 바뀌고 이 이름은 없어진다.
-
-| prop               | 뜻                                                                                 |
-| ------------------ | ---------------------------------------------------------------------------------- |
-| `graphKey`         | 그래프를 가리키는 키. 바뀌면 `initialDocument` 를 다시 읽고 되돌리기 기록을 비운다 |
-| `initialDocument`  | 처음 문서(버전 1 이면 올린다)                                                      |
-| `graphId`          | 처음 열 그래프(기본 `main`)                                                        |
-| `readOnly`         | 고르기 · 복사 · 화면 옮기기만 된다                                                 |
-| `onDocumentChange` | 문서가 바뀔 때마다 문서 전체(v2)를 넘긴다. 고르기 · 화면 옮기기는 바뀜이 아니다    |
-| `nodes`            | 노드 정의(기본 `baseNodes`)                                                        |
-| `host`             | 실행에 쓸 호스트(기본은 이 브라우저)                                               |
-| `toolbarEnd`       | 도구 줄의 오른쪽 끝에 그릴 것                                                      |
-| `layoutStorage`    | 패널 크기 · 미니맵을 기억할 저장소(`cvp-graph-shell-*` 키). 없으면 기억하지 않는다 |
+### 화면
 
 화면은 도구 줄(실행 · 진입점 · 중지 · 명령 팔레트 · 자동 정렬 · `toolbarEnd`) · 왼쪽(노드 팔레트 · 개요: 그래프 ·
 함수 · 변수) · 그래프 탭 · 캔버스(확대 단추 · 미니맵 · 책갈피) · 아래 패널(실행 로그 · 문제) · 오른쪽 인스펙터 · 상태
@@ -124,8 +98,7 @@ F9 중단점 · F10 한 단계 · F11 안으로 · Shift F11 밖으로. Alt + �
 생성 모듈은 창을 열 때 읽는다. 병렬 맵을 고르면 인스펙터에 부를 함수 · 한 번에 도는 수 · 스레드 조건(호스트 ·
 함수 · 디버그)이 뜨고, 아래 패널의 스레드 탭은 병렬 맵마다 줄(작업자)이 맡은 요소와 진행을 보인다.
 
-편집기마다 스토어가 하나라 한 페이지에 여럿을 둘 수 있다(지금의 `GraphEditor` 와 다르다). 클립보드는 편집기 사이에
-함께 쓴다. 편집: 누르기 · Shift 누르기 · 빈 곳 끌기(상자) · Ctrl A 로 고르고, 끌어 옮기고(프레임은 머리를 잡으면 안의
+편집: 누르기 · Shift 누르기 · 빈 곳 끌기(상자) · Ctrl A 로 고르고, 끌어 옮기고(프레임은 머리를 잡으면 안의
 노드와 함께), 핀을 끌어 잇는다(맞는 핀은 밝아지고 타입이 다르면 변환 노드를 끼운다). Ctrl + 핀 끌기는 연결 옮기기,
 Alt + 핀 클릭은 끊기다. Delete · Ctrl C/V/D/Z/Y 와 팔레트 · 변수 끌어 놓기(`application/cvp-node-kind` ·
 `application/cvp-graph-variable`, Alt 를 누르고 놓으면 변수 쓰기)가 된다. 캔버스 색은 CSS 변수 `--graph-canvas-background` ·
@@ -139,13 +112,6 @@ Alt + 핀 클릭은 끊기다. Delete · Ctrl C/V/D/Z/Y 와 팔레트 · 변수 
 선을 뺀다. Alt + 빈 곳 끌기는 선 자르기, 값 선 두 번 누르기는 리라우트, Q 는 선 곧게 펴기다. C 는 프레임으로 묶기,
 H 는 접기, M 은 건너뛰기, Ctrl F 는 그래프에서 찾기다. 프레임 이름과 메모는 두 번 눌러 고치고, 프레임 색
 (`values.color`)과 맞춤은 우클릭 메뉴에 있다.
-
-### 부품을 직접 조립하기
-
-`GraphCanvas` · `NodePalette` · `NodeInspector` · `VariablesPanel` · `ExecutionLog` · `EditorToolbar` 를 따로 내보낸다.
-모두 같은 스토어를 읽는다. 문서를 채우는 것은 `useGraphEditor.getState().hydrate(deserializeGraph(normalizeDocument(doc),
-getNodeDef))` 이고, 바뀜을 아는 것은 `useGraphEditor.subscribe` 와 `hasDocumentChange` 다(`src/GraphEditor.tsx` 가 하는
-것과 같다). 캔버스는 단축키(`useGraphHotkeys`)를 스스로 건다.
 
 ## 문구
 
@@ -173,16 +139,15 @@ void i18n.use(initReactI18next).init({
 
 ## CSS
 
-| 파일                      | 쓰는 곳                                                                                                                  |
-| ------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| `@cvprun/graph/style.css` | Tailwind 를 쓰지 않는 host. 컴파일한 Tailwind 유틸리티 · 화면 토큰 · xyflow 의 CSS 가 다 들었다                          |
-| `@cvprun/graph/theme.css` | Tailwind v4 를 쓰는 host. 화면 토큰(`@theme`)만 있다. 클래스는 host 의 Tailwind 가 만들고 xyflow 의 CSS 는 따로 가져온다 |
+| 파일                      | 쓰는 곳                                                                                   |
+| ------------------------- | ----------------------------------------------------------------------------------------- |
+| `@cvprun/graph/style.css` | Tailwind 를 쓰지 않는 host. 컴파일한 Tailwind 유틸리티 · 화면 토큰이 다 들었다            |
+| `@cvprun/graph/theme.css` | Tailwind v4 를 쓰는 host. 화면 토큰(`@theme`)만 있다. 클래스는 host 의 Tailwind 가 만든다 |
 
 ```css
 /* Tailwind v4 host */
 @import 'tailwindcss';
 @import '@cvprun/graph/theme.css';
-@import '@xyflow/react/dist/style.css';
 @source '../node_modules/@cvprun/graph/dist-lib';
 ```
 
@@ -196,7 +161,7 @@ void i18n.use(initReactI18next).init({
 - `'unsafe-eval'` 이 없으면 처음 문서를 검사하기 전에 `configureStrictCsp()` 를 부른다(zod 가 eval 을 떠보지 않게
   한다, [문서 형식](document-format.md) 의 "엄격한 CSP 와 zod")
 
-그 밖에 바깥 주소로 나가는 요청은 없다. 스타일은 `style-src 'unsafe-inline'` 이 필요하다(xyflow 가 노드 위치를 인라인
+그 밖에 바깥 주소로 나가는 요청은 없다. 스타일은 `style-src 'unsafe-inline'` 이 필요하다(노드 위치 · 크기를 인라인
 스타일로 둔다).
 
 ## 엔진만 쓰기
@@ -226,7 +191,6 @@ issues, error?}` 를 돌려준다. 진입점(`entry`)을 비우면 모든 시작
 messageKey, params}` 이고 `messageKey` 는 `graph.issues.<code>` 다
 - 걸음 수 상한(`maxSteps`, 기본 10,000)을 넘거나 `signal` 로 멈추면 `error` 가 있다. 노드가 던진 오류는
   `GraphRuntimeError` 이고 `nodeId` 를 싣는다
-- 옛 API `new GraphEngine(getNodeDef, host).execute(nodes, edges, variables, entries, hooks)` 도 그대로 쓸 수 있다
 
 호스트(`RuntimeHost`)와 커스텀 노드는 [커스텀 노드](custom-nodes.md) 를 본다.
 
