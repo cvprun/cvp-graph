@@ -1,6 +1,6 @@
 {
   "name": "@cvprun/graph",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "Blueprint-style visual programming graph editor and engine for React, with a server-less demo app.",
   "license": "MIT",
   "author": "cvprun",
